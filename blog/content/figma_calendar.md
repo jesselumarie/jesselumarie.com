@@ -1,4 +1,4 @@
-Title: A family calendar in the kitchen
+Title: I Love Personal Software
 Date: 2026-11-11
 Category: Figma
 Tags: figma,design,ai,mcp,e-ink

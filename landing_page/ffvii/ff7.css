@@ -4,7 +4,7 @@
   src: url('Reactor7.woff2') format('woff2'), url('Reactor7.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
-  font-display: swap;
+  font-display: block;
 }
 :root {
   /* Gouraud window fill painted by ff7.js from the four corner colors

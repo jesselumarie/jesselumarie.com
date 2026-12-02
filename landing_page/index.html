@@ -1,6 +1,7 @@
 <!doctype html>
 <html>
   <head>
+    <link rel="preload" href="/fonts/MessySharpie.woff2" as="font" type="font/woff2" crossorigin>
     <script>
       /* Restore a manual theme before first paint; otherwise follow the OS. */
       (function () {
@@ -35,8 +36,7 @@
       gtag('config', 'UA-169224616-2');
     </script>
 
-    <!-- connect to CDNs early so render-blocking CSS resolves faster
-         (jsDelivr also serves the MessySharpie webfont) -->
+    <!-- Connect early for external CSS. -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

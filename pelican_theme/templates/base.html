@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+        <link rel="preload" href="/fonts/MessySharpie.woff2" as="font" type="font/woff2" crossorigin>
         <!-- Global site tag (gtag.js) - Google Analytics -->
         <script async src="https://www.googletagmanager.com/gtag/js?id=UA-169224616-2"></script>
         <script>
@@ -25,8 +26,7 @@
           ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
         </style>
         <link rel="shortcut icon" href="{{ SITEURL }}/theme/images/jl_icon.png"/>
-        <!-- connect to CDNs early so render-blocking CSS resolves faster
-             (jsDelivr also serves the MessySharpie webfont) -->
+        <!-- Connect early for external CSS. -->
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

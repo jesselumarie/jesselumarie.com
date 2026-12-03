@@ -84,6 +84,12 @@
     });
   }
 
+  function sunTransmission(code, [low, mid, high]) {
+    const transmission = (1 - .82 * low) * (1 - .60 * mid) * (1 - .30 * high);
+    // A continuous overcast deck diffuses the beam even when it is all high cloud.
+    return code === 3 ? Math.min(.08, transmission) : transmission;
+  }
+
   function weatherReading(current, now) {
     if (!current || !Number.isFinite(current.time) || !Number.isFinite(current.temperature_2m)) return null;
     const age = now - current.time * 1000;
@@ -96,7 +102,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { boulderLight, previewDay, weatherReading, clock, cloudRate };
+    module.exports = { boulderLight, previewDay, weatherReading, clock, cloudRate, sunTransmission };
     return;
   }
 
@@ -219,11 +225,10 @@
     updateWind(reading ? current.wind_speed_10m : null);
     if (selected) reading = selected;
     const clouds = reading?.clouds || cloudDefaults.unknown;
-    const [low, mid, high] = clouds;
-    const cloudSun = (1 - .82 * low) * (1 - .60 * mid) * (1 - .30 * high);
+    const cloudSun = sunTransmission(reading?.code, clouds);
     cloudLevels.forEach((level, i) => root.style.setProperty('--' + level + '-cloud', clouds[i]));
     root.style.setProperty('--cloud-sun', cloudSun.toFixed(4));
-    root.dataset.lowCloud = low >= .78 || reading?.code >= 45 ? 'deck' : 'cumulus';
+    root.dataset.lowCloud = clouds[0] >= .78 || reading?.code >= 45 ? 'deck' : 'cumulus';
     root.dataset.weather = reading?.effect || 'unknown';
     root.dataset.ink = sun.night > (paleInkThreshold[reading?.effect] ?? .33) ? 'cream' : 'navy';
     if (reading) root.dataset.weatherCode = String(reading.code);

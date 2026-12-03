@@ -118,3 +118,12 @@ test('a missing cloud level falls back to its weather preset without losing meas
   assert.deepEqual(weatherReading({ ...old, cloud_cover_low: 0, cloud_cover_mid: null,
     cloud_cover_high: 81 }, now).clouds, [0, fallback[1], .81]);
 });
+
+test('overcast softens direct sunlight even when the forecast places the whole deck aloft', () => {
+  const { sunTransmission } = require('../landing_page/glass/weather.js');
+  const highDeck = [0, 0, 1];
+  assert.ok(sunTransmission(3, highDeck) <= .10);
+  assert.ok(sunTransmission(3, [1, 1, 1]) < sunTransmission(3, highDeck));
+  assert.equal(sunTransmission(2, highDeck), .70);
+  assert.equal(sunTransmission(0, [0, 0, 0]), 1);
+});

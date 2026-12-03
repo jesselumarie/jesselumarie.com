@@ -34,6 +34,8 @@
       record(Math.max(1, length * scale), fraction => {
         path.style.visibility = fraction ? 'visible' : 'hidden';
         path.style.strokeDashoffset = 1 - fraction;
+        if (fraction > 0 && fraction < 1) window.GlassSound?.trace(path, length * fraction, scale);
+        else if (fraction === 1) window.GlassSound?.lift();
         if (filled) path.style.fillOpacity = fraction ** 2;
       });
       total += Math.min(2, length * scale * .08); // The tip lifts between strokes.

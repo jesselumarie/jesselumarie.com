@@ -12,23 +12,24 @@
   <meta property="og:title" content="Jesse Lumarie · A window on the Flatirons">
   <meta property="og:description" content="Watch the weather roll over the Flatirons through Jesse’s window in Boulder, Colorado.">
   <meta property="og:url" content="https://jesselumarie.com/glass/">
-  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=handwriting">
+  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=bench-tools">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Jesse Lumarie’s name in marker on a black-framed window overlooking the Flatirons under a peach-colored sunset sky.">
-  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=handwriting">
-  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=handwriting">
+  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=bench-tools">
+  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=bench-tools">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1200">
   <meta property="og:video:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=handwriting">
+  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=bench-tools">
   <meta name="twitter:image:alt" content="A handwritten window overlooking the Flatirons at sunset.">
   <link rel="icon" href="/jl_icon.png">
   <link rel="stylesheet" href="/glass/frame.css" data-inline>
   <link rel="stylesheet" href="/glass/scenery.css" data-inline>
   <link rel="stylesheet" href="/glass/glass.css" data-inline>
+  <link rel="stylesheet" href="/glass/drawing.css" data-inline>
   <link rel="stylesheet" href="/glass/pen-marks.css" data-inline>
   <link rel="stylesheet" href="/glass/reflection.css" data-inline>
   <script src="/glass/sky/suncalc.js" data-inline></script>
@@ -115,7 +116,7 @@
         </div>
       </div>
       <div class="glass-surface" aria-hidden="true"></div>
-
+      <div class="pane-ink">
       <header class="window-header">
         <a class="monogram" href="/" aria-label="JL · Back to the main homepage">
           <svg viewBox="0 0 70 66" aria-hidden="true"><path d="M51 7C37-1 12 7 6 24-4 50 16 65 36 62c19-2 30-17 28-34C62 16 55 9 44 6"/><path class="second-stroke" d="M7 46C1 30 12 12 26 8m15 53q14-3 19-14"/></svg>
@@ -243,9 +244,13 @@
           <a href="https://www.linkedin.com/in/jesselumarie" aria-label="LinkedIn"><svg aria-hidden="true"><use href="#linkedin"/></svg></a>
         </div>
       </nav>
+      </div>
     </div>
+    <div class="sill-tools" role="group" aria-label="Window tools">
+      <button id="glass-pen" class="sill-marker" type="button" aria-pressed="false" aria-label="Write on the glass" title="Pick up the marker" disabled></button>
+      <button id="glass-eraser" class="sill-eraser" type="button" aria-pressed="false" aria-label="Erase writing on the glass" title="Pick up the eraser" disabled></button>
     <details id="sky-debug" class="sky-debug" inert>
-      <summary class="sill-marker" aria-label="Sky controls" title="Preview Boulder's weather and time"></summary>
+      <summary class="sill-notepad" aria-label="Window settings" title="Open the settings notepad"></summary>
       <div class="sky-controls">
         <label for="preview-weather">Weather</label>
         <select id="preview-weather"><option value="live">Live weather</option></select>
@@ -269,11 +274,18 @@
           <button id="play-day" type="button" aria-pressed="false" title="Play one Boulder day in one minute">Play day</button>
           <button id="reset-live" type="button">Back to live</button>
         </div>
-        <button type="button" id="replay-writing" hidden>Replay handwriting</button>
+        <label class="marker-sounds" hidden><input type="checkbox" id="marker-sounds" checked> Marker sounds</label>
+        <div class="writing-actions">
+          <button type="button" id="clear-glass" hidden>Erase all writing</button>
+          <button type="button" id="replay-writing" hidden>Replay handwriting</button>
+        </div>
       </div>
     </details>
+    </div>
   </main>
   <script src="/glass/pen-alphabet.js" data-inline></script>
   <script src="/glass/pen-marks.js" data-inline></script>
+  <script src="/glass/marker-sound.js" data-inline></script>
+  <script src="/glass/drawing.js" data-inline></script>
 </body>
 </html>

@@ -41,3 +41,13 @@ test('reduced motion, history navigation and early keyboard interaction show the
   events.dispatchEvent(new Event('focusin'));
   assert.ok(!classes.has('writing'));
 });
+
+test('a tap on bare glass lets a visitor hear the opening pen without skipping it', () => {
+  const { classes, events } = firstFrame();
+  events.closest = () => null;
+  events.dispatchEvent(new Event('pointerdown'));
+  assert.ok(classes.has('writing'));
+  events.closest = () => ({ tagName: 'BUTTON' });
+  events.dispatchEvent(new Event('pointerdown'));
+  assert.ok(!classes.has('writing'));
+});

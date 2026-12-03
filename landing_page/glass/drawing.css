@@ -1,0 +1,35 @@
+.pane-ink, .drawing-glass {
+  position: absolute;
+  inset: 0;
+}
+.drawing-glass {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  stroke: none;
+}
+.guest-writing { filter: var(--ink-reflection); }
+.guest-writing rect { fill: var(--ink); }
+.guest-body { opacity: .61; }
+html[data-ink="cream"] .guest-body { opacity: .69; }
+.pane-ink.has-wipes {
+  mask-image: var(--wipe-mask, url(#original-ink-mask));
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+.pane-ink.cleared { pointer-events: none; }
+/* A keyboard visitor can always find the links, even on a wiped pane. */
+.pane-ink.has-wipes:has(:focus-visible) { mask-image: none; }
+.pane[data-tool] .drawing-glass {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pane[data-tool="pen"] .drawing-glass {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='rotate(39 16 16)' stroke='%230e1e37' stroke-width='1.2'%3E%3Cpath d='M13 5q3-2 6 0l-.2 15-1.1 5h-3.6L13 20Z' fill='%23f3ede1'/%3E%3Cpath d='M13.2 8h5.5v8h-5.5z' fill='%2329417a'/%3E%3Cpath d='m14.5 24 3 .1-.5 4.7-2 .8z' fill='%23152846' stroke='%23d4d3c9' stroke-width='.65'/%3E%3C/g%3E%3C/svg%3E") 8 26, crosshair;
+}
+.pane[data-tool="eraser"] .drawing-glass {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='32' viewBox='0 0 42 32'%3E%3Cg transform='rotate(-19 21 16)'%3E%3Crect x='3' y='8' width='36' height='18' rx='4.5' fill='%23262a2e' stroke='%23e9e1d3' stroke-width='1.5'/%3E%3Crect x='3.5' y='5.5' width='35' height='16' rx='4' fill='%23515251' stroke='%232a2d30'/%3E%3Cpath d='M8 10h24' stroke='%237d7b76' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") 21 16, crosshair;
+}

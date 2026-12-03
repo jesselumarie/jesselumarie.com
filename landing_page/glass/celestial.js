@@ -4,7 +4,7 @@
   const node = typeof module !== 'undefined' && module.exports;
   const ephemeris = node ? require('./sky/suncalc.js') : window.SunCalc;
   const catalog = node ? require('./sky/stars.js') : window.GlassStars;
-  const { latitude, longitude } = node ? require('./daylight.js') : window.GlassDaylight;
+  const { latitude, longitude, smoothWeight } = node ? require('./daylight.js') : window.GlassDaylight;
   const rad = Math.PI / 180;
   const day = 86400000;
   const epoch = Date.UTC(2000, 0, 1, 12);
@@ -116,31 +116,64 @@
     }
   }
 
-  function drawSun(ctx, point, sun, transmission) {
-    const radius = point.scale * sun.radius;
-    const warmth = Math.max(0, 1 - sun.elevation / 12);
-    const green = Math.round(250 - 56 * warmth);
-    const blue = Math.round(229 - 108 * warmth);
-    ctx.globalAlpha = transmission;
-    // Low sunlight scatters through a longer column of air over the western ridge.
-    const haze = Math.max(0, 1 - sun.elevation / 22);
-    if (haze) {
-      const spread = radius * (18 + 32 * haze);
-      const aureole = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, spread);
-      aureole.addColorStop(0, `rgba(255,223,155,${0.38 * haze})`);
-      aureole.addColorStop(0.45, `rgba(255,215,149,${0.15 * haze})`);
-      aureole.addColorStop(1, 'rgba(255,210,141,0)');
-      ctx.fillStyle = aureole;
-      circle(ctx, point.x, point.y, spread);
-    }
-    const glow = ctx.createRadialGradient(point.x, point.y, radius, point.x, point.y, 5 * radius);
-    glow.addColorStop(0, `rgba(255,${green},${blue},0.34)`);
-    glow.addColorStop(0.29, `rgba(255,${green},${blue},0.10)`);
-    glow.addColorStop(1, `rgba(255,${green},${blue},0)`);
-    ctx.fillStyle = glow;
-    circle(ctx, point.x, point.y, 5 * radius);
-    ctx.fillStyle = `rgb(255,${green},${blue})`;
-    circle(ctx, point.x, point.y, radius);
+  function drawSun(ctx, point, sun, transmission, skylineY, width) {
+    const { x, y, scale } = point;
+    const radius = scale * sun.radius;
+    // Outside the photographed field, the nearest edge estimates how much
+    // scattered light reaches the pane. The emitter stays at its true bearing.
+    const skyline = skylineY?.(x) ?? skylineY?.(Math.max(0, Math.min(width, x)))
+      ?? y + scale * Math.tan(sun.elevation * rad);
+    const clearance = skyline - y;
+    // The photograph clips the actual disc. Its exposed area controls the bloom
+    // on the sky and the glare on the glass as the limb slips behind the rock.
+    const left = skylineY?.(x - radius) ?? skyline;
+    const right = skylineY?.(x + radius) ?? skyline;
+    const limb = Math.max(-1, Math.min(1, clearance / Math.hypot(radius, (right - left) / 2)));
+    const exposed = (Math.acos(-limb) + limb * Math.sqrt(1 - limb * limb)) / Math.PI;
+    const direct = smoothWeight((transmission - .12) / .88);
+    const low = smoothWeight((34 - sun.elevation) / 30);
+    const twilight = smoothWeight((sun.geometricElevation + 7) / 7);
+    const afterglow = smoothWeight(1 + clearance / (scale * .19));
+    const air = Math.pow(transmission, .8) * twilight * afterglow;
+    const spread = scale * (.23 + .51 * low);
+
+    ctx.save();
+    ctx.translate(x, y);
+    // Scattered light lingers above the ridge after the direct beam is gone.
+    // At low elevations it spreads farther along the horizon than up the sky.
+    ctx.save();
+    ctx.scale(1, 1 - .42 * low);
+    ctx.globalAlpha = air * (.38 + .62 * low);
+    const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, spread);
+    haze.addColorStop(0, 'rgba(255,244,211,.90)');
+    haze.addColorStop(.16, `rgba(255,${Math.round(241 - 16 * low)},${Math.round(221 - 47 * low)},.69)`);
+    haze.addColorStop(.44, `rgba(255,${Math.round(233 - 24 * low)},${Math.round(217 - 55 * low)},.38)`);
+    haze.addColorStop(.72, 'rgba(255,201,167,.12)');
+    haze.addColorStop(1, 'rgba(255,195,162,0)');
+    ctx.fillStyle = haze;
+    circle(ctx, 0, 0, spread);
+    ctx.restore();
+
+    ctx.globalAlpha = direct * exposed;
+    const bloom = ctx.createRadialGradient(0, 0, radius * .72, 0, 0, radius * 13);
+    bloom.addColorStop(0, 'rgba(255,253,232,.96)');
+    bloom.addColorStop(.075, 'rgba(255,247,210,.72)');
+    bloom.addColorStop(.24, 'rgba(255,237,184,.39)');
+    bloom.addColorStop(.55, 'rgba(255,224,167,.13)');
+    bloom.addColorStop(1, 'rgba(255,222,166,0)');
+    ctx.fillStyle = bloom;
+    circle(ctx, 0, 0, radius * 13);
+
+    ctx.globalAlpha = direct;
+    const disc = ctx.createRadialGradient(0, 0, radius * .75, 0, 0, radius);
+    disc.addColorStop(0, '#fffef0');
+    disc.addColorStop(.84, '#fff6d5');
+    disc.addColorStop(1, 'rgba(255,237,193,.76)');
+    ctx.fillStyle = disc;
+    circle(ctx, 0, 0, radius);
+    ctx.restore();
+
+    return { x, y, spread: radius * 31, strength: exposed * direct };
   }
 
   // Direction of a distant light or pole in the Moon's local sky.
@@ -227,9 +260,11 @@
     const defaultTransmission = !Number.isFinite(code) || code < 1 ? 1 : code === 1 ? 0.95 : code === 2 ? 0.82 : 0.07;
     const transmission = code >= 1 && code <= 3 && Number.isFinite(cloudSun) ? cloudSun : defaultTransmission;
     drawStars(ctx, instant, project, sky, transmission, night);
-    if (sky.sun.elevation > -0.3) {
-      const point = project(sky.sun.azimuth, sky.sun.elevation, 0.24);
-      if (point) drawSun(ctx, point, sky.sun, transmission);
+    let glare;
+    if (sky.sun.geometricElevation > -7) {
+      // Let light from just outside the pane reach the glass at its true bearing.
+      const point = project(sky.sun.azimuth, sky.sun.elevation, .74);
+      if (point) glare = drawSun(ctx, point, sky.sun, transmission, projectRay.skylineY, width);
     }
     // Enlarge the visible disc around its measured center, including at the window edge.
     const moonRadius = 2 * sky.moon.radius;
@@ -239,6 +274,7 @@
     }
     ctx.restore();
     if (albedo && !albedo.complete) albedo.onload = () => draw(canvas, instant, projectRay, night, weatherCode, sky, cloudSun);
+    return glare;
   }
 
   const api = { draw, sunPosition, positions, localSidereal };

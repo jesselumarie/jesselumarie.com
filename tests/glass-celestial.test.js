@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const sky = require('../landing_page/glass/celestial.js');
+const { ridgeProjector } = require('../landing_page/glass/camera.js');
 
 function near(value, reference, tolerance) {
   assert.ok(Math.abs(value - reference) < tolerance, `${value} vs. ${reference} (±${tolerance})`);
@@ -16,6 +17,19 @@ test('the afternoon Sun follows the JPL trajectory into the southwest horizon', 
   const low = sky.sunPosition(Date.parse('2026-12-03T23:20:00Z'));
   near(low.geometricElevation, 1.801297, 0.04);
   assert.ok(low.elevation > low.geometricElevation);
+});
+
+test('the March sunset crosses the photographed Flatirons between 6:19 and 6:20 PM in Boulder', () => {
+  const project = ridgeProjector({ left: 0, top: 0, width: 2000, height: 367 });
+  function clearanceInRadii(time) {
+    const sun = sky.sunPosition(Date.parse('2026-03-24T' + time + ':00Z'));
+    const point = project(sun.azimuth, sun.elevation);
+    return (project.skylineY(point.x) - point.y) / (point.scale * sun.radius);
+  }
+  assert.ok(clearanceInRadii('00:13') > 1);
+  assert.ok(Math.abs(clearanceInRadii('00:19')) < 1);
+  assert.ok(clearanceInRadii('00:20') < 0);
+  assert.ok(clearanceInRadii('00:23') < -1);
 });
 
 test('Moon parallax, illuminated area and size agree with the topocentric JPL ephemeris', () => {

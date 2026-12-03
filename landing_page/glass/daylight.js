@@ -50,7 +50,7 @@
     root.style.setProperty('--low-sun', sun.lowSun.toFixed(4));
   }
 
-  const api = { latitude, longitude, clock, boulderLight, apply };
+  const api = { latitude, longitude, clock, boulderLight, apply, smoothWeight };
   if (node) {
     module.exports = api;
   } else {

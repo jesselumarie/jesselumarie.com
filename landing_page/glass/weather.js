@@ -119,6 +119,7 @@
   const liveWind = document.getElementById('live-wind');
   const windReading = document.getElementById('boulder-wind');
   const scene = document.querySelector('.scenery');
+  const glass = document.querySelector('.glass-surface');
   const canvas = document.querySelector('.celestial-sky');
   const ridge = document.querySelector('.ridge-photo');
   const context = canvas.getContext('2d');
@@ -154,6 +155,7 @@
   let frame;
   let project;
   let driftRate;
+  let refreshTimer;
 
   function resizeSky() {
     const pane = canvas.getBoundingClientRect();
@@ -226,7 +228,14 @@
     root.dataset.ink = sun.night > (paleInkThreshold[reading?.effect] ?? .33) ? 'cream' : 'navy';
     if (reading) root.dataset.weatherCode = String(reading.code);
     else delete root.dataset.weatherCode;
-    if (project) astronomy.draw(canvas, instant, project, sun.night, reading?.code, positions, cloudSun);
+    if (project) {
+      const glare = astronomy.draw(canvas, instant, project, sun.night, reading?.code, positions, cloudSun);
+      glass.style.setProperty('--glare', glare?.strength ?? 0);
+      if (glare?.strength) {
+        glass.style.setProperty('--glare-center', `${glare.x}px ${glare.y}px`);
+        glass.style.setProperty('--glare-radius', `${glare.spread}px`);
+      }
+    }
     let report = reading?.report || 'Weather unavailable';
     if (simulatingTime && !selected) report = 'Time preview · ' + report;
     else if (!liveWind.checked && !selected) report = 'Wind preview · ' + report;
@@ -320,8 +329,13 @@
   });
 
   async function update() {
+    clearTimeout(refreshTimer);
     if (document.hidden) return;
     paint();
+    // In a minute the sun moves roughly half its diameter. Keep its passage
+    // across the western ridge continuous without polling the forecast faster.
+    const followingSun = previewMinute === null && root.dataset.half === 'pm' && root.dataset.light !== 'night';
+    refreshTimer = setTimeout(update, followingSun ? 5000 : minute);
     const now = Date.now();
     if (now - lastAttempt < 15 * minute) return;
     lastAttempt = now;
@@ -347,7 +361,6 @@
   menu.inert = false;
   if (new URLSearchParams(location.search).has('debug')) menu.open = true;
   update();
-  setInterval(update, minute);
   document.addEventListener('visibilitychange', () => {
     animateDay();
     update();

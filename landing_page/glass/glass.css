@@ -412,13 +412,9 @@ h1 {
   .ridge-note svg { width: 36px; }
 }
 
-/* Anchor the popover to the pen and reserve the narrow screen's left gutter. */
+/* The little pad stays on the ledge while its controls open above it. */
 .sky-debug {
-  --pen-inset: clamp(27px, 12vw, 225px);
-  position: absolute;
-  z-index: 4;
-  right: var(--pen-inset);
-  bottom: max(0px, calc(var(--sill) * .45 - 22px));
+  position: relative;
   color: var(--marker-blue);
 }
 
@@ -430,7 +426,7 @@ h1 {
   right: 0;
   bottom: calc(100% + 4px);
   width: min(300px, calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
-    - var(--pen-inset) - var(--jamb)));
+    - var(--tools-inset) - var(--jamb)));
   max-height: calc(var(--view-height) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
     - max(44px, var(--sill)) - 14px);
   overflow-y: auto;
@@ -529,16 +525,22 @@ h1 {
 #play-day:focus-visible { outline-color: #011035; }
 #reset-live { border: none; background: transparent; text-decoration: underline; text-underline-offset: .22em; }
 
-#replay-writing {
-  width: 100%;
-  margin-top: 5px;
-  min-height: 34px;
+.marker-sounds:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: .35em;
+  min-height: 36px;
+  margin-top: 6px;
+  font-size: 16px;
+}
+.marker-sounds input { accent-color: var(--marker-blue); }
+.writing-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+.writing-actions button {
+  min-height: 36px;
+  padding: 0;
   border: none;
   background: transparent;
   text-decoration: underline;
   text-underline-offset: .22em;
   cursor: pointer;
-}
-@media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  #replay-writing { display: none; }
 }

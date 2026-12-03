@@ -62,6 +62,8 @@
           if (tip !== s.progress) {
             s.cut.setAttribute('visibility', tip ? 'visible' : 'hidden');
             s.cut.setAttribute('stroke-dasharray', (tip * s.length) + ' ' + (s.length + 1));
+            if (tip > 0 && tip < 1) window.GlassSound?.trace(s.cut, tip * s.length);
+            else if (s.progress > 0 && s.progress < 1) window.GlassSound?.lift();
           }
           if (tip !== s.progress || tail !== s.tail) {
             s.wet.setAttribute('visibility', tip > tail ? 'visible' : 'hidden');
@@ -84,6 +86,7 @@
     fallback = undefined;
     cancelAnimationFrame(frame);
     active?.finish();
+    window.GlassSound?.lift();
     active = null;
     root.classList.remove('writing');
     for (const el of document.querySelectorAll('[data-pen-started]')) el.removeAttribute('data-pen-started');
@@ -98,6 +101,7 @@
         const el = document.querySelector(selector);
         if (elapsed >= duration) {
           active?.finish();
+          window.GlassSound?.lift();
           active = null;
           el.dataset.penStarted = '';
           started += duration + lift;
@@ -143,7 +147,10 @@
   }
   function skip() { if (root.classList.contains('writing')) finish(); }
   document.addEventListener('focusin', skip);
-  document.addEventListener('pointerdown', skip, { capture: true });
+  // A tap on bare glass can unlock the nib sound during the opening handwriting.
+  document.addEventListener('pointerdown', event => {
+    if (event.target.closest('a, button, input, summary, select')) skip();
+  }, { capture: true });
   document.addEventListener('pointerover', event => { if (event.target.closest('.pane a')) skip(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) skip(); });
   window.addEventListener('pagehide', skip);
@@ -154,6 +161,9 @@
     if (!window.GlassPenMarks) return;
     const replay = document.getElementById('replay-writing');
     replay.hidden = false;
+    const replayLabel = () => { replay.textContent = still.matches ? 'Restore writing' : 'Replay handwriting'; };
+    replayLabel();
+    still.addEventListener('change', replayLabel);
     replay.addEventListener('click', () => {
       const controls = replay.closest('details');
       controls.open = false;

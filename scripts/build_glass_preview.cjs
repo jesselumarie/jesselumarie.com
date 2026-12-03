@@ -2,11 +2,12 @@
 // Requires Playwright's Chromium browser and ffmpeg on PATH.
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
-const { mkdtemp, copyFile, rm } = require('node:fs/promises');
+const { mkdtemp, copyFile, writeFile, rm } = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
 const fps = 24;
+const sampleRate = 44100;
 const overlap = 0.75;
 const output = path.resolve(__dirname, '../landing_page/glass');
 // The west-facing window on March 23 has both a ridge sunset and a waxing crescent.
@@ -19,7 +20,7 @@ const shots = [
 ];
 
 async function capture(page, dir, shot) {
-  await page.evaluate(({ name, code, start }) => {
+  await page.evaluate(({ name, code, start, seconds, sampleRate }) => {
     const weather = document.getElementById('preview-weather');
     weather.value = code;
     weather.dispatchEvent(new Event('change'));
@@ -27,10 +28,16 @@ async function capture(page, dir, shot) {
     time.value = start;
     time.dispatchEvent(new Event('input'));
     if (name === 'writing') {
+      // Schedule the actual nib contacts on the frame clock, independently of
+      // how long Chromium takes to capture each still.
+      const audio = new OfflineAudioContext(1, seconds * sampleRate, sampleRate);
+      const began = performance.now();
+      window.previewAudio = { audio, live: window.GlassSound };
+      window.GlassSound = window.createGlassNib(audio, () => (performance.now() - began) / 1000);
       document.getElementById('replay-writing').click();
       document.activeElement.blur();
     }
-  }, shot);
+  }, { ...shot, sampleRate });
   await page.evaluate(() => Promise.all([...document.images].map(img => img.decode())));
   // Allow a shower to establish a mixture of pinned and running drops.
   if (shot.name === 'rain') await page.clock.runFor(18000);
@@ -61,6 +68,18 @@ async function capture(page, dir, shot) {
     // The sun is still visible just above the photographed ridgeline at 6:13 PM.
     if (shot.name === 'sunset' && minute === 18 * 60 + 13) await copyFile(frame, path.join(dir, 'poster.jpg'));
   }
+  if (shot.name === 'writing') {
+    const pcm = await page.evaluate(async () => {
+      const { audio, live } = window.previewAudio;
+      window.GlassSound = live;
+      const samples = (await audio.startRendering()).getChannelData(0);
+      const pcm = Int16Array.from(samples, n => Math.round(Math.max(-1, Math.min(1, n)) * 32767));
+      const bytes = new Uint8Array(pcm.buffer), chunks = [];
+      for (let i = 0; i < bytes.length; i += 16384) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 16384)));
+      return btoa(chunks.join(''));
+    });
+    await writeFile(path.join(dir, 'marker.pcm'), Buffer.from(pcm, 'base64'));
+  }
 }
 
 async function main() {
@@ -83,6 +102,7 @@ async function main() {
     if (errors.length) throw new Error(errors.join('\n'));
     // The last exposure blends back into the start of the first for a seamless loop.
     const input = shots.flatMap(({ name }) => ['-framerate', String(fps), '-i', path.join(dir, name + '-%03d.jpg')]);
+    input.push('-f', 's16le', '-ar', String(sampleRate), '-ac', '1', '-i', path.join(dir, 'marker.pcm'));
     const blends = ['[0:v]split=2[shot0][loop]', `[loop]trim=duration=${overlap}[beginning]`];
     let offset = 0;
     for (let i = 1; i < shots.length; i++) {
@@ -92,9 +112,13 @@ async function main() {
     const last = shots.length - 1;
     offset += shots[last].seconds - overlap;
     blends.push(`[shot${last}][beginning]xfade=duration=${overlap}:offset=${offset},trim=start=${overlap},setpts=PTS-STARTPTS,scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[v]`);
+    blends.push(`[${shots.length}:a]asplit=2[pen][loopPen]`,
+      `[pen]atrim=start=${overlap},asetpts=PTS-STARTPTS,apad,atrim=duration=${offset - overlap}[written]`,
+      `[loopPen]atrim=duration=${overlap},afade=t=in:d=${overlap}[firstStroke]`,
+      '[written][firstStroke]concat=n=2:v=0:a=1[a]');
     const video = path.join(dir, 'window-film.mp4');
-    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...input, '-filter_complex', blends.join(';'), '-map', '[v]',
-      '-an', '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709',
+    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...input, '-filter_complex', blends.join(';'), '-map', '[v]', '-map', '[a]',
+      '-c:a', 'aac', '-b:a', '80k', '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709',
       '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', video]);
     await copyFile(video, path.join(output, 'window-film.mp4'));
     await copyFile(path.join(dir, 'poster.jpg'), path.join(output, 'window-poster.jpg'));

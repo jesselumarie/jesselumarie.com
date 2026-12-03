@@ -1,5 +1,5 @@
-/* Only room light returns from the glazing. Screen lets the black part of the
-   exposure disappear and the mountain view pass through the lit shade. */
+/* Looking into the end pane, the adjoining casements and oak window seat
+   recede into the room. Only their reflected light adds to the outdoor view. */
 .glass-surface {
   --room-exposure: url("room-reflection.webp");
   --room-light: calc(var(--night, 0) * var(--night, 0));
@@ -8,26 +8,23 @@
 .glass-surface::before, .glass-surface::after {
   content: "";
   position: absolute;
-  right: -1%;
-  top: 52%;
-  height: min(106%, 82cqw);
-  aspect-ratio: 3 / 4;
-  background: var(--room-exposure) center / 100% 100% no-repeat;
-  mask-image: linear-gradient(transparent, black 15%, black 78%, transparent);
+  inset: auto 0 0;
+  height: min(100%, 120cqw);
+  background: var(--room-exposure) 78% 66% / cover no-repeat;
+  mask-image: linear-gradient(transparent, black 19%);
   mix-blend-mode: screen;
 }
 
 .glass-surface::before {
-  transform: translateY(-50%);
-  opacity: calc(.21 * var(--room-light));
-  filter: blur(1.4px) saturate(1.4);
+  opacity: calc(.28 * var(--room-light));
+  filter: blur(1.2px);
 }
 
 /* The back surface returns a weaker, slightly displaced image to the eye. */
 .glass-surface::after {
-  transform: translate(4.5px, calc(-50% - 2px));
-  opacity: calc(.057 * var(--room-light));
-  filter: blur(1.8px) saturate(1.4);
+  transform: translate(3.5px, -1.75px);
+  opacity: calc(.05 * var(--room-light));
+  filter: blur(1.7px);
 }
 
 /* The milkier night ink also catches a little light on the back face. The

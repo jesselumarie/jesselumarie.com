@@ -89,29 +89,60 @@ body {
   pointer-events: none;
 }
 
-.sill-marker {
-  display: grid;
-  isolation: isolate;
-  place-items: center;
-  width: min(clamp(140px, 14.25vw, 208px), calc(var(--sill) * 3.8));
-  height: 44px;
-  list-style: none;
-  cursor: pointer;
+.sill-tools {
+  --tools-inset: clamp(16px, 7vw, 120px);
+  --tool-height: max(44px, calc(var(--sill) * .82));
+  position: absolute;
+  z-index: 4;
+  right: var(--tools-inset);
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(5px, 1.15vw, 19px);
 }
 
-.sill-marker::-webkit-details-marker { display: none; }
+.sill-marker, .sill-eraser, .sill-notepad {
+  --prop-pose: rotate(var(--rest-angle, 0deg));
+  --prop-shadow: drop-shadow(0 1px 1px rgb(27 25 20 / .25));
+  appearance: none;
+  border: 0;
+  background: transparent;
+  margin: 0;
+  padding: 0 0 clamp(5px, calc(var(--sill) * .22), 19px);
+  display: grid;
+  isolation: isolate;
+  align-items: end;
+  height: var(--tool-height);
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
 
-.sill-marker::before, .sill-marker::after {
+.sill-marker {
+  --rest-angle: -1.5deg;
+  width: min(clamp(122px, 14.25vw, 202px), calc(var(--sill) * 3.4), 37vw);
+}
+.sill-eraser {
+  --rest-angle: 1deg;
+  width: clamp(53px, 6.5vw, 90px);
+}
+.sill-notepad {
+  --rest-angle: -4deg;
+  width: clamp(49px, 5.2vw, 73px);
+}
+.sill-notepad::-webkit-details-marker { display: none; }
+
+.sill-marker::before, .sill-marker::after, .sill-eraser::before, .sill-notepad::before {
   content: "";
   grid-area: 1 / 1;
   width: 100%;
-  aspect-ratio: 704 / 153;
-  transform: var(--marker-pose, rotate(-1.5deg));
+  transform: var(--prop-pose);
   background: center / 100% 100% no-repeat;
-  filter: brightness(var(--marker-light)) sepia(calc(.26 * var(--warm-reveal)));
-  transition: opacity var(--photo-fade, 0s) ease;
+  filter: brightness(var(--marker-light)) sepia(calc(.26 * var(--warm-reveal))) var(--prop-shadow);
 }
 
+.sill-marker::before, .sill-marker::after { aspect-ratio: 704 / 153; }
 .sill-marker::before {
   z-index: 1;
   background-image: url("sill-marker.png?v=barrel-white");
@@ -119,6 +150,15 @@ body {
 }
 
 .sill-marker::after { background-image: url("preview-marker.webp"); }
+.sill-eraser::before { aspect-ratio: 272 / 77; background-image: url("sill-eraser.webp"); }
+.sill-notepad::before { aspect-ratio: 240 / 102; background-image: url("sill-notepad.webp"); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sill-marker { --pose-time: 160ms; }
+  .sill-marker::before, .sill-marker::after, .sill-eraser::before, .sill-notepad::before {
+    transition: transform 160ms ease-out, filter 160ms ease-out, opacity var(--photo-fade, 0s) ease;
+  }
+}
 
 /* Keep the tiny underlays available without JavaScript. Retire them once each photo settles. */
 .arriving .frame-photo::before, .arriving .sill-marker::after {
@@ -134,11 +174,26 @@ body {
 }
 
 .frame-ready .frame-photo::after, .marker-ready .sill-marker::before {
-  transition: opacity var(--photo-fade, 0s) ease, mix-blend-mode 0s var(--photo-fade, 0s) allow-discrete;
+  transition: opacity var(--photo-fade, 0s) ease, mix-blend-mode 0s var(--photo-fade, 0s) allow-discrete,
+    transform var(--pose-time, 0s) ease-out, filter var(--pose-time, 0s) ease-out;
 }
 
 @media (hover: hover) {
-  .sill-marker:hover { --marker-pose: translateY(-2px) rotate(-3deg); }
+  .sill-tools :where(.sill-marker, .sill-eraser, .sill-notepad):hover {
+    --prop-pose: translateY(-2px) rotate(calc(var(--rest-angle) - 2deg));
+  }
+}
+.sill-tools :is(.sill-marker, .sill-eraser, .sill-notepad):focus-visible {
+  outline: 2px dashed var(--marker-blue);
+  outline-offset: -3px;
+  border-radius: 5px;
 }
 
-.sill-marker:focus-visible { --marker-pose: translateY(-2px) rotate(-3deg); }
+.sill-tools [aria-pressed="true"], .sill-tools details[open] > summary {
+  --prop-pose: translateY(-4px) rotate(calc(var(--rest-angle) - 5deg));
+  --prop-shadow: drop-shadow(1px 5px 2px rgb(27 25 20 / .31));
+}
+
+@media (forced-colors: active) {
+  .sill-tools [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

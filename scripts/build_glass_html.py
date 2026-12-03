@@ -12,6 +12,8 @@ EMBED = {
     "window-hand.woff2": "font/woff2",
     "preview-frame.webp": "image/webp",
     "preview-marker.webp": "image/webp",
+    "sill-eraser.webp": "image/webp",
+    "sill-notepad.webp": "image/webp",
     "preview-ridge.webp": "image/webp",
     "room-reflection.webp": "image/webp",
 }

@@ -56,8 +56,11 @@ body {
   content: "";
   position: absolute;
   inset: 0;
+  /* Let the photographed gasket cover the pane edge even when the browser
+     rounds a fractional border width down before painting its nine slices. */
+  --frame-edge: calc(var(--jamb) + 1px);
   border: solid transparent;
-  border-width: var(--jamb) var(--jamb) var(--sill);
+  border-width: var(--frame-edge) var(--frame-edge) calc(var(--sill) + 1px);
   border-image-slice: 15.527344% 12.565104% 20.898438% 12.369792%;
   transition: opacity var(--photo-fade, 0s) ease;
 }

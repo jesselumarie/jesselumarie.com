@@ -194,8 +194,6 @@ a:hover {
   height: 44px;
 }
 
-.window-cloud img { image-rendering: pixelated; }
-
 .window-cloud:focus-visible {
   outline: 2px dashed #fff4d8;
   outline-offset: -2px;
@@ -203,7 +201,8 @@ a:hover {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .window-cloud img { animation: banner-cloud-drift 12s steps(12) infinite alternate; }
+  /* The sprite is exported at 3x so its pixel edges stay crisp through fractional translations. */
+  .window-cloud img { animation: banner-cloud-drift 12s ease-in-out infinite alternate; }
   .window-cloud:is(:hover, :focus-visible) img { animation-play-state: paused; }
   @keyframes banner-cloud-drift { to { transform: translateX(12px); } }
 }

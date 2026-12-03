@@ -96,6 +96,24 @@
     [[95, 96, 99], 'storm', 'Thunderstorms'],
   ];
 
+  const cloudLevels = ['low', 'mid', 'high'];
+  // Used by weather previews and older model readings without a cloud level.
+  // Values are independent fractions of the sky, so they do not need to sum to one.
+  const cloudDefaults = {
+    0: [0, 0, 0], 1: [.08, .04, .18], 2: [.44, .26, .26], 3: [.98, .66, .28],
+    fog: [.96, .08, .06], rain: [.94, .80, .47], snow: [.92, .83, .46],
+    storm: [1, .90, .68], unknown: [.15, .12, .28],
+  };
+
+  function cloudCover(code, effect, current) {
+    const preset = cloudDefaults[code] || cloudDefaults[effect] || cloudDefaults.unknown;
+    if (code === 0 || !current) return preset;
+    return cloudLevels.map((level, i) => {
+      const percent = current['cloud_cover_' + level];
+      return Number.isFinite(percent) && percent >= 0 && percent <= 100 ? percent / 100 : preset[i];
+    });
+  }
+
   function weatherReading(current, now) {
     if (!current || !Number.isFinite(current.time) || !Number.isFinite(current.temperature_2m)) return null;
     const age = now - current.time * 1000;
@@ -103,7 +121,8 @@
     const condition = conditions.find(([codes]) => codes.includes(current.weather_code));
     if (!condition) return null;
     const [, effect, label] = condition;
-    return { effect, code: current.weather_code, report: `${Math.round(current.temperature_2m)}°F · ${label}` };
+    return { effect, code: current.weather_code, clouds: cloudCover(current.weather_code, effect, current),
+      report: `${Math.round(current.temperature_2m)}°F · ${label}` };
   }
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -112,11 +131,14 @@
   }
 
   const endpoint = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}`
-    + '&current=temperature_2m,weather_code,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timeformat=unixtime';
+    + '&current=temperature_2m,weather_code,wind_speed_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high'
+    + '&temperature_unit=fahrenheit&wind_speed_unit=mph&timeformat=unixtime';
   const cacheKey = 'jl-glass-boulder-weather';
   let current;
   try { current = JSON.parse(localStorage.getItem(cacheKey)); } catch {}
-  let lastAttempt = Number.isFinite(current?.wind_speed_10m) && weatherReading(current, Date.now()) ? current.time * 1000 : 0;
+  const completeCache = Number.isFinite(current?.wind_speed_10m)
+    && cloudLevels.every(level => Number.isFinite(current['cloud_cover_' + level]));
+  let lastAttempt = completeCache && weatherReading(current, Date.now()) ? current.time * 1000 : 0;
 
   const root = document.documentElement;
   const menu = document.getElementById('sky-debug');
@@ -138,7 +160,22 @@
   // The upper sky behind the writing darkens before the western horizon.
   const paleInkThreshold = { storm: .11, rain: .22, cloudy: .23 };
 
-  for (const [codes, , label] of conditions) weatherSelect.add(new Option(label, codes[0]));
+  const previews = new Map();
+  for (const [[code], effect, label] of conditions) {
+    weatherSelect.add(new Option(label, code));
+    previews.set(String(code), { code, effect, clouds: cloudCover(code, effect), report: 'Preview · ' + label });
+  }
+  const layerGroup = document.createElement('optgroup');
+  layerGroup.label = 'Cloud layers';
+  for (const [value, label, clouds] of [
+    ['low', 'Low cumulus', [.68, 0, 0]],
+    ['mid', 'Middle cloud patches', [0, .84, 0]],
+    ['high', 'High cirrus', [0, 0, .86]],
+  ]) {
+    layerGroup.append(new Option(label, value));
+    previews.set(value, { code: 2, effect: 'cloudy', clouds, report: 'Preview · ' + label });
+  }
+  weatherSelect.append(layerGroup);
   let previewMinute = null;
   let day = previewDay(Date.now());
   let playing = false;
@@ -189,7 +226,7 @@
   function paint() {
     const now = Date.now();
     const simulatingTime = previewMinute !== null;
-    const selected = conditions.find(([codes]) => String(codes[0]) === weatherSelect.value);
+    const selected = previews.get(weatherSelect.value);
     if (!simulatingTime && (now < day.start || now >= day.start + day.length * minute)) day = previewDay(now);
     const instant = simulatingTime ? day.start + previewMinute * minute : now;
     const positions = astronomy.positions(instant);
@@ -207,15 +244,18 @@
 
     let reading = weatherReading(current, now);
     updateWind(reading ? current.wind_speed_10m : null);
-    if (selected) {
-      const [[code], effect, label] = selected;
-      reading = { code, effect, report: `Preview · ${label}` };
-    }
+    if (selected) reading = selected;
+    const clouds = reading?.clouds || cloudDefaults.unknown;
+    const [low, mid, high] = clouds;
+    const cloudSun = (1 - .82 * low) * (1 - .60 * mid) * (1 - .30 * high);
+    cloudLevels.forEach((level, i) => root.style.setProperty('--' + level + '-cloud', clouds[i]));
+    root.style.setProperty('--cloud-sun', cloudSun.toFixed(4));
+    root.dataset.lowCloud = low >= .78 || reading?.code >= 45 ? 'deck' : 'cumulus';
     root.dataset.weather = reading?.effect || 'unknown';
     root.dataset.ink = sun.night > (paleInkThreshold[reading?.effect] ?? .33) ? 'cream' : 'navy';
     if (reading) root.dataset.weatherCode = String(reading.code);
     else delete root.dataset.weatherCode;
-    if (project) astronomy.draw(canvas, instant, project, sun.night, reading?.code, positions);
+    if (project) astronomy.draw(canvas, instant, project, sun.night, reading?.code, positions, cloudSun);
     let report = reading?.report || 'Weather unavailable';
     if (simulatingTime && !selected) report = 'Time preview · ' + report;
     if (weatherReport.textContent !== report) weatherReport.textContent = report;

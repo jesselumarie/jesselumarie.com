@@ -137,12 +137,14 @@
   const ridge = scene.querySelector('.scenery-ridge');
   const root = document.documentElement;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const stratusURL = new URL('clouds-stratus.webp', document.currentScript.src);
-  let cloudPhoto, ctx, atlas;
+  const middleCloud = clouds.querySelector('.cloud-middle');
+  const cloudPhotos = new Map();
+  let ctx, atlas;
   let width, height, strength = 0, timer, lastFrame, lastSky, light;
   let field;
   const clamp = value => Math.max(0, Math.min(1, value));
-  const lightProperties = ['--night', '--twilight', '--sun-height', '--face-sun', '--west-glow', '--low-sun'];
+  const lightProperties = ['--night', '--twilight', '--sun-height', '--face-sun', '--west-glow', '--low-sun',
+    '--high-cloud', '--mid-cloud', '--low-cloud'];
   const sunlight = () => lightProperties.map(name => Number(root.style.getPropertyValue(name)));
 
   // A small optical sample of the view, including the current positions of the cloud and ridge.
@@ -162,17 +164,32 @@
     }
     brush.fillStyle = sky;
     brush.fillRect(0, 0, sample.width, sample.height);
-    const bank = getComputedStyle(clouds, '::after');
-    if (cloudPhoto?.naturalWidth) {
-      const cloudBounds = clouds.getBoundingClientRect();
-      const span = (parseFloat(bank.width) - cloudBounds.width - 4) * sx;
-      if (span > 0) {
-        const shift = new DOMMatrixReadOnly(bank.transform === 'none' ? undefined : bank.transform).m41 * sx;
-        brush.filter = bank.filter;
-        brush.globalAlpha = Number(bank.opacity);
-        for (let x = shift % span - span; x < sample.width; x += span) {
-          brush.drawImage(cloudPhoto, x, 0, span, cloudBounds.height * sy);
-        }
+    const cloudBounds = clouds.getBoundingClientRect();
+    const layers = [getComputedStyle(clouds, '::before'), middleCloud && getComputedStyle(middleCloud),
+      getComputedStyle(clouds, '::after')];
+    for (const bank of layers) {
+      if (!bank || bank.display === 'none' || Number(bank.opacity) === 0) continue;
+      const url = bank.backgroundImage.match(/^url\("(.+)"\)$/)?.[1];
+      if (!url) continue;
+      if (!cloudPhotos.has(url)) {
+        const image = new Image();
+        cloudPhotos.set(url, image);
+        image.onload = () => { if (strength && !document.hidden) { makeLenses(); draw(); } };
+        image.src = url;
+      }
+      const photo = cloudPhotos.get(url);
+      const [tileWidth, heightPercent] = bank.backgroundSize.split(' ');
+      const span = parseFloat(tileWidth) * sx;
+      if (!photo.naturalWidth || !(span > 0)) continue;
+      const shift = new DOMMatrixReadOnly(bank.transform === 'none' ? undefined : bank.transform).m41 * sx;
+      brush.filter = bank.filter;
+      brush.globalAlpha = Number(bank.opacity);
+      const layerHeight = cloudBounds.height * sy;
+      const tileHeight = layerHeight * parseFloat(heightPercent) / 100;
+      brush.fillStyle = bank.backgroundColor;
+      brush.fillRect(0, 0, sample.width, layerHeight);
+      for (let x = shift % span - span; x < sample.width; x += span) {
+        brush.drawImage(photo, x, (layerHeight - tileHeight) / 2, span, tileHeight);
       }
     }
     brush.globalAlpha = 1;
@@ -363,11 +380,6 @@
       ctx = canvas.getContext('2d');
       if (!ctx) { strength = 0; return; }
       ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
-      if (!cloudPhoto) {
-        cloudPhoto = new Image();
-        cloudPhoto.onload = () => { if (strength && !document.hidden) { makeLenses(); draw(); } };
-        cloudPhoto.src = stratusURL;
-      }
       if (field) field.configure(w, h, strength);
       else field = rainField(w, h, strength);
       makeLenses();

@@ -54,7 +54,7 @@
 .sill-marker {
   display: grid;
   place-items: center;
-  width: clamp(92px, 10.4vw, 158px);
+  width: min(clamp(140px, 14.25vw, 208px), calc(var(--sill) * 3.8));
   height: 44px;
   list-style: none;
   cursor: pointer;
@@ -65,9 +65,9 @@
 .sill-marker::before {
   content: "";
   width: 100%;
-  aspect-ratio: 510 / 104;
+  aspect-ratio: 704 / 153;
   transform: rotate(-1.5deg);
-  background: url("sill-marker.png") center / contain no-repeat;
+  background: url("sill-marker.png?v=messy") center / contain no-repeat;
   filter: brightness(var(--marker-light)) sepia(calc(.26 * var(--warm-reveal)));
 }
 

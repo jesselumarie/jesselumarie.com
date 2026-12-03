@@ -17,7 +17,8 @@
       const x = random() * width;
       return { x, y, r, grip, speed: 0, markX: x, markY: y,
         spread: established ? r : .85 + random() ** 1.3 * (1.2 + 2 * strength),
-        feed: .009 + random() ** 2.5 * .082, drift: (random() - .5) * .080,
+        feed: .009 + random() ** 2.5 * .082, slope: 0, nextSlope: (random() - .5) * .58,
+        runLeft: grip * 2, hold: 0,
         aspect: .93 + random() ** 2 * .42, shape: Math.floor(random() * 4) };
     }
 
@@ -71,6 +72,7 @@
               }
               survivor.r = Math.cbrt(volume);
               survivor.speed = Math.max(survivor.speed, absorbed.speed);
+              survivor.hold *= core / volume;
               absorbed.merged = true;
               if (drop.merged) break;
             }
@@ -104,13 +106,24 @@
         // Incoming water spreads for several seconds, then the pinned bead keeps collecting rain.
         drop.r += Math.max(0, drop.spread - drop.r) * (1 - Math.exp(-.53 * dt)) + dt * drop.feed * strength;
         if (!drop.speed && drop.r < drop.grip) continue;
-        const drag = .80 + .20 * Math.sin(drop.y * .045 + drop.shape);
-        const terminal = Math.min(48, 4 + 35 * Math.max(0, drop.r / drop.grip - .94)) * drag;
-        drop.speed += (terminal - drop.speed) * (1 - Math.exp(-.8 * dt));
-        const distance = drop.speed * dt;
+        const load = drop.r / drop.grip;
+        // A contact line catches on a patch of glass. Heavier beads release sooner
+        // and take longer runs; each release can wet a different path sideways.
+        if (drop.runLeft <= 0) {
+          drop.hold = (.12 + 1.15 * random() ** 1.6) / load;
+          drop.runLeft = drop.r * (.7 + 3.3 * random() ** 1.4);
+          drop.nextSlope = (random() - .5) * .78 / Math.sqrt(load);
+        }
+        const caught = drop.hold > 0;
+        drop.hold = Math.max(0, drop.hold - dt);
+        const target = caught ? 0 : Math.min(48, 7 + 36 * Math.max(0, load - .96));
+        const previousSpeed = drop.speed;
+        drop.speed += (target - drop.speed) * (1 - Math.exp(-(caught ? 14 : 4.5) * dt));
+        const distance = .5 * (previousSpeed + drop.speed) * dt;
+        drop.runLeft -= distance;
+        drop.slope += (drop.nextSlope - drop.slope) * (1 - Math.exp(-9 * dt));
         drop.y += distance;
-        drop.x = Math.max(0, Math.min(width,
-          drop.x + distance * (drop.drift + .068 * Math.sin(drop.y * .035 + drop.shape))));
+        drop.x = Math.max(0, Math.min(width, drop.x + distance * drop.slope));
         if (drop.y - drop.markY >= Math.max(2.5, drop.r * .55)) {
           field.tracks.push({ x: drop.markX, y: drop.markY, endX: drop.x, endY: drop.y, r: drop.r, life: 3.4 });
           drop.markX = drop.x; drop.markY = drop.y;
@@ -125,8 +138,59 @@
     return field;
   }
 
+  function fallingRain(width, height, strength, random = Math.random) {
+    const streaks = [];
+    let time = 0;
+
+    function populate(p, entering) {
+      // Nearby drops cross more of the view in one exposure than distant ones.
+      const depth = random() ** 1.5;
+      p.speed = (132 + 395 * depth) * (.79 + .38 * random());
+      p.length = p.speed * (.013 + .015 * random()) * (.66 + .44 * strength);
+      p.band = Math.min(2, Math.floor(depth * 3));
+      p.phase = random() * 2 * Math.PI;
+      p.drift = (random() - .5) * .10;
+      p.x = random() * width;
+      p.y = entering ? 0 : random() * height;
+    }
+
+    function configure(w, h, level) {
+      for (const p of streaks) {
+        p.x *= w / width;
+        p.y *= h / height;
+      }
+      width = w; height = h; strength = level;
+      const count = Math.min(800, Math.round(w * h * strength / 1420));
+      if (streaks.length > count) streaks.length = count;
+      while (streaks.length < count) {
+        const p = {};
+        populate(p, false);
+        streaks.push(p);
+      }
+    }
+
+    function advance(dt, wind) {
+      time += dt;
+      for (const p of streaks) {
+        if (p.y - p.length > height) populate(p, true);
+        // A gust moves through a patch of air. Individual drops respond differently.
+        const gust = .82 + .18 * Math.sin(time * .9 + p.x * .005 + p.y * .003);
+        p.lean = p.drift + .021 * Math.sin(p.phase + time * 2.1)
+          - Math.min(60, wind) * .014 * gust * (1 + .12 * Math.cos(p.phase));
+        p.x += p.speed * p.lean * dt;
+        p.y += p.speed * dt;
+        const margin = p.length + 1;
+        if (p.x < -margin) p.x += width + 2 * margin;
+        else if (p.x > width + margin) p.x -= width + 2 * margin;
+      }
+    }
+
+    configure(width, height, strength);
+    return { streaks, configure, advance };
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { rainField };
+    module.exports = { rainField, fallingRain };
     return;
   }
 
@@ -141,7 +205,7 @@
   const cloudPhotos = new Map();
   let ctx, atlas;
   let width, height, strength = 0, timer, lastFrame, lastSky, light;
-  let field;
+  let field, air, wind;
   const clamp = value => Math.max(0, Math.min(1, value));
   const lightProperties = ['--night', '--twilight', '--sun-height', '--face-sun', '--west-glow', '--low-sun',
     '--high-cloud', '--mid-cloud', '--low-cloud'];
@@ -321,6 +385,20 @@
   function draw() {
     ctx.clearRect(0, 0, width, height);
     ctx.lineCap = 'round';
+    // Three exposures at different depths, behind the water already on the pane.
+    ctx.strokeStyle = '#e4edf3';
+    for (let band = 0; band < 3; band++) {
+      ctx.lineWidth = .55 + .32 * band;
+      ctx.globalAlpha = (.14 + .055 * band) * (1 - .6 * light[0]);
+      ctx.beginPath();
+      for (const p of air.streaks) {
+        if (p.band !== band) continue;
+        ctx.moveTo(p.x - p.lean * p.length, p.y - p.length);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
     for (const mark of field.tracks) {
       ctx.strokeStyle = 'rgba(177, 197, 206,' + mark.life * .029 + ')';
       ctx.lineWidth = mark.r * .76;
@@ -340,29 +418,31 @@
     }
   }
 
-  function update() {
+  function update(now) {
     timer = 0;
     if (!strength || document.hidden || still.matches) return;
-    const now = performance.now();
-    const resample = now - lastSky > 5500;
-    if (resample) makeLenses();
-    field.advance(Math.min(.26, (now - lastFrame) / 1000));
-    draw();
-    lastFrame = now;
-    timer = setTimeout(update, field.moving ? 1000 / 24 : 180);
+    if (now - lastFrame >= 1000 / 60 - 1) {
+      if (now - lastSky > 5500) makeLenses();
+      const dt = Math.min(.1, (now - lastFrame) / 1000);
+      air.advance(dt, wind);
+      field.advance(dt);
+      draw();
+      lastFrame = now;
+    }
+    timer = requestAnimationFrame(update);
   }
 
   function sync() {
     const wet = ['rain', 'storm'].includes(root.dataset.weather);
-    canvas.parentElement.classList.toggle('rain-paused', wet && document.hidden);
     if (!wet || document.hidden) {
-      clearTimeout(timer);
+      cancelAnimationFrame(timer);
       timer = 0;
       if (!wet && strength) {
         canvas.width = 0;
         canvas.height = 0;
         strength = 0;
         field = null;
+        air = null;
       }
       return;
     }
@@ -370,10 +450,15 @@
     const intensity = code < 60 ? .24 : [65, 67, 82, 95, 96, 99].includes(code) ? 1
       : [63, 66, 81].includes(code) ? .75 : .56;
     const w = scene.clientWidth, h = scene.clientHeight;
-    const scale = Math.min(devicePixelRatio || 1, 1.5);
-    const sizeChanged = canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale);
     if (!w || !h) return;
-    if (intensity !== strength || sizeChanged) {
+    const scale = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (w * h)));
+    const sizeChanged = w !== width || h !== height ||
+      canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale);
+    const changed = intensity !== strength || sizeChanged;
+    const mph = Number(root.style.getPropertyValue('--wind-mph'));
+    const windChanged = wind !== mph;
+    wind = mph;
+    if (changed) {
       strength = intensity;
       width = w; height = h;
       canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
@@ -382,19 +467,19 @@
       ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
       if (field) field.configure(w, h, strength);
       else field = rainField(w, h, strength);
-      makeLenses();
-      draw();
-    } else if (sunlight().some((value, i) => Math.abs(value - light[i]) > .045)) {
-      makeLenses();
-      draw();
+      if (air) air.configure(w, h, strength);
+      else air = fallingRain(w, h, strength);
     }
+    const relight = changed || sunlight().some((value, i) => Math.abs(value - light[i]) > .045);
+    if (relight) makeLenses();
+    if (changed || windChanged) air.advance(0, wind);
+    if (relight || windChanged || (still.matches && timer)) draw();
     if (still.matches) {
-      if (timer) draw();
-      clearTimeout(timer);
+      cancelAnimationFrame(timer);
       timer = 0;
     } else if (!timer) {
       lastFrame = performance.now();
-      timer = setTimeout(update, 40);
+      timer = requestAnimationFrame(update);
     }
   }
 

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { rainField } = require('../landing_page/glass/rain.js');
+const { rainField, fallingRain } = require('../landing_page/glass/rain.js');
 
 function seededRandom(seed) {
   return () => {
@@ -8,6 +8,22 @@ function seededRandom(seed) {
     return seed / 0x100000000;
   };
 }
+
+test('airborne drops fall at different speeds and lean into the preview wind', () => {
+  const rain = fallingRain(800, 500, .56, seededRandom(1581));
+  const visible = rain.streaks.filter(p => p.x > 100 && p.y < 400);
+  const starts = visible.map(p => ({ x: p.x, y: p.y }));
+  rain.advance(.1, 0);
+  const distances = visible.map((p, i) => p.y - starts[i].y);
+  assert.ok(Math.min(...distances) > 0);
+  assert.ok(Math.max(...distances) > 2 * Math.min(...distances));
+  assert.ok(visible.every((p, i) => Math.abs((p.x - starts[i].x) / distances[i]) < .12));
+  rain.advance(0, 35);
+  assert.ok(visible.every(p => p.lean < -.16), 'a still preview should also show the wind direction');
+  const count = rain.streaks.length;
+  rain.configure(800, 500, 1);
+  assert.ok(rain.streaks.length > count && rain.streaks.includes(visible[0]));
+});
 
 test('new rain arrives across the pane, grows in place and continues to replenish the top', () => {
   const rain = rainField(390, 740, .75, seededRandom(6094));
@@ -57,6 +73,30 @@ test('a released bead creeps, absorbs a neighboring bead and drains below the si
   assert.ok(merged);
   assert.ok(lastY > 180 + runner.r, 'the complete lens crosses the sill');
   assert.ok(!rain.drops.includes(runner));
+});
+
+test('a running bead catches and releases on the glass and takes short sideways bends', () => {
+  const rain = rainField(320, 900, .56, seededRandom(6094));
+  const [bead] = rain.drops;
+  Object.assign(bead, { x: 160, y: 60, r: 5.2, grip: 4, spread: 0, feed: 0 });
+  let wasRunning = false, caught = false, releases = 0, minSlope = 0, maxSlope = 0;
+  for (let frame = 0; frame < 30 * 40; frame++) {
+    rain.drops.splice(1); // Follow this bead without other impacts changing its mass.
+    const { x, y } = bead;
+    rain.advance(.025);
+    if (wasRunning && bead.speed < 1.5) caught = true;
+    if (bead.speed > 6) {
+      if (caught) releases++;
+      caught = false;
+      wasRunning = true;
+      const slope = (bead.x - x) / (bead.y - y);
+      minSlope = Math.min(minSlope, slope);
+      maxSlope = Math.max(maxSlope, slope);
+    }
+  }
+  assert.ok(releases >= 3, 'the same bead visibly slows and breaks free several times');
+  assert.ok(minSlope < -.12 && maxSlope > .12, 'successive runs bend to both sides');
+  assert.ok(bead.y > 210 && bead.y < 660, 'the bead drains slowly overall');
 });
 
 test('a side impact keeps its incoming lobe through contact and settles without losing water', () => {

@@ -26,7 +26,7 @@
   --face: calc(var(--face-sun, .45) * var(--direct-sun));
   --west: calc(var(--west-glow, 0) * var(--direct-sun));
   --warm-rock: calc(var(--face) * (.15 + .85 * var(--low-sun, 0)));
-  --warm-cloud: calc((.60 * var(--low-sun, 0) + .20 * var(--dusk)) * var(--direct-sun) + .18 * var(--west));
+  --warm-cloud: calc((.25 * var(--low-sun, 0) + .12 * var(--dusk)) * var(--direct-sun));
   --diffuse-pct: calc((1 - var(--direct-sun)) * 79%);
   --twilight-top: #8987a5;
   --twilight-mid: #db9794;
@@ -74,19 +74,33 @@
   mask-image: linear-gradient(#000 77%, transparent);
 }
 
-/* Each photographic cloud field wraps at its own period. Only the sky translates. */
-.scenery-clouds::before, .cloud-middle, .scenery-clouds::after {
+/* Light scattered through a cloud follows its moving photographic detail.
+   The radial falloff stays fixed to the sun's projected position on the pane. */
+.cloud-sunlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  --warmth: var(--low-sun, 0);
+  --cloud-grade: brightness(calc(1.15 - .4 * var(--warmth))) sepia(calc(.05 + .95 * var(--warmth)))
+    saturate(calc(1 + 2.1 * var(--warmth))) hue-rotate(calc(-43deg * var(--warmth)));
+  mask-image: radial-gradient(ellipse max(53cqw, 88cqh) max(33cqw, 68cqh)
+    at var(--cloud-sun-x, 50%) var(--cloud-sun-y, 100%), #000 4%, #000e 24%, #0007 60%, transparent);
+  opacity: var(--cloud-beam, 0);
+}
+
+/* Both exposures move together at each altitude. The base includes the diffuse sky fill. */
+.cloud-field::before, .cloud-middle, .cloud-field::after {
   content: "";
   position: absolute;
   inset: -2px calc(-1 * var(--span) - 2px) -2px -2px;
   background-position: 0 50%;
   background-size: var(--span) 100%;
   background-repeat: repeat-x;
-  filter: blur(1.1px) sepia(calc(var(--warm-cloud) * .65)) saturate(calc(1 + var(--warm-cloud) * .5))
-    hue-rotate(calc(-12deg * var(--warm-cloud))) brightness(var(--cloud-light));
+  filter: blur(1.1px) var(--cloud-grade, sepia(calc(var(--warm-cloud) * .65))
+    saturate(calc(1 + var(--warm-cloud) * .5)) hue-rotate(calc(-12deg * var(--warm-cloud))) brightness(var(--cloud-light)));
 }
 
-.scenery-clouds::before {
+.cloud-field::before {
   --span: max(106cqw, 148cqh);
   background-image: url("clouds-cirrus.webp");
   background-color: rgb(222 231 241 / clamp(0, calc((var(--high-cloud) - .68) * 1.05), .32));
@@ -102,19 +116,24 @@
   opacity: calc(var(--mid-cloud) * (1 - var(--dark) * .32));
 }
 
-.scenery-clouds::after {
+.cloud-field::after {
   --span: max(103cqw, 150cqh);
   background-image: var(--bank);
   opacity: calc(var(--low-cloud) * (1 - var(--dark) * .22));
 }
 
-.arriving:not(.cirrus-ready) .scenery-clouds::before,
+.cloud-sunlight::before, .cloud-sunlight .cloud-middle { background-color: transparent; }
+/* High ice still catches low-angle light after the lower bank falls into shade. */
+.cloud-sunlight .cloud-middle { opacity: calc(var(--mid-cloud) * (1 - .35 * var(--dusk))); }
+.cloud-sunlight::after { opacity: calc(var(--low-cloud) * (1 - .72 * var(--dusk))); }
+
+.arriving:not(.cirrus-ready) .cloud-field::before,
 .arriving:not(.middle-ready) .cloud-middle,
-.arriving:not([data-low-cloud="deck"], .cumulus-ready) .scenery-clouds::after,
-.arriving[data-low-cloud="deck"]:not(.stratus-ready) .scenery-clouds::after { opacity: 0; }
+.arriving:not([data-low-cloud="deck"], .cumulus-ready) .cloud-field::after,
+.arriving[data-low-cloud="deck"]:not(.stratus-ready) .cloud-field::after { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .arriving .scenery-clouds::before, .arriving .cloud-middle, .arriving .scenery-clouds::after {
+  .arriving .cloud-field::before, .arriving .cloud-middle, .arriving .cloud-field::after {
     transition: opacity 650ms ease-out;
   }
 }
@@ -254,9 +273,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .scenery-clouds::before { animation: sky-drift 330s -50s linear infinite; }
+  .cloud-field::before { animation: sky-drift 330s -50s linear infinite; }
   .cloud-middle { animation: sky-drift 255s -97s linear infinite; }
-  .scenery-clouds::after { animation: sky-drift 170s -12s linear infinite; }
+  .cloud-field::after { animation: sky-drift 170s -12s linear infinite; }
   [data-weather="fog"] .scenery-weather { animation: sky-drift 75s -21s linear infinite; }
   @keyframes sky-drift { to { transform: translateX(calc(-1 * var(--span))); } }
 }

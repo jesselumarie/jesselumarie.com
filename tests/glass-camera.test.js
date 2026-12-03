@@ -32,6 +32,8 @@ test('the projected skyline follows the photographed alpha edge across responsiv
     }
     assert.equal(project.skylineY(rect.left - 1), null);
     assert.equal(project.skylineY(rect.left + rect.width + 1), null);
+    assert.equal(project.skylineY(rect.left - 20, true), project.skylineY(rect.left));
+    assert.equal(project.skylineY(rect.left + rect.width + 20, true), project.skylineY(rect.left + rect.width));
   }
 });
 

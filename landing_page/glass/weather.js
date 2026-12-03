@@ -1,8 +1,6 @@
 (() => {
   'use strict';
 
-  const latitude = 40.015;
-  const longitude = -105.2705;
   const zone = 'America/Denver';
   const localCalendar = new Intl.DateTimeFormat('en-US', {
     timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric',
@@ -44,7 +42,7 @@
 
   const astronomy = typeof module !== 'undefined' && module.exports ? require('./celestial.js') : window.GlassSky;
   const daylight = typeof module !== 'undefined' && module.exports ? require('./daylight.js') : window.GlassDaylight;
-  const { boulderLight, clock } = daylight;
+  const { latitude, longitude, boulderLight, clock } = daylight;
 
   // The cloud layers traverse one field at their CSS durations in an 8 mph breeze.
   function cloudRate(mph) {
@@ -101,15 +99,52 @@
       report: `${Math.round(current.temperature_2m)}°F · ${label}` };
   }
 
+  // Find the solar center crossing the *visible* photographic skyline. The Sun
+  // can set beyond the pane in winter, or beyond a narrow phone crop in summer.
+  function visibleSunset(selected, project, width, height) {
+    function clearance(day, minutes) {
+      const sun = astronomy.sunPosition(day.start + minutes * minute);
+      if (sun.azimuth < 180 || sun.elevation < 0) return null;
+      const p = project(sun.azimuth, sun.elevation);
+      if (!p || p.x < p.scale * sun.radius || p.x > width - p.scale * sun.radius || p.y < 0 || p.y > height) return null;
+      const ridge = project.skylineY(p.x);
+      return ridge === null ? null : (ridge - p.y) / (p.scale * sun.radius);
+    }
+    // Try the chosen day first, then nearby weeks until the crossing fits.
+    for (let weeks = 0; weeks <= 16; weeks++) {
+      for (const offset of weeks ? [weeks * 7, -weeks * 7] : [0]) {
+        const day = offset ? previewDay(selected.start + (offset * 24 + 12) * 60 * minute) : selected;
+        let previous = null;
+        for (let m = day.length - 720; m < day.length - 90; m += 4) {
+          const current = clearance(day, m);
+          if (previous > 0 && current !== null && current <= 0) {
+            let lo = m - 4, hi = m;
+            while (hi - lo > .02) {
+              const mid = (lo + hi) / 2;
+              if (clearance(day, mid) > 0) lo = mid;
+              else hi = mid;
+            }
+            const contact = (lo + hi) / 2;
+            const start = contact - 8, end = contact + 10;
+            if (clearance(day, start) > 1 && clearance(day, end) < -1) return { day, contact, start, end };
+          }
+          previous = current;
+        }
+      }
+    }
+    return null;
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { boulderLight, previewDay, weatherReading, clock, cloudRate, sunTransmission };
+    module.exports = { boulderLight, previewDay, visibleSunset, weatherReading, clock, cloudRate, sunTransmission };
     return;
   }
 
-  const endpoint = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}`
+  // Neighborhood precision is enough for the gridded weather forecast.
+  const endpoint = `https://api.open-meteo.com/v1/forecast?latitude=${latitude.toFixed(2)}&longitude=${longitude.toFixed(2)}`
     + '&current=temperature_2m,weather_code,wind_speed_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high'
     + '&temperature_unit=fahrenheit&wind_speed_unit=mph&timeformat=unixtime';
-  const cacheKey = 'jl-glass-boulder-weather';
+  const cacheKey = 'jl-glass-south-boulder-weather';
   let current;
   try { current = JSON.parse(localStorage.getItem(cacheKey)); } catch {}
   const completeCache = Number.isFinite(current?.wind_speed_10m)
@@ -132,6 +167,8 @@
   const context = canvas.getContext('2d');
   const sliderClock = document.getElementById('preview-clock');
   const playButton = document.getElementById('play-day');
+  const sunsetButton = document.getElementById('watch-sunset');
+  const shortDate = new Intl.DateTimeFormat('en-US', { timeZone: zone, month: 'short', day: 'numeric' });
   const localTime = document.getElementById('local-time');
   const weatherReport = document.getElementById('weather-report');
   const symbol = document.getElementById('weather-symbol');
@@ -159,6 +196,7 @@
   let previewMinute = null;
   let day = previewDay(Date.now());
   let playing = false;
+  let sunsetPreview;
   let frame;
   let project;
   let driftRate;
@@ -244,6 +282,17 @@
     if (reading) root.dataset.weatherCode = String(reading.code);
     else delete root.dataset.weatherCode;
     if (project) {
+      // A distant cloud can still receive direct light after the local ridge
+      // shades the window. Fade the cloud light into twilight at its true bearing.
+      const source = project(positions.sun.azimuth, positions.sun.elevation);
+      const beam = source && !(reading?.code >= 3)
+        ? daylight.smoothWeight((positions.sun.geometricElevation + 7) / 8) * daylight.smoothWeight((cloudSun - .07) / .65)
+        : 0;
+      scene.style.setProperty('--cloud-beam', beam.toFixed(4));
+      if (beam) {
+        scene.style.setProperty('--cloud-sun-x', source.x.toFixed(2) + 'px');
+        scene.style.setProperty('--cloud-sun-y', source.y.toFixed(2) + 'px');
+      }
       const glare = astronomy.draw(canvas, instant, project, sun.night, reading?.code, positions, cloudSun);
       glass.style.setProperty('--glare', glare?.strength ?? 0);
       if (glare?.strength) {
@@ -252,7 +301,8 @@
       }
     }
     let report = reading?.report || 'Weather unavailable';
-    if (simulatingTime && !selected) report = 'Time preview · ' + report;
+    if (sunsetPreview) report = 'Sunset preview · ' + shortDate.format(instant);
+    else if (simulatingTime && !selected) report = 'Time preview · ' + report;
     else if (!liveWind.checked && !selected) report = 'Wind preview · ' + report;
     if (weatherReport.textContent !== report) weatherReport.textContent = report;
     const icon = weatherIcons[reading?.effect] || (sun.light === 'night' ? 'moon' : 'sun');
@@ -280,30 +330,38 @@
     const start = performance.now();
     const from = previewMinute;
     function tick(stamp) {
-      const elapsedMinutes = Math.floor(Math.max(0, stamp - start) * day.length / minute);
-      const next = (from + elapsedMinutes) % day.length;
+      const elapsed = Math.max(0, stamp - start);
+      // One evening minute per second lets the viewer see both solar limbs
+      // cross the rock. The full-day control keeps its original one-minute loop.
+      const next = sunsetPreview ? Math.min(sunsetPreview.end, from + Math.floor(elapsed / 100) / 10)
+        : (from + Math.floor(elapsed * day.length / minute)) % day.length;
       if (next !== previewMinute) {
         previewMinute = next;
         paint();
       }
-      frame = requestAnimationFrame(tick);
+      if (sunsetPreview && next >= sunsetPreview.end) setPlaying(false);
+      else frame = requestAnimationFrame(tick);
     }
     frame = requestAnimationFrame(tick);
   }
 
   function setPlaying(active) {
     playing = active;
-    playButton.textContent = playing ? 'Pause day' : 'Play day';
-    playButton.setAttribute('aria-pressed', String(playing));
+    playButton.textContent = playing && !sunsetPreview ? 'Pause day' : 'Play day';
+    playButton.setAttribute('aria-pressed', String(playing && !sunsetPreview));
+    sunsetButton.textContent = playing && sunsetPreview ? 'Pause sunset' : 'Watch sunset';
+    sunsetButton.setAttribute('aria-pressed', String(Boolean(playing && sunsetPreview)));
     animateDay();
   }
 
   slider.addEventListener('input', () => {
+    sunsetPreview = null;
     setPlaying(false);
     previewMinute = slider.valueAsNumber;
     paint();
   });
   dateInput.addEventListener('change', () => {
+    sunsetPreview = null;
     if (!Number.isFinite(dateInput.valueAsNumber)) {
       previewMinute = null;
     } else {
@@ -322,11 +380,35 @@
   });
   liveWind.addEventListener('change', paint);
   playButton.addEventListener('click', () => {
+    const startDay = !playing || Boolean(sunsetPreview);
+    sunsetPreview = null;
     previewMinute = slider.valueAsNumber;
-    setPlaying(!playing);
+    setPlaying(startDay);
     paint();
   });
+  function watchSunset(autoplay = true) {
+    if (sunsetPreview && playing) { setPlaying(false); return; }
+    if (!project) return;
+    const match = visibleSunset(day, project, canvas.clientWidth, canvas.clientHeight);
+    if (!match) return;
+    const resume = sunsetPreview && match.day.start === day.start
+      && previewMinute >= match.start && previewMinute < match.end;
+    sunsetPreview = match;
+    day = match.day;
+    if (!resume) previewMinute = match.start;
+    const date = localParts(day.start);
+    dateInput.value = [date.year, String(date.month).padStart(2, '0'), String(date.day).padStart(2, '0')].join('-');
+    if (!resume) weatherSelect.value = '2';
+    if (menu.open) {
+      menu.open = false;
+      menu.querySelector('summary').focus({ preventScroll: true });
+    }
+    paint();
+    setPlaying(autoplay);
+  }
+  sunsetButton.addEventListener('click', () => watchSunset());
   document.getElementById('reset-live').addEventListener('click', () => {
+    sunsetPreview = null;
     setPlaying(false);
     previewMinute = null;
     liveWind.checked = true;
@@ -378,6 +460,7 @@
   menu.inert = false;
   if (new URLSearchParams(location.search).has('debug')) menu.open = true;
   update();
+  if (new URLSearchParams(location.search).has('sunset')) watchSunset(!matchMedia('(prefers-reduced-motion: reduce)').matches);
   document.addEventListener('visibilitychange', () => {
     animateDay();
     update();

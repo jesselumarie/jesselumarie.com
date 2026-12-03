@@ -53,8 +53,8 @@
     }
 
     // Offscreen peaks can block glare, so the lookup spans the full photograph.
-    project.skylineY = function (x) {
-      if (x < rect.left || x > rect.left + rect.width) return null;
+    project.skylineY = function (x, extendEdge = false) {
+      if (!extendEdge && (x < rect.left || x > rect.left + rect.width)) return null;
       const column = Math.max(0, Math.min(1999, (x - rect.left) * 2000 / rect.width - .5));
       let i = 1;
       while (skyline[i][0] < column) i++;

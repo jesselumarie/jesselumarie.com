@@ -46,6 +46,8 @@
 
   --bank: url("clouds-cumulus.webp");
   --cloud-brightness: 1;
+  --cloud-exposure: calc(.89 + .25 * var(--sun) + .09 * var(--face) - .55 * var(--dark));
+  --cloud-light: calc(var(--cloud-brightness) * var(--cloud-exposure) - .12 * var(--dusk));
   --ridge-brightness: 1;
   --mist: 0;
   background: #a9c7dc;
@@ -80,10 +82,8 @@
   background-position: 0 50%;
   background-size: var(--span) 100%;
   background-repeat: repeat-x;
-  --cloud-exposure: calc(.89 + .25 * var(--sun) + .09 * var(--face) - .55 * var(--dark));
   filter: blur(1.1px) sepia(calc(var(--warm-cloud) * .65)) saturate(calc(1 + var(--warm-cloud) * .5))
-    hue-rotate(calc(-12deg * var(--warm-cloud)))
-    brightness(calc(var(--cloud-brightness) * var(--cloud-exposure) - .12 * var(--dusk)));
+    hue-rotate(calc(-12deg * var(--warm-cloud))) brightness(var(--cloud-light));
 }
 
 .scenery-clouds::before {
@@ -128,9 +128,9 @@
   --rock-exposure: calc(.88 + .20 * var(--sun) + .27 * var(--face) + .10 * var(--warm-rock)
     - .21 * var(--west) - .13 * var(--dusk) - .52 * var(--dark));
   filter: blur(1.35px) sepia(calc(.04 + .74 * var(--warm-rock) + .12 * var(--dusk)))
-    saturate(calc(.96 + .62 * var(--warm-rock) - .52 * var(--dark)))
+    saturate(calc(var(--rock-saturation, .96) + .62 * var(--warm-rock) - .52 * var(--dark)))
     hue-rotate(calc(-14deg * var(--warm-rock)))
-    contrast(calc(1 + .12 * var(--face) + .05 * var(--west)))
+    contrast(calc(var(--rock-contrast, 1) + .12 * var(--face) + .05 * var(--west)))
     brightness(calc(var(--ridge-brightness) * var(--rock-exposure)));
 }
 
@@ -192,10 +192,22 @@
 [data-weather-code="0"] .scenery-clouds { display: none; }
 [data-low-cloud="deck"] .scenery { --bank: url("clouds-stratus.webp"); }
 
-:is([data-weather-code="3"], [data-weather="rain"], [data-weather="storm"],
-    [data-weather="snow"], [data-weather="fog"]) .scenery {
+:is([data-weather="rain"], [data-weather="storm"], [data-weather="snow"], [data-weather="fog"]) .scenery {
   --ridge-brightness: .90;
 }
+
+/* The gaps in a moving cloud texture show the underside of the overcast above it.
+   The distant horizon still receives more diffuse light than the overhead deck. */
+[data-weather-code="3"] .scenery {
+  --sky-top: color-mix(in srgb, color-mix(in srgb, #65686b, #939699 var(--sun-pct)), #1b2026 var(--dark-pct));
+  --sky-mid: color-mix(in srgb, color-mix(in srgb, #858789, #b1b2b2 var(--sun-pct)), #272b30 var(--dark-pct));
+  --sky-horizon: color-mix(in srgb, color-mix(in srgb, #a19e9b, #c9c9c6 var(--sun-pct)), #36393d var(--dark-pct));
+  --cloud-light: calc(.79 + .07 * var(--sun) - .64 * var(--dark));
+  --rock-saturation: .65;
+  --rock-contrast: .91;
+  --ridge-brightness: .84;
+}
+[data-weather-code="3"] .scenery-clouds { filter: grayscale(.94); }
 
 [data-weather="rain"] .scenery { --mist: .19; --cloud-brightness: .86; }
 [data-weather="storm"] .scenery {

@@ -1,0 +1,70 @@
+.window {
+  --jamb: clamp(20px, 3.85vw, 60px);
+  --sill: clamp(49px, 8.65vh, 84px);
+  --recess-light: calc(1 - .12 * var(--twilight, 0) - .2 * var(--night, 0));
+  --marker-light: calc(1 - .15 * var(--twilight, 0) - .19 * var(--night, 0));
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: var(--jamb) var(--jamb) var(--sill);
+  background-color: #deddd9;
+}
+
+/* Slice at the gasket to keep the drywall reveals, black sash and sill in perspective. */
+.window::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-style: solid;
+  border-width: var(--jamb) var(--jamb) var(--sill);
+  border-color: transparent;
+  border-image: url("window-recess.jpg") 159 193 214 190 / 1 / 0 stretch;
+  filter: brightness(var(--recess-light));
+  pointer-events: none;
+}
+
+.window > .pane {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow: clip;
+}
+
+.window::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: var(--jamb) var(--jamb) var(--sill);
+  box-shadow: inset 2px 3px 7px #151a216b, inset -1px -1px 2px #161a2066;
+  pointer-events: none;
+}
+
+.sill-marker {
+  display: grid;
+  place-items: center;
+  width: clamp(92px, 10.4vw, 158px);
+  height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.sill-marker::-webkit-details-marker { display: none; }
+
+.sill-marker::before {
+  content: "";
+  width: 100%;
+  aspect-ratio: 510 / 104;
+  transform: rotate(-1.5deg);
+  background: url("sill-marker.png") center / contain no-repeat;
+  filter: brightness(var(--marker-light));
+}
+
+@media (hover: hover) {
+  .sill-marker:hover::before { transform: translateY(-2px) rotate(-3deg); }
+}
+
+.sill-marker:focus-visible::before { transform: translateY(-2px) rotate(-3deg); }

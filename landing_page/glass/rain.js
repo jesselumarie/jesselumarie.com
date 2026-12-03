@@ -1,0 +1,305 @@
+(() => {
+  'use strict';
+
+  function rainField(width, height, strength, random = Math.random) {
+    const field = { drops: [], tracks: [], moving: false, advance, configure };
+    const capacity = () => Math.min(1800, Math.round(60 + width * height * strength / 440));
+    let untilArrival = 0;
+
+    function bead(established) {
+      const grip = 3.2 + random() * 2.8;
+      const r = established ? Math.min(grip * .96, .60 + random() ** 3.2 * (1.8 + 4 * strength))
+        : .16 + random() * .17;
+      // Rain hits the entire pane. The top glazing bead supplies an extra trickle along its edge.
+      const y = random() * height * (!established && random() < .16 ? .10 : 1);
+      const x = random() * width;
+      return { x, y, r, grip, speed: 0, markX: x, markY: y,
+        spread: established ? r : .85 + random() ** 1.3 * (1.2 + 2 * strength),
+        feed: .009 + random() ** 2.5 * .082, drift: (random() - .5) * .080,
+        aspect: .93 + random() ** 2 * .42, shape: Math.floor(random() * 4) };
+    }
+
+    const seedCount = Math.round(capacity() * .63);
+    for (let i = 0; i < seedCount; i++) field.drops.push(bead(true));
+    // On opening a wet window, a few beads have already accumulated enough water to run.
+    const mature = Math.ceil(seedCount * strength / 175);
+    for (let i = 0; i < mature; i++) {
+      const drop = field.drops[i];
+      drop.r = drop.grip * (1.06 + random() * .18);
+      if (!i) drop.y = drop.markY = (.87 + random() * .10) * height;
+    }
+
+    function configure(w, h, level) {
+      if (w !== width || h !== height) {
+        for (const drop of field.drops) {
+          drop.x *= w / width; drop.markX *= w / width;
+          drop.y *= h / height; drop.markY *= h / height;
+        }
+        field.tracks = [];
+      }
+      width = w; height = h; strength = level;
+    }
+
+    function coalesce() {
+      // Only beads in the same or adjacent patches of glass can touch.
+      const cell = 32, stride = Math.ceil(width / cell) + 2, grid = new Map();
+      for (const drop of field.drops) {
+        const x = Math.floor(drop.x / cell), y = Math.floor(drop.y / cell);
+        for (let row = y - 1; row <= y + 1 && !drop.merged; row++) {
+          for (let col = x - 1; col <= x + 1 && !drop.merged; col++) {
+            const neighbors = grid.get(row * stride + col);
+            if (!neighbors) continue;
+            for (const other of neighbors) {
+              const dx = drop.x - other.x, dy = (drop.y - other.y) * .85;
+              if (other.merged || dx * dx + dy * dy > (.87 * (drop.r + other.r)) ** 2) continue;
+              const survivor = drop.r >= other.r ? drop : other;
+              const absorbed = survivor === drop ? other : drop;
+              survivor.r = Math.cbrt(survivor.r ** 3 + absorbed.r ** 3);
+              survivor.speed = Math.max(survivor.speed, absorbed.speed);
+              absorbed.merged = true;
+              if (drop.merged) break;
+            }
+          }
+        }
+        if (!drop.merged) {
+          const key = y * stride + x;
+          if (!grid.has(key)) grid.set(key, []);
+          grid.get(key).push(drop);
+        }
+      }
+    }
+
+    function advance(dt) {
+      for (const track of field.tracks) track.life -= dt;
+      field.tracks = field.tracks.filter(track => track.life > 0);
+      const rate = Math.max(.45, width * height / 1e6 * (2 + 7.5 * strength));
+      untilArrival -= dt * rate;
+      while (untilArrival <= 0) {
+        if (field.drops.length < capacity()) field.drops.push(bead(false));
+        untilArrival += -Math.log(Math.max(.00001, 1 - random())) + .015;
+      }
+
+      field.moving = false;
+      for (const drop of field.drops) {
+        // Incoming water spreads for several seconds, then the pinned bead keeps collecting rain.
+        drop.r += Math.max(0, drop.spread - drop.r) * (1 - Math.exp(-.53 * dt)) + dt * drop.feed * strength;
+        if (!drop.speed && drop.r < drop.grip) continue;
+        const drag = .80 + .20 * Math.sin(drop.y * .045 + drop.shape);
+        const terminal = Math.min(48, 4 + 35 * Math.max(0, drop.r / drop.grip - .94)) * drag;
+        drop.speed += (terminal - drop.speed) * (1 - Math.exp(-.8 * dt));
+        const distance = drop.speed * dt;
+        drop.y += distance;
+        drop.x = Math.max(0, Math.min(width,
+          drop.x + distance * (drop.drift + .068 * Math.sin(drop.y * .035 + drop.shape))));
+        if (drop.y - drop.markY >= Math.max(2.5, drop.r * .55)) {
+          field.tracks.push({ x: drop.markX, y: drop.markY, endX: drop.x, endY: drop.y, r: drop.r, life: 3.4 });
+          drop.markX = drop.x; drop.markY = drop.y;
+        }
+        field.moving = true;
+      }
+      coalesce();
+      // A lens leaves the field only after joining a touching bead or completely crossing the sill.
+      field.drops = field.drops.filter(drop => !drop.merged && drop.y - 1.9 * drop.r < height);
+    }
+
+    return field;
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { rainField };
+    return;
+  }
+
+  const canvas = document.querySelector('.pane-rain');
+  if (!canvas) return;
+  const scene = canvas.closest('.scenery');
+  const clouds = scene.querySelector('.scenery-clouds');
+  const ridge = scene.querySelector('.scenery-ridge');
+  const root = document.documentElement;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const stratusURL = new URL('clouds-stratus.webp', document.currentScript.src);
+  let cloudPhoto, ctx, atlas;
+  let width, height, strength = 0, timer, lastFrame, lastSky, light;
+  let field;
+  const clamp = value => Math.max(0, Math.min(1, value));
+  const sunlight = () => Number(root.style.getPropertyValue('--night'))
+    + Number(root.style.getPropertyValue('--twilight')) + .35 * Number(root.style.getPropertyValue('--sun-height'));
+
+  // A small optical sample of the view, including the current positions of the cloud and ridge.
+  // A convex bead sees a wide, inverted portion of this field. No page content enters the sample.
+  function environment() {
+    const sample = document.createElement('canvas');
+    sample.width = 160;
+    sample.height = 96;
+    const brush = sample.getContext('2d', { willReadFrequently: true });
+    const supportsFilters = typeof brush.filter === 'string';
+    const sx = sample.width / width, sy = sample.height / height;
+    const pane = scene.getBoundingClientRect();
+    const css = getComputedStyle(scene);
+    const sky = brush.createLinearGradient(0, 0, 0, sample.height);
+    for (const [stop, name] of [[0, '--sky-top'], [.53, '--sky-mid'], [.83, '--sky-horizon']]) {
+      sky.addColorStop(stop, css.getPropertyValue(name).trim());
+    }
+    brush.fillStyle = sky;
+    brush.fillRect(0, 0, sample.width, sample.height);
+    const bank = getComputedStyle(clouds, '::after');
+    if (cloudPhoto?.naturalWidth) {
+      const cloudBounds = clouds.getBoundingClientRect();
+      const span = (parseFloat(bank.width) - cloudBounds.width - 4) * sx;
+      if (span > 0) {
+        const shift = new DOMMatrixReadOnly(bank.transform === 'none' ? undefined : bank.transform).m41 * sx;
+        brush.filter = bank.filter;
+        brush.globalAlpha = Number(bank.opacity);
+        for (let x = shift % span - span; x < sample.width; x += span) {
+          brush.drawImage(cloudPhoto, x, 0, span, cloudBounds.height * sy);
+        }
+      }
+    }
+    brush.globalAlpha = 1;
+    const photo = ridge.querySelector('img');
+    if (photo?.naturalWidth) {
+      const rect = photo.getBoundingClientRect();
+      brush.filter = getComputedStyle(ridge).filter;
+      brush.drawImage(photo, (rect.left - pane.left) * sx, (rect.top - pane.top) * sy,
+        rect.width * sx, rect.height * sy);
+    }
+    if (!supportsFilters) {
+      brush.globalAlpha = .78 * Number(root.style.getPropertyValue('--night'));
+      brush.fillStyle = '#0c1828';
+      brush.fillRect(0, 0, sample.width, sample.height);
+    }
+    return brush.getImageData(0, 0, sample.width, sample.height);
+  }
+
+  // Bake the refraction, contact shadow and sky glint once per part of the window.
+  // The animated pass only stamps these small lenses onto the glass.
+  const tile = 30, columns = 6, rows = 5, shapes = 4;
+  function makeLenses() {
+    const field = environment();
+    atlas ??= document.createElement('canvas');
+    atlas.width = columns * shapes * tile;
+    atlas.height = rows * tile;
+    const brush = atlas.getContext('2d');
+    const pixels = brush.createImageData(atlas.width, atlas.height);
+    const night = Number(root.style.getPropertyValue('--night'));
+    const shine = .95 - .72 * night;
+    for (let py = 0; py < atlas.height; py++) {
+      const row = Math.floor(py / tile);
+      const v = ((py % tile + .5) / tile - .5) * 2.22;
+      for (let px = 0; px < atlas.width; px++) {
+        const cell = Math.floor(px / tile);
+        const shape = cell % shapes, col = Math.floor(cell / shapes);
+        const u = (((px % tile + .5) / tile - .5) * 2.22 + v * .035 * (shape - 1.5))
+          / (1 + .11 * v);
+        const angle = Math.atan2(v, u);
+        const radius = Math.hypot(u, v) / (1 + .046 * Math.sin(3 * angle + shape)
+          + .032 * Math.sin(5 * angle - shape * 1.7));
+        if (radius >= 1.025) continue;
+        const bend = .68 + .65 * radius * radius;
+        const x = Math.round(clamp((col + .5) / columns - u * bend * .66) * (field.width - 1));
+        const y = Math.round(clamp((row + .5) / rows - v * bend * 1.15) * (field.height - 1));
+        const source = (y * field.width + x) * 4, target = (py * atlas.width + px) * 4;
+        const rim = Math.exp(-((radius - .89) ** 2) / .007);
+        const highlight = Math.exp(-((u + .27) ** 2 / .020 + (v + .65) ** 2 / .013))
+          + .48 * Math.exp(-((u - .15) ** 2 / .14 + (v - .77) ** 2 / .009));
+        for (let k = 0; k < 3; k++) {
+          const sample = field.data[source + k] * (1 - rim * .44);
+          pixels.data[target + k] = sample + (255 - sample) * highlight * shine;
+        }
+        pixels.data[target + 3] = 226 * clamp((1.025 - radius) * tile / 2);
+      }
+    }
+    brush.putImageData(pixels, 0, 0);
+    lastSky = performance.now();
+    light = sunlight();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+    ctx.lineCap = 'round';
+    for (const mark of field.tracks) {
+      ctx.strokeStyle = 'rgba(177, 197, 206,' + mark.life * .029 + ')';
+      ctx.lineWidth = mark.r * .76;
+      ctx.beginPath();
+      ctx.moveTo(mark.x, mark.y);
+      ctx.lineTo(mark.endX, mark.endY);
+      ctx.stroke();
+    }
+    for (const drop of field.drops) {
+      const col = Math.max(0, Math.min(columns - 1, Math.floor(drop.x / width * columns)));
+      const row = Math.max(0, Math.min(rows - 1, Math.floor(drop.y / height * rows)));
+      const rx = drop.r * 1.11;
+      const ry = rx * (drop.aspect + Math.min(.46, drop.speed * .014));
+      ctx.drawImage(atlas, (col * shapes + drop.shape) * tile, row * tile, tile, tile,
+        drop.x - rx, drop.y - ry, rx * 2, ry * 2);
+    }
+  }
+
+  function update() {
+    timer = 0;
+    if (!strength || document.hidden) return;
+    const now = performance.now();
+    const resample = now - lastSky > 5500;
+    if (resample) makeLenses();
+    field.advance(Math.min(.26, (now - lastFrame) / 1000));
+    draw();
+    lastFrame = now;
+    timer = setTimeout(update, field.moving ? 1000 / 24 : 180);
+  }
+
+  function sync() {
+    const wet = ['rain', 'storm'].includes(root.dataset.weather);
+    canvas.parentElement.classList.toggle('rain-paused', wet && document.hidden);
+    if (!wet || document.hidden) {
+      clearTimeout(timer);
+      timer = 0;
+      if (!wet && strength) {
+        canvas.width = 0;
+        canvas.height = 0;
+        strength = 0;
+        field = null;
+      }
+      return;
+    }
+    const code = Number(root.dataset.weatherCode);
+    const intensity = code < 60 ? .24 : [65, 67, 82, 95, 96, 99].includes(code) ? 1
+      : [63, 66, 81].includes(code) ? .75 : .56;
+    const w = scene.clientWidth, h = scene.clientHeight;
+    const scale = Math.min(devicePixelRatio || 1, 1.5);
+    const sizeChanged = canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale);
+    if (!w || !h) return;
+    if (intensity !== strength || sizeChanged) {
+      strength = intensity;
+      width = w; height = h;
+      canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+      ctx = canvas.getContext('2d');
+      if (!ctx) { strength = 0; return; }
+      ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+      if (!cloudPhoto) {
+        cloudPhoto = new Image();
+        cloudPhoto.onload = () => { if (strength && !document.hidden) { makeLenses(); draw(); } };
+        cloudPhoto.src = stratusURL;
+      }
+      if (field) field.configure(w, h, strength);
+      else field = rainField(w, h, strength);
+      makeLenses();
+      draw();
+    } else if (Math.abs(sunlight() - light) > .045) {
+      makeLenses();
+      draw();
+    }
+    if (still.matches) {
+      clearTimeout(timer);
+      timer = 0;
+    } else if (!timer) {
+      lastFrame = performance.now();
+      timer = setTimeout(update, 40);
+    }
+  }
+
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-weather', 'data-weather-code', 'style'] });
+  new ResizeObserver(sync).observe(scene);
+  still.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  sync();
+})();

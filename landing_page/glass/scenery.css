@@ -1,0 +1,194 @@
+.scenery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  pointer-events: none;
+
+  --sun: var(--sun-height, .58);
+  --dusk: var(--twilight, 0);
+  --dark: var(--night, 0);
+  --sun-pct: calc(var(--sun) * 100%);
+  --dusk-pct: calc(var(--dusk) * 100%);
+  --dark-pct: calc(var(--dark) * 100%);
+  --low-horizon: #f2d6b8;
+  --twilight-top: #797c9f;
+  --twilight-mid: #e6af9e;
+  --twilight-horizon: #ffc885;
+  --day-top: color-mix(in srgb, #a5bcd0, #669fd0 var(--sun-pct));
+  --day-mid: color-mix(in srgb, #d4d3c9, #a7cde4 var(--sun-pct));
+  --day-horizon: color-mix(in srgb, var(--low-horizon), #d7e6e8 var(--sun-pct));
+  --top: color-mix(in srgb, var(--day-top), var(--twilight-top) var(--dusk-pct));
+  --mid: color-mix(in srgb, var(--day-mid), var(--twilight-mid) var(--dusk-pct));
+  --horizon: color-mix(in srgb, var(--day-horizon), var(--twilight-horizon) var(--dusk-pct));
+  --sky-top: color-mix(in srgb, var(--top), #101d32 var(--dark-pct));
+  --sky-mid: color-mix(in srgb, var(--mid), #25374e var(--dark-pct));
+  --sky-horizon: color-mix(in srgb, var(--horizon), #404a5a var(--dark-pct));
+
+  --high-cloud: .52;
+  --low-cloud: .72;
+  --bank: url("clouds-cumulus.webp");
+  --cloud-brightness: 1;
+  --ridge-brightness: 1;
+  --mist: 0;
+  background: #a9c7dc;
+  background: linear-gradient(var(--sky-top), var(--sky-mid) 53%, var(--sky-horizon) 83%);
+}
+
+[data-half="am"] .scenery {
+  --twilight-top: #7f98b5;
+  --twilight-mid: #d1b9c4;
+  --twilight-horizon: #f3c9b7;
+}
+
+.celestial-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.scenery-clouds {
+  position: absolute;
+  inset: 0 0 16%;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 77%, transparent);
+}
+
+/* Each photographic cloud field wraps at its own period. Only the sky translates. */
+.scenery-clouds::before, .scenery-clouds::after {
+  content: "";
+  position: absolute;
+  inset: -2px calc(-1 * var(--span) - 2px) -2px -2px;
+  background-position: 0 50%;
+  background-size: var(--span) 100%;
+  background-repeat: repeat-x;
+  filter: blur(1.1px) sepia(calc(var(--dusk) * .38))
+    brightness(calc(var(--cloud-brightness) * (1 - var(--dark) * .72) - var(--dusk) * .08));
+}
+
+.scenery-clouds::before {
+  --span: max(106cqw, 148cqh);
+  background-image: url("clouds-cirrus.webp");
+  opacity: calc(var(--high-cloud) * (1 - var(--dark) * .43));
+}
+
+.scenery-clouds::after {
+  --span: max(103cqw, 150cqh);
+  background-image: var(--bank);
+  opacity: calc(var(--low-cloud) * (1 - var(--dark) * .22));
+}
+
+.scenery-ridge {
+  position: absolute;
+  inset: auto -3px -3px;
+  height: clamp(27%, 12cqw, 34%);
+  overflow: hidden;
+  filter: blur(1.35px) sepia(calc(.04 + var(--dusk) * .31))
+    saturate(calc(.92 - var(--dark) * .53))
+    brightness(calc(var(--ridge-brightness) + var(--sun) * .045 - var(--dusk) * .15 - var(--dark) * .61));
+}
+
+/* The sky projector and rain lenses register to this exact photo rectangle. */
+.ridge-photo {
+  position: absolute;
+  left: 52%;
+  top: 0;
+  transform: translateX(-52%);
+  width: max(100%, 147.2cqh);
+  height: clamp(100%, 18.35cqw, 145%);
+}
+
+.scenery::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent,
+    color-mix(in srgb, #d0dae1, #58616e var(--dark-pct)) 78%,
+    color-mix(in srgb, #aebec8, #3d4a54 var(--dark-pct)));
+  opacity: var(--mist);
+}
+
+[data-weather-code="0"] .scenery { --low-cloud: .24; --high-cloud: .44; }
+[data-weather-code="1"] .scenery { --low-cloud: .62; }
+[data-weather-code="2"] .scenery { --low-cloud: .96; }
+
+:is([data-weather-code="3"], [data-weather="rain"], [data-weather="storm"],
+    [data-weather="snow"], [data-weather="fog"]) .scenery {
+  --bank: url("clouds-stratus.webp");
+  --low-cloud: .88;
+  --ridge-brightness: .90;
+}
+
+[data-weather="rain"] .scenery { --mist: .19; --cloud-brightness: .86; }
+[data-weather="storm"] .scenery {
+  --mist: .25; --cloud-brightness: .69; --ridge-brightness: .80;
+}
+[data-weather="snow"] .scenery { --mist: .55; --cloud-brightness: 1.03; }
+[data-weather="fog"] .scenery { --mist: .81; --cloud-brightness: .99; }
+
+.scenery-weather { position: absolute; z-index: 1; inset: 0; overflow: hidden; }
+
+.pane-rain { display: none; }
+
+:is([data-weather="rain"], [data-weather="storm"]) .pane-rain {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+:is([data-weather="rain"], [data-weather="storm"]) .scenery-weather::before {
+  content: "";
+  position: absolute;
+  inset: -240px -25% 0;
+  background: url("sky-rain.png") 0 0 / 340px 240px repeat;
+  opacity: var(--rain-density, .75);
+  transform: skewX(-6deg);
+}
+
+:is([data-weather-code="51"], [data-weather-code="53"], [data-weather-code="55"],
+    [data-weather-code="56"], [data-weather-code="57"]) .scenery-weather {
+  --rain-density: .32;
+}
+
+[data-weather="storm"] .scenery-weather { --rain-density: 1; }
+
+[data-weather="snow"] .scenery-weather::before {
+  content: "";
+  position: absolute;
+  inset: -450px -40px 0;
+  background: url("pane-snow.png") 0 0 / 450px 450px repeat;
+}
+
+[data-weather="fog"] .scenery-weather {
+  --span: max(116cqw, 145cqh);
+  inset: 28% calc(-1 * var(--span)) 0 0;
+  background: url("clouds-cirrus.webp") left center / var(--span) 100% repeat-x;
+  mask-image: linear-gradient(transparent, #000c 64%, #0004);
+  opacity: calc(.68 - .37 * var(--dark));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scenery-clouds::before { animation: sky-drift 330s -50s linear infinite; }
+  .scenery-clouds::after { animation: sky-drift 170s -12s linear infinite; }
+  [data-weather="fog"] .scenery-weather { animation: sky-drift 75s -21s linear infinite; }
+  :is([data-weather="rain"], [data-weather="storm"]) .scenery-weather::before {
+    animation: falling-rain .82s linear infinite;
+  }
+  [data-weather="storm"] .scenery-weather::before { animation-duration: .53s; }
+  :is([data-weather="rain"], [data-weather="storm"]) .scenery-weather.rain-paused::before {
+    animation-play-state: paused;
+  }
+  [data-weather="snow"] .scenery-weather::before {
+    animation: falling-snow 9.5s linear infinite;
+  }
+  @keyframes sky-drift { to { transform: translateX(calc(-1 * var(--span))); } }
+  @keyframes falling-rain { to { transform: skewX(-6deg) translateY(240px); } }
+  @keyframes falling-snow {
+    50% { transform: translate(-12px, 225px); }
+    to { transform: translateY(450px); }
+  }
+}

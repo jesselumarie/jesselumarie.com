@@ -110,7 +110,7 @@
   opacity: var(--mist);
 }
 
-[data-weather-code="0"] .scenery { --low-cloud: .24; --high-cloud: .44; }
+[data-weather-code="0"] .scenery-clouds { display: none; }
 [data-weather-code="1"] .scenery { --low-cloud: .62; }
 [data-weather-code="2"] .scenery { --low-cloud: .96; }
 

@@ -18,7 +18,7 @@
   window.__jlNav = true;
 
   var LANDING = { '/': true, '/about/': true };
-  var LANDING_CSS = '/style.css';
+  var LANDING_CSS = '/style.css?v=cloud';
   var crossed = false; // this document began as a blog page and swapped over
 
   function landingShell() { return !!document.getElementById('page'); }

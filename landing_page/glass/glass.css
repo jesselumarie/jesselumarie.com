@@ -10,20 +10,19 @@
 
 html {
   background: #dededb;
-  --ink: #011035;
-  --horizon-ink: #011035;
+  --ink: #08275b;
+  --horizon-ink: var(--ink);
   --lower-ink: #fff5dc;
-  --pen-glint: #e2edff55;
-  --low-glint: #07132380;
 }
 
 html[data-ink="cream"] {
   --ink: #fff5dc;
-  --pen-glint: #03102988;
+  --horizon-ink: #011035;
 }
 
 html[data-light="night"] { --horizon-ink: #fff5dc; }
-html[data-weather="fog"][data-ink="navy"] { --lower-ink: #011035; --low-glint: #e2edff55; }
+html[data-weather="fog"][data-ink="navy"] { --lower-ink: var(--ink); }
+html:is([data-light="dusk"], [data-light="dawn"], [data-weather="storm"])[data-ink="navy"] { --ink: #011035; }
 
 body {
   margin: 0;
@@ -61,10 +60,23 @@ svg {
 
 .pane {
   --margin-x: clamp(22px, 4.2vw, 80px);
-  /* Keep a little more ink when the sky and the writing are close in brightness. */
-  --signature-opacity: calc(.74 + .13 * var(--twilight, 0) * (1 - var(--night, 0)));
   background: #c6d5dd;
-  color: color-mix(in srgb, var(--ink) 91%, transparent);
+  color: var(--ink);
+}
+
+/* Apply the thin film to each cluster of small marks on the pane. */
+.monogram, .conditions, .preface, .main-links, .ridge-note, .elsewhere {
+  filter: url(#fine-ink);
+}
+
+.elsewhere {
+  filter: url(#fine-ink) drop-shadow(.6px 1px .85px rgb(8 20 42 / .52));
+}
+
+html[data-ink="navy"] :is(.conditions, .preface) { color: #011035; }
+
+@media (forced-colors: active) {
+  .monogram, .conditions, .preface, .main-links, .ridge-note, .elsewhere { filter: none; }
 }
 
 /* A soft reflection across the glass. Only the scene behind this layer is defocused. */
@@ -144,11 +156,6 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
 .weather-source::before { content: ""; position: absolute; inset: -5px; }
 .weather-source:hover svg, .weather-source:focus-visible svg { transform: rotate(-6deg); }
 
-[data-weather="storm"][data-ink="navy"] .weather-note {
-  color: var(--ink);
-  text-shadow: 0 0 1.2px #eef5ff99;
-}
-
 .intro {
   position: absolute;
   top: 16.8%;
@@ -162,7 +169,6 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   font-size: clamp(24px, 2.7vw, 43px);
   line-height: 1.2;
   margin: 0 0 .14em .08em;
-  color: color-mix(in srgb, var(--ink) 86%, transparent);
 }
 
 h1 {
@@ -177,10 +183,26 @@ h1 {
   margin: 0;
 }
 
-.name, .signature-line {
-  /* Broad changes in nib pressure leave a little more dye along parts of a stroke. */
-  opacity: var(--signature-opacity);
-  mask-image: linear-gradient(172deg, #000 12%, rgb(0 0 0 / .93) 38%, #000 64%, rgb(0 0 0 / .96) 85%);
+.name {
+  /* The text sets the exact original measure and remains selectable. */
+  color: transparent;
+}
+
+.signature-hand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.signature-hand, .signature-line {
+  filter: drop-shadow(.009em .022em .012em color-mix(in srgb, currentColor 15%, transparent));
+}
+
+@media (forced-colors: active) {
+  .name { color: CanvasText; }
+  .signature-hand { display: none; }
 }
 
 .signature-line {
@@ -189,8 +211,7 @@ h1 {
   left: 4%;
   width: 92%;
   height: .21em;
-  fill: currentColor;
-  stroke: none;
+  pointer-events: none;
   transform: rotate(-.3deg);
 }
 
@@ -222,7 +243,6 @@ h1 {
 .ridge-note, .elsewhere {
   position: absolute;
   color: var(--lower-ink);
-  text-shadow: .6px 1px 1.5px var(--low-glint);
 }
 
 .ridge-note {
@@ -230,8 +250,7 @@ h1 {
   right: 10.5%;
   display: flex;
   align-items: flex-start;
-  color: color-mix(in srgb, var(--horizon-ink) 92%, transparent);
-  text-shadow: .6px 1px 1.2px var(--pen-glint);
+  color: var(--horizon-ink);
   pointer-events: none;
   font-size: clamp(20px, 1.85vw, 29px);
   transform: rotate(-4deg);
@@ -251,7 +270,6 @@ h1 {
 
 .elsewhere-label {
   white-space: nowrap;
-  color: color-mix(in srgb, var(--lower-ink) 94%, transparent);
   font-size: clamp(20px, 1.7vw, 27px);
 }
 
@@ -296,7 +314,6 @@ h1 {
   .elsewhere-intro { display: none; }
   .elsewhere-label { text-transform: capitalize; }
   .social-links svg { width: 28px; height: 28px; }
-  [data-weather="snow"] .elsewhere-label { color: var(--lower-ink); }
 }
 
 @media (min-width: 701px) and (max-height: 720px) {
@@ -338,7 +355,7 @@ h1 {
   .main-links { font-size: 20px; margin-top: 8px; }
   .elsewhere { bottom: 17px; }
   .elsewhere-label { font-size: 18px; }
-  .social-links svg { width: 24px; height: 24px; filter: drop-shadow(0 .5px 1px var(--low-glint)); }
+  .social-links svg { width: 24px; height: 24px; }
 }
 
 /* A compact header leaves a distinct line for the introduction on rotated phones. */

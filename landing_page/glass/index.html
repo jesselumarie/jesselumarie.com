@@ -35,9 +35,9 @@
   <script src="/glass/sky/stars.js" defer></script>
   <script src="/glass/celestial.js?v=daylight" defer></script>
   <script src="/glass/camera.js" defer></script>
-  <script src="/glass/weather.js?v=daylight" defer></script>
+  <script src="/glass/weather.js?v=wind" defer></script>
   <script src="/glass/rain.js?v=forecast" defer></script>
-  <script src="/glass/snow.js" defer></script>
+  <script src="/glass/snow.js?v=wind" defer></script>
 </head>
 <body>
   <svg class="ink-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -161,12 +161,17 @@
       <div class="sky-controls">
         <label for="preview-weather">Weather</label>
         <select id="preview-weather"><option value="live">Live weather</option></select>
-        <div class="date-wind">
+        <div class="date-row">
           <label for="preview-date">Boulder date</label>
           <input type="date" id="preview-date">
-          <span>Boulder wind</span><span id="boulder-wind">Unavailable</span>
         </div>
-        <div class="time-label">
+        <div class="slider-label">
+          <label for="preview-wind">Wind speed</label>
+          <output id="boulder-wind" for="preview-wind" aria-live="off">Unavailable</output>
+          <label class="live-wind"><input type="checkbox" id="live-wind" aria-label="Use live wind" checked> Live</label>
+        </div>
+        <input type="range" id="preview-wind" min="0" max="60" step="1" value="0">
+        <div class="slider-label">
           <label for="preview-time">Boulder time</label>
           <output id="preview-clock" for="preview-time" aria-live="off"></output>
         </div>

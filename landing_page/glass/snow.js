@@ -64,7 +64,6 @@
   const root = document.documentElement;
   const pane = canvas.parentElement;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const windNote = document.getElementById('boulder-wind');
   const tile = 32;
   let ctx, grains, field, width, height, code, wind, night, timer, last;
 
@@ -135,7 +134,7 @@
     const bw = Math.round(w * scale), bh = Math.round(h * scale);
     const nextCode = Number(root.dataset.weatherCode);
     const nextNight = Number(root.style.getPropertyValue('--night'));
-    wind = Math.min(60, parseFloat(windNote.textContent) || 0);
+    wind = Math.min(60, Number(root.style.getPropertyValue('--wind-mph')));
     const changed = !field || w !== width || h !== height || code !== nextCode;
     if (canvas.width !== bw || canvas.height !== bh) {
       canvas.width = bw; canvas.height = bh;

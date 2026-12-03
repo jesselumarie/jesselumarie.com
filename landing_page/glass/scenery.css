@@ -223,10 +223,11 @@
 :is([data-weather="rain"], [data-weather="storm"]) .scenery-weather::before {
   content: "";
   position: absolute;
-  inset: -240px -25% 0;
+  --rain-lean: clamp(-25deg, calc(var(--wind-mph, 8) * -.75deg), 0deg);
+  inset: -240px calc(-25cqh - 60px) 0;
   background: url("sky-rain.png") 0 0 / 340px 240px repeat;
   opacity: var(--rain-density, .75);
-  transform: skewX(-6deg);
+  transform: skewX(var(--rain-lean));
 }
 
 :is([data-weather-code="51"], [data-weather-code="53"], [data-weather-code="55"],
@@ -267,5 +268,5 @@
     animation-play-state: paused;
   }
   @keyframes sky-drift { to { transform: translateX(calc(-1 * var(--span))); } }
-  @keyframes falling-rain { to { transform: skewX(-6deg) translateY(240px); } }
+  @keyframes falling-rain { to { transform: skewX(var(--rain-lean)) translateY(240px); } }
 }

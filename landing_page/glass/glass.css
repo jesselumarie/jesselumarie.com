@@ -362,7 +362,7 @@ h1 {
 }
 
 @media (max-width: 410px) {
-  .elsewhere { align-items: flex-start; bottom: 13px; }
+  .elsewhere { bottom: 13px; }
   .social-links { display: grid; grid-template-columns: repeat(2, 44px); }
 }
 

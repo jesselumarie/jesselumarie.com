@@ -1,0 +1,78 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { boulderLight, previewDay, weatherReading, clock } = require('../landing_page/glass/weather.js');
+
+test('Boulder sunset light follows the seasons even when the visitor is elsewhere', () => {
+  const cases = [
+    ['2026-12-03T14:07:00Z', 'dawn'],
+    ['2026-12-03T19:00:00Z', 'day'],
+    ['2026-12-03T23:38:00Z', 'dusk'],
+    ['2026-12-04T01:00:00Z', 'night'],
+    ['2026-06-03T01:00:00Z', 'day'],
+  ];
+  for (const [instant, expected] of cases) {
+    assert.equal(boulderLight(new Date(instant)).light, expected, instant);
+  }
+});
+
+test('the Boulder clock follows daylight saving and standard time', () => {
+  assert.equal(clock.format(new Date('2026-06-03T18:00:00Z')), '12:00 PM');
+  const winter = new Date('2026-12-04T06:30:00Z');
+  assert.equal(clock.format(winter), '11:30 PM');
+});
+
+test('Open-Meteo codes select the matching window effect and Fahrenheit report', () => {
+  const now = Date.UTC(2026, 11, 3, 19);
+  for (const [code, effect] of [[0, 'clear'], [2, 'cloudy'], [45, 'fog'], [51, 'rain'], [71, 'snow'], [95, 'storm']]) {
+    const reading = weatherReading({ time: now / 1000, weather_code: code, temperature_2m: 32.8 }, now);
+    assert.equal(reading.effect, effect);
+    assert.equal(reading.code, code);
+    assert.match(reading.report, /33°F/);
+  }
+});
+
+test('expired and missing readings cannot create a weather effect or report', () => {
+  const now = Date.UTC(2026, 11, 3, 19);
+  const stale = { time: (now - 2 * 60 * 60 * 1000) / 1000, weather_code: 71, temperature_2m: 30 };
+  assert.equal(weatherReading(stale, now), null);
+  assert.equal(weatherReading(null, now), null);
+  assert.equal(weatherReading({ ...stale, time: now / 1000, temperature_2m: null }, now), null);
+});
+
+test('solar weights fade continuously from a lit sky through sunset into darkness', () => {
+  const noon = boulderLight(new Date('2026-12-03T19:00:00Z'));
+  const evening = boulderLight(new Date('2026-12-03T23:00:00Z'));
+  const dusk = boulderLight(new Date('2026-12-04T00:00:00Z'));
+  const midnight = boulderLight(new Date('2026-12-04T07:00:00Z'));
+  assert.equal(noon.twilight, 0);
+  assert.ok(noon.sunHeight > evening.sunHeight);
+  assert.ok(evening.twilight > 0 && evening.twilight < 1);
+  assert.equal(evening.night, 0);
+  assert.equal(evening.half, 'pm');
+  assert.equal(dusk.twilight, 1);
+  assert.ok(dusk.night > 0 && dusk.night < 1);
+  assert.equal(midnight.night, 1);
+  assert.equal(midnight.sunHeight, 0);
+});
+
+test('the sky preview includes every real minute on Boulder clock-change days', () => {
+  const cases = [
+    ['2026-03-08T05:00:00Z', '2026-03-07T07:00:00Z', 1440],
+    ['2026-03-08T07:30:00Z', '2026-03-08T07:00:00Z', 1380],
+    ['2026-11-01T06:30:00Z', '2026-11-01T06:00:00Z', 1500],
+  ];
+  for (const [visit, midnight, length] of cases) {
+    const day = previewDay(new Date(visit));
+    assert.equal(day.start, Date.parse(midnight), visit);
+    assert.equal(day.length, length);
+    assert.equal(clock.format(day.start + (length - 1) * 60000), '11:59 PM');
+  }
+});
+
+test('cloud speed follows the reported mph, with a gentle floor for calm or missing wind', () => {
+  const { cloudRate } = require('../landing_page/glass/weather.js');
+  assert.equal(cloudRate(16), 2 * cloudRate(8));
+  assert.equal(cloudRate(0), cloudRate(3));
+  assert.equal(cloudRate(undefined), cloudRate(3));
+  assert.ok(cloudRate(3) > 0);
+});

@@ -1,0 +1,99 @@
+// Serve landing_page locally, then run: node scripts/build_glass_preview.cjs http://localhost:8000
+// Requires Playwright's Chromium browser and ffmpeg on PATH.
+const { chromium } = require('playwright');
+const { execFileSync } = require('node:child_process');
+const { mkdtemp, copyFile, rm } = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+
+const fps = 24;
+const overlap = 0.75;
+const output = path.resolve(__dirname, '../landing_page/glass');
+// The west-facing window on March 23 has both a ridge sunset and a waxing crescent.
+const shots = [
+  { name: 'sunset', code: '1', start: 17 * 60 + 54, end: 19 * 60 + 26, seconds: 6 },
+  { name: 'moon', code: '0', start: 22 * 60 + 30, end: 23 * 60 + 37, seconds: 4.5 },
+  { name: 'rain', code: '61', start: 16 * 60, end: 16 * 60, seconds: 6 },
+];
+
+async function capture(page, dir, shot) {
+  await page.evaluate(({ code, start }) => {
+    const weather = document.getElementById('preview-weather');
+    weather.value = code;
+    weather.dispatchEvent(new Event('change'));
+    const time = document.getElementById('preview-time');
+    time.value = start;
+    time.dispatchEvent(new Event('input'));
+  }, shot);
+  await page.evaluate(() => Promise.all([...document.images].map(img => img.decode())));
+  // Allow a shower to establish a mixture of pinned and running drops.
+  if (shot.name === 'rain') await page.clock.runFor(18000);
+  for (let i = 0; i < shot.seconds * fps; i++) {
+    const t = i / (shot.seconds * fps - 1);
+    await page.evaluate(({ minute, cloudTime }) => {
+      const time = document.getElementById('preview-time');
+      time.value = minute;
+      time.dispatchEvent(new Event('input'));
+      const report = document.getElementById('weather-report');
+      report.textContent = report.textContent.replace(/^Preview · /, '');
+      for (const a of document.getAnimations()) {
+        if (a.animationName !== 'sky-drift') continue;
+        a.pause();
+        a.currentTime = cloudTime;
+      }
+    }, {
+      minute: Math.round(shot.start + t * (shot.end - shot.start)),
+      cloudTime: 26000 + t * (shot.name === 'rain' ? shot.seconds * 1000 : 54000),
+    });
+    const step = Math.round((i + 1) * 1000 / fps) - Math.round(i * 1000 / fps);
+    await page.clock.runFor(step);
+    const frame = path.join(dir, shot.name + '-' + String(i).padStart(3, '0') + '.jpg');
+    await page.screenshot({ path: frame, quality: 93 });
+    if (shot.name === 'sunset' && i === 4 * fps) await copyFile(frame, path.join(dir, 'poster.jpg'));
+  }
+}
+
+async function main() {
+  const url = new URL('/glass/', process.argv[2]);
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'glass-social-'));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, timezoneId: 'America/Denver' });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const date = new Date('2026-03-23T18:00:00Z');
+    await page.clock.install({ time: date });
+    await page.clock.pauseAt(new Date(+date + 1000));
+    await page.route('https://api.open-meteo.com/**', route => route.fulfill({ json: { current: {
+      time: +date / 1000, weather_code: 1, wind_speed_10m: 8, temperature_2m: 55,
+    } } }));
+    await page.goto(url.href, { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    for (const shot of shots) await capture(page, dir, shot);
+    if (errors.length) throw new Error(errors.join('\n'));
+    // Crossfade between the three exposures. The final blend ends where the first begins.
+    const [sun, moon, rain] = shots;
+    const nightAt = sun.seconds - overlap;
+    const rainAt = nightAt + moon.seconds - overlap;
+    const returnAt = rainAt + rain.seconds - overlap;
+    const input = shots.flatMap(({ name }) => ['-framerate', String(fps), '-i', path.join(dir, name + '-%03d.jpg')]);
+    const filter = [
+      '[0:v]split=2[sun][loop]',
+      `[sun][1:v]xfade=duration=${overlap}:offset=${nightAt}[night]`,
+      `[night][2:v]xfade=duration=${overlap}:offset=${rainAt}[rain]`,
+      `[loop]trim=duration=${overlap}[beginning]`,
+      `[rain][beginning]xfade=duration=${overlap}:offset=${returnAt},trim=start=${overlap},setpts=PTS-STARTPTS,scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[v]`,
+    ].join(';');
+    const video = path.join(dir, 'window-film.mp4');
+    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...input, '-filter_complex', filter, '-map', '[v]',
+      '-an', '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709',
+      '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', video]);
+    await copyFile(video, path.join(output, 'window-film.mp4'));
+    await copyFile(path.join(dir, 'poster.jpg'), path.join(output, 'window-poster.jpg'));
+  } finally {
+    await browser.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+main().catch(e => { console.error(e); process.exitCode = 1; });

@@ -39,8 +39,15 @@ async function capture(page, dir, shot) {
     }
   }, { ...shot, sampleRate });
   await page.evaluate(() => Promise.all([...document.images].map(img => img.decode())));
-  // Allow a shower to establish a mixture of pinned and running drops.
-  if (shot.name === 'rain') await page.clock.runFor(18000);
+  // Let the pane get wet, then catch the storm's first discharge on camera.
+  if (shot.name === 'rain') {
+    await page.clock.runFor(18000);
+    await page.evaluate(() => {
+      const weather = document.getElementById('preview-weather');
+      weather.value = '95';
+      weather.dispatchEvent(new Event('change'));
+    });
+  }
   for (let i = 0; i < shot.seconds * fps; i++) {
     const t = i / (shot.seconds * fps - 1);
     const minute = Math.round(shot.start + t * (shot.end - shot.start));

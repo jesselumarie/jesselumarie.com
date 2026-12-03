@@ -40,6 +40,8 @@ test('the projected skyline follows the photographed alpha edge across responsiv
 // DEM skyline bearings and elevations with their matching pixels in the 900px photo.
 const samples = [
   [241.136, 12.110, 166, 278.5],
+  [241.313, 12.246, 168.3, 278.5], // Bear Peak
   [257.654, 7.405, 361, 340.5],
+  [276.115, 10.795, 563.4, 300.5], // Green Mountain
   [276.760, 10.448, 571, 303.7],
 ];

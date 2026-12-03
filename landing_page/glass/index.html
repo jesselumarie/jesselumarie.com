@@ -12,18 +12,18 @@
   <meta property="og:title" content="Jesse Lumarie · A window on the Flatirons">
   <meta property="og:description" content="Watch the weather roll over the Flatirons through Jesse’s window in Boulder, Colorado.">
   <meta property="og:url" content="https://jesselumarie.com/glass/">
-  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=edinboro-sunset">
+  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=storm-peaks">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Jesse Lumarie’s name in marker on a black-framed window overlooking the Flatirons under a peach-colored sunset sky.">
-  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=edinboro-sunset">
-  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=edinboro-sunset">
+  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=storm-peaks">
+  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=storm-peaks">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1200">
   <meta property="og:video:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=edinboro-sunset">
+  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=storm-peaks">
   <meta name="twitter:image:alt" content="A handwritten window overlooking the Flatirons at sunset.">
   <link rel="icon" href="/jl_icon.png">
   <link rel="stylesheet" href="/glass/frame.css" data-inline>
@@ -39,8 +39,9 @@
   <script src="/glass/sky/stars.js" defer></script>
   <script src="/glass/celestial.js?v=edinboro-sunset" defer></script>
   <script src="/glass/camera.js?v=edinboro-sunset" defer></script>
-  <script src="/glass/weather.js?v=edinboro-sunset" defer></script>
-  <script src="/glass/rain.js?v=rivulets" defer></script>
+  <script src="/glass/weather.js?v=peak-notes" defer></script>
+  <script src="/glass/rain.js?v=rain-impacts" defer></script>
+  <script src="/glass/lightning.js" defer></script>
   <script src="/glass/snow.js?v=wind" defer></script>
 </head>
 <body>
@@ -112,6 +113,7 @@
           <div class="cloud-middle"></div>
           <div class="cloud-sunlight cloud-field"><div class="cloud-middle"></div></div>
         </div>
+        <canvas class="storm-lightning" width="0" height="0" aria-hidden="true"></canvas>
         <div class="scenery-ridge"><img class="ridge-photo" src="/glass/edinboro-ridge.webp" width="2000" height="367" fetchpriority="high" alt=""></div>
         <div class="scenery-weather">
           <canvas class="pane-rain" width="0" height="0" aria-hidden="true"></canvas>
@@ -225,9 +227,19 @@
         </nav>
       </section>
 
-      <div class="ridge-note" aria-hidden="true">
-        <svg viewBox="0 0 94 67"><path d="M89 8C63 1 31 16 10 56m-1-15-.5 17 16-7"/></svg>
-        <span>The Flatirons</span>
+      <div class="mountain-notes" role="img" aria-label="Bear Peak to the southwest, Green Mountain to the west, and the Flatirons on its eastern slopes">
+        <div class="peak-note bear-peak" data-column="374" hidden>
+          <span>Bear Peak</span>
+          <svg aria-hidden="true" viewBox="0 0 38 40" preserveAspectRatio="none"><path d="M36 3C22 3 7 16 0 40m-2-10 2 10 9-6"/></svg>
+        </div>
+        <div class="peak-note green-mountain" data-column="1252" hidden>
+          <span>Green Mountain</span>
+          <svg aria-hidden="true" viewBox="0 0 38 40" preserveAspectRatio="none"><path d="M37 3C18 4 3 20 0 40m-4-9 4 9 8-7"/></svg>
+        </div>
+        <div class="peak-note flatirons" data-column="1523">
+          <span>The Flatirons</span>
+          <svg aria-hidden="true" viewBox="0 0 38 40" preserveAspectRatio="none"><path d="M37 3C20 2 5 20 0 40m-2-10 2 10 8-5"/></svg>
+        </div>
       </div>
 
       <nav class="elsewhere" aria-label="Other places you can find me">

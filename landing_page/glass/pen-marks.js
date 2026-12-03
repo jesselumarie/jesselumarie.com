@@ -165,8 +165,8 @@
       });
       const marks = [];
       while (walker.nextNode()) marks.push(walker.currentNode);
-      if (element.matches('.monogram, .ridge-note')) {
-        // Write the initials before circling them, and the label before its arrow.
+      if (element.matches('.monogram')) {
+        // Write the initials before circling them.
         marks.sort((a, b) => Number(a instanceof SVGSVGElement) - Number(b instanceof SVGSVGElement));
       }
       for (const mark of marks) {

@@ -38,7 +38,7 @@ test('new rain arrives across the pane, grows in place and continues to replenis
       if (!known.has(drop)) {
         known.add(drop);
         if (drop.evaporation) continue;
-        assert.ok(drop.r < 1, 'an arriving drop starts tiny');
+        if (drop.impactAge == null) assert.ok(drop.r < 1, 'gentle arrivals start tiny');
         arrivals.set(drop, [drop.x, drop.y, drop.r]);
         bands.add(Math.min(3, Math.floor(drop.y / 185)));
         if (step > 1200 && drop.y < 185) lateTop = true;
@@ -51,6 +51,29 @@ test('new rain arrives across the pane, grows in place and continues to replenis
   assert.equal(bands.size, 4);
   assert.ok(grown, 'pinned arrivals visibly grow before sliding');
   assert.ok(lateTop, 'new arrivals still reach the top after two minutes');
+});
+
+test('occasional impacts on the pane throw a spray of separate beads that pin to the glass', () => {
+  const rain = rainField(420, 640, .75, seededRandom(806));
+  const born = new Set(), spray = new Map();
+  for (let i = 0; i < 900; i++) {
+    rain.advance(1 / 60);
+    for (const d of rain.drops) {
+      if (d.impactAge != null) born.add(d);
+      if (d.flight && !spray.has(d)) spray.set(d, [d.x, d.y]);
+    }
+  }
+  assert.ok(born.size >= 2 && spray.size >= born.size * 2);
+  const settled = [...spray.keys()].filter(d => !d.merged && !d.flight);
+  assert.ok(settled.length >= 3);
+  for (const d of settled) {
+    const [x, y] = spray.get(d);
+    const travel = Math.hypot(d.x - x, d.y - y);
+    assert.ok(travel > 1 && travel < 25, 'satellites skid within the local splash');
+  }
+  const xy = settled.map(d => [d.x, d.y]);
+  rain.advance(.1);
+  assert.ok(settled.every((d, i) => d.x === xy[i][0] && d.y === xy[i][1]));
 });
 
 test('a released bead creeps, absorbs a neighboring bead and drains below the sill', () => {
@@ -95,6 +118,8 @@ test('a large sliding drop sheds separate beads of its own water along a drying 
     }
   }
   assert.ok(pearls.size >= 3 && pearls.size < rain.tracks.length / 2);
+  assert.ok(rain.tracks.some(t => t.gloss > .4) && rain.tracks.some(t => t.gloss < .08),
+    'wet patches break into beads with optically thin gaps between them');
   assert.ok(Math.abs(initialVolume - runner.r ** 3 - shedVolume) < .01);
   const first = rain.tracks[0];
   assert.ok(first.y < 44 && first.life > 0, 'the original wet lane is still visible after eight seconds');

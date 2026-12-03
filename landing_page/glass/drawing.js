@@ -50,7 +50,26 @@
     return 'M' + start + curve(left) + lastCap + xy(right[0].x, right[0].y) + curve(right) + firstCap + start + 'Z';
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { sample, ribbon }; return; }
+  // Replay restores the site lettering. The visitor's ink still contains all
+  // pen and felt passes since the last complete wipe, in their original order.
+  function visibleInk(edits, count) {
+    const guest = [], wipes = [];
+    let cleared = false;
+    for (let i = 0; i < count; i++) {
+      const edit = edits[i];
+      if (edit.type === 'clear' || edit.type === 'restore') {
+        cleared = edit.type === 'clear';
+        wipes.length = 0;
+        if (cleared) guest.length = 0;
+      } else {
+        guest.push(edit);
+        if (edit.type === 'eraser' && !cleared) wipes.push(edit);
+      }
+    }
+    return { guest, wipes, cleared };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { sample, ribbon, visibleInk }; return; }
   const pane = document.querySelector('.pane'), authored = pane.querySelector('.pane-ink');
   const signature = pane.querySelector('.signature-hand');
   const heading = signature.parentElement;
@@ -58,6 +77,7 @@
   const markerWidth = () => signatureWeight * heading.offsetWidth / signature.viewBox.baseVal.width;
   const pen = document.getElementById('glass-pen'), eraser = document.getElementById('glass-eraser');
   const menu = document.getElementById('sky-debug'), clear = document.getElementById('clear-glass');
+  const undo = document.getElementById('undo-glass'), redo = document.getElementById('redo-glass');
   const svg = (tag, attrs, parent) => {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
     for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
@@ -76,10 +96,10 @@
   const guest = mask('guest-ink-mask');
   const dye = svg('g', { class: 'guest-writing' }, surface);
   svg('rect', { width: '100%', height: '100%', mask: 'url(#guest-ink-mask)' }, dye);
-  const strokes = [], dirty = new Set();
+  const edits = [], dirty = new Set();
   let width = pane.clientWidth, height = pane.clientHeight, tool, active, pointer, frame, serial = 0;
   let nibWidth = markerWidth();
-  let nativeMask, edition = 0;
+  let nativeMask, cursor = 0;
 
   // WebKit paints the HTML lettering through an alpha image. Its named canvas
   // updates that image directly as the felt passes, including on Retina screens.
@@ -97,15 +117,59 @@
     authored.style.setProperty('--wipe-mask', '-webkit-canvas(authored-wipes)');
   }
 
+  function historyButtons() {
+    undo.disabled = cursor === 0;
+    redo.disabled = cursor === edits.length;
+  }
+
+  function record(edit) {
+    edits.length = cursor;
+    edits.push(edit);
+    cursor++;
+    historyButtons();
+  }
+
+  function rebuildNativeWipes(erasures) {
+    resetNativeMask();
+    if (!nativeMask) return;
+    for (const stroke of erasures) {
+      for (const chunk of stroke.chunks) nativeMask.fill(new Path2D(chunk.paths[0].path.getAttribute('d')));
+    }
+  }
+
+  function renderHistory() {
+    const state = visibleInk(edits, cursor);
+    guest.replaceChildren();
+    for (const stroke of state.guest) guest.append(stroke.group);
+    wipes.replaceChildren();
+    const masked = state.cleared || state.wipes.length > 0;
+    authored.classList.toggle('cleared', state.cleared);
+    authored.classList.toggle('has-wipes', masked);
+    base.setAttribute('fill', state.cleared ? 'black' : 'white');
+    if (masked) rebuildNativeWipes(state.wipes);
+    if (!nativeMask) {
+      for (const stroke of state.wipes) svg('use', { href: '#' + stroke.group.id }, wipes);
+    }
+  }
+
+  function stepHistory(direction) {
+    const next = cursor + direction;
+    if (next < 0 || next > edits.length) return false;
+    lift();
+    document.dispatchEvent(new Event('glass-history-change'));
+    cursor = next;
+    renderHistory();
+    historyButtons();
+    return true;
+  }
+
   function newStroke() {
     const wiping = tool === 'eraser';
     const group = svg('g', { fill: wiping ? 'black' : 'white' }, guest);
     if (wiping) {
+      group.id = 'glass-wipe-' + ++serial;
       if (!authored.classList.contains('has-wipes')) resetNativeMask();
-      if (!nativeMask) {
-        group.id = 'glass-wipe-' + ++serial;
-        svg('use', { href: '#' + group.id }, wipes);
-      }
+      if (!nativeMask) svg('use', { href: '#' + group.id }, wipes);
       authored.classList.add('has-wipes');
     }
     // Paint each rail as one deposit, so adjacent chunks never double its opacity.
@@ -113,8 +177,8 @@
     const layers = rails.map(([scale, offset, opacity], i) => ({
       scale, offset, el: svg('g', i === 0 && !wiping ? { class: 'guest-body' } : { opacity }, group),
     }));
-    const stroke = { layers, wiping, chunks: [], last: null };
-    strokes.push(stroke);
+    const stroke = { type: tool, group, layers, wiping, chunks: [], last: null };
+    record(stroke);
     return stroke;
   }
 
@@ -125,7 +189,7 @@
       for (const layer of chunk.paths) {
         const d = ribbon(chunk.points, width, height, layer.scale, layer.offset, chunk.wiping, nibWidth);
         layer.path.setAttribute('d', d);
-        if (nativeMask && chunk.wiping && chunk.edition === edition) nativeMask.fill(new Path2D(d));
+        if (nativeMask && active?.wiping) nativeMask.fill(new Path2D(d));
       }
     }
     dirty.clear();
@@ -136,7 +200,7 @@
     if (!p) return;
     let chunk = active.chunks.at(-1);
     if (!chunk || chunk.points.length >= 72) {
-      chunk = { points: active.last ? [active.last] : [], wiping: active.wiping, edition,
+      chunk = { points: active.last ? [active.last] : [], wiping: active.wiping,
         paths: active.layers.map(layer => ({ ...layer, path: svg('path', {}, layer.el) })) };
       active.chunks.push(chunk);
     }
@@ -159,6 +223,8 @@
     flush();
     window.GlassSound?.lift();
     const id = pointer;
+    // Settle the live canvas preview onto the same finished curves used by redo.
+    if (nativeMask && active.wiping) rebuildNativeWipes(visibleInk(edits, cursor).wipes);
     active = null; pointer = null;
     if (surface.hasPointerCapture(id)) surface.releasePointerCapture(id);
   }
@@ -192,22 +258,31 @@
   window.addEventListener('blur', lift);
   pen.addEventListener('click', () => choose(tool === 'pen' ? null : 'pen'));
   eraser.addEventListener('click', () => choose(tool === 'eraser' ? null : 'eraser'));
-  document.addEventListener('keydown', event => { if (tool && event.key === 'Escape') choose(null); });
+  undo.addEventListener('click', () => stepHistory(-1));
+  redo.addEventListener('click', () => stepHistory(1));
+  document.addEventListener('keydown', event => {
+    if (tool && event.key === 'Escape') choose(null);
+    if (event.defaultPrevented || event.isComposing || event.altKey || !(event.metaKey || event.ctrlKey)) return;
+    if (event.target.isContentEditable || event.target.closest?.('input, textarea, select')) return;
+    const key = event.key.toLowerCase();
+    if (key === 'z') {
+      if (stepHistory(event.shiftKey ? 1 : -1)) event.preventDefault();
+    } else if (key === 'y' && event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      if (stepHistory(1)) event.preventDefault();
+    }
+  });
   menu.addEventListener('toggle', () => { if (menu.open) choose(null); });
   document.getElementById('replay-writing').addEventListener('click', () => {
     choose(null);
-    edition++;
-    wipes.replaceChildren();
-    base.setAttribute('fill', 'white');
-    authored.classList.remove('has-wipes', 'cleared');
+    if (!authored.classList.contains('has-wipes')) return;
+    record({ type: 'restore' });
+    renderHistory();
   });
   clear.addEventListener('click', () => {
     choose(null);
-    guest.replaceChildren(); wipes.replaceChildren();
-    strokes.length = 0;
-    base.setAttribute('fill', 'black');
-    authored.classList.add('has-wipes', 'cleared');
-    resetNativeMask();
+    if (authored.classList.contains('cleared') && !guest.querySelector('.guest-body')) return;
+    record({ type: 'clear' });
+    renderHistory();
   });
   const resize = new ResizeObserver(() => {
     const nextNibWidth = markerWidth();
@@ -215,13 +290,14 @@
     lift();
     width = pane.clientWidth; height = pane.clientHeight;
     nibWidth = nextNibWidth;
-    if (authored.classList.contains('has-wipes')) resetNativeMask();
-    for (const stroke of strokes) for (const chunk of stroke.chunks) dirty.add(chunk);
+    // Redo can bring detached strokes back after a phone has rotated.
+    for (const edit of edits) for (const chunk of edit.chunks || []) dirty.add(chunk);
     flush();
+    renderHistory();
   });
   resize.observe(pane);
   resize.observe(heading);
   pen.disabled = eraser.disabled = false;
-  clear.hidden = false;
+  clear.hidden = undo.hidden = redo.hidden = false;
   menu.inert = false;
 })();

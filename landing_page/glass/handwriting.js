@@ -146,6 +146,7 @@
     fallback = setTimeout(finish, 1000);
   }
   function skip() { if (root.classList.contains('writing')) finish(); }
+  document.addEventListener('glass-history-change', skip);
   document.addEventListener('focusin', skip);
   // A tap on bare glass can unlock the nib sound during the opening handwriting.
   document.addEventListener('pointerdown', event => {

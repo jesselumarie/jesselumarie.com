@@ -14,6 +14,7 @@ const shots = [
   { name: 'sunset', code: '1', start: 17 * 60 + 54, end: 19 * 60 + 26, seconds: 6 },
   { name: 'moon', code: '0', start: 22 * 60 + 30, end: 23 * 60 + 37, seconds: 4.5 },
   { name: 'rain', code: '61', start: 16 * 60, end: 16 * 60, seconds: 6 },
+  { name: 'snow', code: '71', start: 12 * 60, end: 12 * 60, seconds: 4 },
 ];
 
 async function capture(page, dir, shot) {
@@ -43,7 +44,7 @@ async function capture(page, dir, shot) {
       }
     }, {
       minute: Math.round(shot.start + t * (shot.end - shot.start)),
-      cloudTime: 26000 + t * (shot.name === 'rain' ? shot.seconds * 1000 : 54000),
+      cloudTime: 26000 + t * (shot.start === shot.end ? shot.seconds * 1000 : 54000),
     });
     const step = Math.round((i + 1) * 1000 / fps) - Math.round(i * 1000 / fps);
     await page.clock.runFor(step);
@@ -71,21 +72,19 @@ async function main() {
     await page.evaluate(() => document.fonts.ready);
     for (const shot of shots) await capture(page, dir, shot);
     if (errors.length) throw new Error(errors.join('\n'));
-    // Crossfade between the three exposures. The final blend ends where the first begins.
-    const [sun, moon, rain] = shots;
-    const nightAt = sun.seconds - overlap;
-    const rainAt = nightAt + moon.seconds - overlap;
-    const returnAt = rainAt + rain.seconds - overlap;
+    // The last exposure blends back into the start of the first for a seamless loop.
     const input = shots.flatMap(({ name }) => ['-framerate', String(fps), '-i', path.join(dir, name + '-%03d.jpg')]);
-    const filter = [
-      '[0:v]split=2[sun][loop]',
-      `[sun][1:v]xfade=duration=${overlap}:offset=${nightAt}[night]`,
-      `[night][2:v]xfade=duration=${overlap}:offset=${rainAt}[rain]`,
-      `[loop]trim=duration=${overlap}[beginning]`,
-      `[rain][beginning]xfade=duration=${overlap}:offset=${returnAt},trim=start=${overlap},setpts=PTS-STARTPTS,scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[v]`,
-    ].join(';');
+    const blends = ['[0:v]split=2[shot0][loop]', `[loop]trim=duration=${overlap}[beginning]`];
+    let offset = 0;
+    for (let i = 1; i < shots.length; i++) {
+      offset += shots[i - 1].seconds - overlap;
+      blends.push(`[shot${i - 1}][${i}:v]xfade=duration=${overlap}:offset=${offset}[shot${i}]`);
+    }
+    const last = shots.length - 1;
+    offset += shots[last].seconds - overlap;
+    blends.push(`[shot${last}][beginning]xfade=duration=${overlap}:offset=${offset},trim=start=${overlap},setpts=PTS-STARTPTS,scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[v]`);
     const video = path.join(dir, 'window-film.mp4');
-    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...input, '-filter_complex', filter, '-map', '[v]',
+    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...input, '-filter_complex', blends.join(';'), '-map', '[v]',
       '-an', '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709',
       '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', video]);
     await copyFile(video, path.join(output, 'window-film.mp4'));

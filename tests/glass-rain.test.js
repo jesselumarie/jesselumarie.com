@@ -58,3 +58,26 @@ test('a released bead creeps, absorbs a neighboring bead and drains below the si
   assert.ok(lastY > 180 + runner.r, 'the complete lens crosses the sill');
   assert.ok(!rain.drops.includes(runner));
 });
+
+test('a side impact keeps its incoming lobe through contact and settles without losing water', () => {
+  const rain = rainField(180, 180, .56, seededRandom(8922));
+  const [pinned, incoming] = rain.drops;
+  rain.drops.splice(2);
+  Object.assign(pinned, { x: 80, y: 70, r: 5, grip: 9, feed: 0, spread: 0 });
+  Object.assign(incoming, { x: 86.5, y: 71, r: 3, grip: 9, feed: 0, spread: 0 });
+  const volume = pinned.r ** 3 + incoming.r ** 3;
+  rain.advance(.01);
+  assert.ok(!rain.drops.includes(incoming));
+  assert.ok(pinned.join, 'the optical surface still contains the incoming bead');
+  assert.equal(pinned.join.dx, 6.5);
+  assert.equal(pinned.join.dy, 1);
+  assert.ok(Math.abs(pinned.join.fraction * volume - 27) < 1e-10);
+  assert.ok(rain.moving, 'the neck animates even while both beads are pinned');
+  rain.advance(.1);
+  assert.ok(pinned.join.age > 0);
+  for (let i = 0; i < 14; i++) rain.advance(.04);
+  assert.equal(pinned.join, null);
+  assert.equal(pinned.x, 80);
+  assert.equal(pinned.y, 70);
+  assert.ok(Math.abs(pinned.r ** 3 - volume) < 1e-10);
+});

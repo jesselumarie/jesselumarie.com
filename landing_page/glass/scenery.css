@@ -114,13 +114,19 @@
 }
 
 /* The sky projector and rain lenses register to this exact photo rectangle. */
-.ridge-photo {
+.ridge-photo, .scenery-ridge::after {
   position: absolute;
   left: 52%;
   top: 0;
   transform: translateX(-52%);
   width: max(100%, 147.2cqh);
   height: clamp(100%, 18.35cqw, 145%);
+}
+
+[data-weather="snow"] .scenery-ridge::after {
+  content: "";
+  background: url("edinboro-snow.webp") center / 100% 100% no-repeat;
+  opacity: var(--snow-cover, 1);
 }
 
 .scenery::after {
@@ -148,7 +154,11 @@
 [data-weather="storm"] .scenery {
   --mist: .25; --cloud-brightness: .75; --ridge-brightness: .80;
 }
-[data-weather="snow"] .scenery { --mist: .55; --cloud-brightness: 1.03; }
+[data-weather="snow"] .scenery { --mist: .26; --cloud-brightness: 1.03; }
+:is([data-weather-code="71"], [data-weather-code="77"], [data-weather-code="85"]) .scenery {
+  --snow-cover: .82; --mist: .18;
+}
+:is([data-weather-code="75"], [data-weather-code="86"]) .scenery { --mist: .40; }
 [data-weather="fog"] .scenery { --mist: .81; --cloud-brightness: .99; }
 
 .scenery-weather { position: absolute; z-index: 1; inset: 0; overflow: hidden; }
@@ -179,11 +189,14 @@
 
 [data-weather="storm"] .scenery-weather { --rain-density: 1; }
 
-[data-weather="snow"] .scenery-weather::before {
-  content: "";
+.falling-snow { display: none; }
+
+[data-weather="snow"] .falling-snow {
+  display: block;
   position: absolute;
-  inset: -450px -40px 0;
-  background: url("pane-snow.png") 0 0 / 450px 450px repeat;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 [data-weather="fog"] .scenery-weather {
@@ -205,13 +218,6 @@
   :is([data-weather="rain"], [data-weather="storm"]) .scenery-weather.rain-paused::before {
     animation-play-state: paused;
   }
-  [data-weather="snow"] .scenery-weather::before {
-    animation: falling-snow 9.5s linear infinite;
-  }
   @keyframes sky-drift { to { transform: translateX(calc(-1 * var(--span))); } }
   @keyframes falling-rain { to { transform: skewX(-6deg) translateY(240px); } }
-  @keyframes falling-snow {
-    50% { transform: translate(-12px, 225px); }
-    to { transform: translateY(450px); }
-  }
 }

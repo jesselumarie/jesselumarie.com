@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  const joinDuration = .46;
+
   function rainField(width, height, strength, random = Math.random) {
     const field = { drops: [], tracks: [], moving: false, advance, configure };
     const capacity = () => Math.min(1800, Math.round(60 + width * height * strength / 440));
@@ -34,6 +36,7 @@
         for (const drop of field.drops) {
           drop.x *= w / width; drop.markX *= w / width;
           drop.y *= h / height; drop.markY *= h / height;
+          if (drop.join) { drop.join.dx *= w / width; drop.join.dy *= h / height; }
         }
         field.tracks = [];
       }
@@ -54,7 +57,19 @@
               if (other.merged || dx * dx + dy * dy > (.87 * (drop.r + other.r)) ** 2) continue;
               const survivor = drop.r >= other.r ? drop : other;
               const absorbed = survivor === drop ? other : drop;
-              survivor.r = Math.cbrt(survivor.r ** 3 + absorbed.r ** 3);
+              const donor = absorbed.r ** 3, core = survivor.r ** 3, volume = core + donor;
+              const previous = survivor.join;
+              // A simultaneous speck adds its water without interrupting a larger, visible neck.
+              if (absorbed.r >= .6 && (!previous ||
+                donor > core * previous.fraction * (1 - previous.age / joinDuration) ** 3)) {
+                survivor.join = { age: 0, dx: absorbed.x - survivor.x, dy: absorbed.y - survivor.y,
+                  fraction: donor / volume, aspect: absorbed.aspect + Math.min(.46, absorbed.speed * .014),
+                  shape: absorbed.shape };
+                field.moving = true;
+              } else if (previous) {
+                previous.fraction *= core / volume;
+              }
+              survivor.r = Math.cbrt(volume);
               survivor.speed = Math.max(survivor.speed, absorbed.speed);
               absorbed.merged = true;
               if (drop.merged) break;
@@ -81,6 +96,11 @@
 
       field.moving = false;
       for (const drop of field.drops) {
+        if (drop.join) {
+          drop.join.age += dt;
+          if (drop.join.age >= joinDuration) drop.join = null;
+          else field.moving = true;
+        }
         // Incoming water spreads for several seconds, then the pinned bead keeps collecting rain.
         drop.r += Math.max(0, drop.spread - drop.r) * (1 - Math.exp(-.53 * dt)) + dt * drop.feed * strength;
         if (!drop.speed && drop.r < drop.grip) continue;
@@ -174,15 +194,36 @@
   // Bake the refraction, contact shadow and sky glint once per part of the window.
   // The animated pass only stamps these small lenses onto the glass.
   const tile = 30, columns = 6, rows = 5, shapes = 4;
+  let view, shine;
+  function contour(u, v, shape) {
+    const angle = Math.atan2(v, u);
+    return Math.hypot(u, v) / (1 + .046 * Math.sin(3 * angle + shape) + .032 * Math.sin(5 * angle - shape * 1.7));
+  }
+
+  function shadePixel(data, target, u, v, radius, col, row, coverage) {
+    const bend = .68 + .65 * radius * radius;
+    const x = Math.round(clamp((col + .5) / columns - u * bend * .66) * (view.width - 1));
+    const y = Math.round(clamp((row + .5) / rows - v * bend * 1.15) * (view.height - 1));
+    const source = (y * view.width + x) * 4;
+    const rim = Math.exp(-((radius - .89) ** 2) / .007);
+    const highlight = Math.exp(-((u + .27) ** 2 / .020 + (v + .65) ** 2 / .013))
+      + .48 * Math.exp(-((u - .15) ** 2 / .14 + (v - .77) ** 2 / .009));
+    for (let k = 0; k < 3; k++) {
+      const sample = view.data[source + k] * (1 - rim * .44);
+      data[target + k] = sample + (255 - sample) * highlight * shine;
+    }
+    data[target + 3] = 226 * coverage;
+  }
+
   function makeLenses() {
-    const field = environment();
+    view = environment();
     atlas ??= document.createElement('canvas');
     atlas.width = columns * shapes * tile;
     atlas.height = rows * tile;
     const brush = atlas.getContext('2d');
     const pixels = brush.createImageData(atlas.width, atlas.height);
     const night = Number(root.style.getPropertyValue('--night'));
-    const shine = .95 - .72 * night;
+    shine = .95 - .72 * night;
     for (let py = 0; py < atlas.height; py++) {
       const row = Math.floor(py / tile);
       const v = ((py % tile + .5) / tile - .5) * 2.22;
@@ -191,27 +232,73 @@
         const shape = cell % shapes, col = Math.floor(cell / shapes);
         const u = (((px % tile + .5) / tile - .5) * 2.22 + v * .035 * (shape - 1.5))
           / (1 + .11 * v);
-        const angle = Math.atan2(v, u);
-        const radius = Math.hypot(u, v) / (1 + .046 * Math.sin(3 * angle + shape)
-          + .032 * Math.sin(5 * angle - shape * 1.7));
-        if (radius >= 1.025) continue;
-        const bend = .68 + .65 * radius * radius;
-        const x = Math.round(clamp((col + .5) / columns - u * bend * .66) * (field.width - 1));
-        const y = Math.round(clamp((row + .5) / rows - v * bend * 1.15) * (field.height - 1));
-        const source = (y * field.width + x) * 4, target = (py * atlas.width + px) * 4;
-        const rim = Math.exp(-((radius - .89) ** 2) / .007);
-        const highlight = Math.exp(-((u + .27) ** 2 / .020 + (v + .65) ** 2 / .013))
-          + .48 * Math.exp(-((u - .15) ** 2 / .14 + (v - .77) ** 2 / .009));
-        for (let k = 0; k < 3; k++) {
-          const sample = field.data[source + k] * (1 - rim * .44);
-          pixels.data[target + k] = sample + (255 - sample) * highlight * shine;
+        const radius = contour(u, v, shape);
+        if (radius < 1.025) {
+          shadePixel(pixels.data, (py * atlas.width + px) * 4, u, v, radius, col, row,
+            clamp((1.025 - radius) * tile / 2));
         }
-        pixels.data[target + 3] = 226 * clamp((1.025 - radius) * tile / 2);
       }
     }
     brush.putImageData(pixels, 0, 0);
     lastSky = performance.now();
     light = sunlight();
+  }
+
+  // During contact the two spherical caps share one meniscus. Blend their signed distances
+  // and surface normals at the neck so the ridge reflection and glints follow the water.
+  const patchSize = 64;
+  let patch, patchBrush, patchPixels;
+  function drawJoin(drop, col, row, aspect) {
+    if (!patch) {
+      patch = document.createElement('canvas');
+      patch.width = patch.height = patchSize;
+      patchBrush = patch.getContext('2d');
+      patchPixels = patchBrush.createImageData(patchSize, patchSize);
+    }
+    const { dx, dy, age, fraction, shape, aspect: donorAspect } = drop.join;
+    const t = age / joinDuration;
+    // Capillary flow draws the donor into the main cap; surface tension damps a small recoil.
+    const remaining = (1 - t) ** 2 * (1 + 2 * t);
+    const split = fraction * remaining ** 1.5;
+    const main = drop.r * Math.cbrt(1 - split), lobe = drop.r * Math.cbrt(split);
+    const pull = fraction * 2.2 * t * Math.exp(-5.5 * t) * (1 - t);
+    const mx = dx * pull, my = dy * pull, lx = dx * remaining, ly = dy * remaining;
+    const separation = Math.hypot(dx, dy) || 1, ax = dx / separation, ay = dy / separation;
+    // Stretch along the impact and squeeze across it with equal-area axes.
+    const stretch = 1 + .38 * Math.cbrt(fraction) * Math.sin(2.6 * Math.PI * t) * Math.exp(-3.6 * t) * (1 - t);
+    const axisCorrection = 1 / stretch - stretch;
+    const left = Math.floor(Math.min(mx - 1.34 * main, lx - 1.34 * lobe) - 1);
+    const top = Math.floor(Math.min(my - 1.22 * main * aspect, ly - 1.22 * lobe * donorAspect) - 1);
+    const w = Math.ceil(Math.max(mx + 1.34 * main, lx + 1.34 * lobe) - left + 1);
+    const h = Math.ceil(Math.max(my + 1.22 * main * aspect, ly + 1.22 * lobe * donorAspect) - top + 1);
+    const scale = Math.min(2.5, patchSize / Math.max(w, h));
+    const pw = Math.min(patchSize, Math.ceil(w * scale)), ph = Math.min(patchSize, Math.ceil(h * scale));
+    const neck = lobe * (.38 + .76 * (1 - remaining));
+    const data = patchPixels.data;
+    for (let py = 0; py < ph; py++) {
+      const y = top + (py + .5) * h / ph;
+      const vb = (y - ly) / (lobe * donorAspect);
+      for (let px = 0; px < pw; px++) {
+        const x = left + (px + .5) * w / pw, target = (py * patchSize + px) * 4;
+        const along = ((x - mx) * ax + (y - my) * ay) * axisCorrection;
+        const va = ((y - my) * stretch + along * ay) / (main * aspect);
+        const ua = (((x - mx) * stretch + along * ax) / main + va * .035 * (drop.shape - 1.5)) / Math.max(.5, 1 + .11 * va);
+        const ub = ((x - lx) / lobe + vb * .035 * (shape - 1.5)) / Math.max(.5, 1 + .11 * vb);
+        const a = (contour(ua, va, drop.shape) - 1) * main;
+        const b = (contour(ub, vb, shape) - 1) * lobe;
+        const weight = clamp(.5 + (b - a) / (2 * neck));
+        const distance = b + (a - b) * weight - neck * weight * (1 - weight);
+        const coverage = clamp(.5 - distance * scale);
+        if (coverage) {
+          const r = Math.max(0, 1 + distance / (lobe + (main - lobe) * weight));
+          shadePixel(data, target, ub + (ua - ub) * weight, vb + (va - vb) * weight, r, col, row, coverage);
+        } else {
+          data[target + 3] = 0;
+        }
+      }
+    }
+    patchBrush.putImageData(patchPixels, 0, 0, 0, 0, pw, ph);
+    ctx.drawImage(patch, 0, 0, pw, ph, drop.x + left, drop.y + top, w, h);
   }
 
   function draw() {
@@ -228,8 +315,9 @@
     for (const drop of field.drops) {
       const col = Math.max(0, Math.min(columns - 1, Math.floor(drop.x / width * columns)));
       const row = Math.max(0, Math.min(rows - 1, Math.floor(drop.y / height * rows)));
-      const rx = drop.r * 1.11;
-      const ry = rx * (drop.aspect + Math.min(.46, drop.speed * .014));
+      const aspect = drop.aspect + Math.min(.46, drop.speed * .014);
+      if (drop.join && !still.matches) { drawJoin(drop, col, row, aspect); continue; }
+      const rx = drop.r * 1.11, ry = rx * aspect;
       ctx.drawImage(atlas, (col * shapes + drop.shape) * tile, row * tile, tile, tile,
         drop.x - rx, drop.y - ry, rx * 2, ry * 2);
     }
@@ -237,7 +325,7 @@
 
   function update() {
     timer = 0;
-    if (!strength || document.hidden) return;
+    if (!strength || document.hidden || still.matches) return;
     const now = performance.now();
     const resample = now - lastSky > 5500;
     if (resample) makeLenses();
@@ -289,6 +377,7 @@
       draw();
     }
     if (still.matches) {
+      if (timer) draw();
       clearTimeout(timer);
       timer = 0;
     } else if (!timer) {

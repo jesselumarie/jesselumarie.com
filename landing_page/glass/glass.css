@@ -232,14 +232,43 @@ h1 {
   min-height: 44px;
 }
 
-.main-links svg {
+.main-links a > svg {
   width: .75em;
   height: .7em;
   stroke-width: 2.4;
 }
 
-.main-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
-.main-links a:hover svg { transform: translate(2px, -1px); }
+.link-word { position: relative; }
+.link-underline {
+  position: absolute;
+  left: 0;
+  bottom: -.17em;
+  width: 100%;
+  height: .26em;
+  pointer-events: none;
+  fill: currentColor;
+  stroke: none;
+  opacity: 0;
+  clip-path: polygon(0 0, 0 0, -4% 100%, 0 100%);
+}
+.link-underline .nib-edge { fill: none; stroke: currentColor; stroke-width: .8; stroke-opacity: .7; }
+.main-links a:focus-visible .link-underline { opacity: 1; clip-path: none; }
+
+@media (hover: hover) {
+  .main-links a:hover > svg { transform: translate(2px, -1px); }
+  .main-links a:hover .link-underline {
+    opacity: 1;
+    clip-path: polygon(0 0, 105% 0, 101% 100%, 0 100%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  /* Hold the nib at its last position until the ink has faded on exit. */
+  .link-underline { transition: opacity 120ms ease-out, clip-path 0s 120ms; }
+  .main-links a:hover .link-underline {
+    transition: clip-path 310ms cubic-bezier(.38,.04,.19,.98), opacity 45ms;
+  }
+  .main-links a:focus-visible .link-underline { transition: none; }
+}
 .monogram:hover { transform: rotate(-11deg); }
 
 .ridge-note, .elsewhere {

@@ -2,7 +2,7 @@
 <html lang="en" data-light="day" data-weather="unknown">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#dededb">
   <meta name="description" content="Jesse Lumarie’s website, written on a window overlooking the Flatirons in Boulder, Colorado.">
   <title>Jesse Lumarie · The window</title>
@@ -26,15 +26,16 @@
   <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=ink">
   <meta name="twitter:image:alt" content="A handwritten window overlooking the Flatirons at sunset.">
   <link rel="icon" href="/jl_icon.png">
-  <link rel="preload" href="/glass/window-hand.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/glass/frame.css?v=forecast">
-  <link rel="stylesheet" href="/glass/scenery.css?v=forecast">
-  <link rel="stylesheet" href="/glass/glass.css?v=ink">
-  <script src="/glass/sky/suncalc.js" defer></script>
+  <link rel="stylesheet" href="/glass/frame.css" data-inline>
+  <link rel="stylesheet" href="/glass/scenery.css" data-inline>
+  <link rel="stylesheet" href="/glass/glass.css" data-inline>
+  <script src="/glass/sky/suncalc.js" data-inline></script>
+  <script src="/glass/daylight.js" data-inline></script>
+  <script src="/glass/arrival.js" data-inline></script>
   <script src="/glass/sky/stars.js" defer></script>
-  <script src="/glass/celestial.js?v=forecast" defer></script>
+  <script src="/glass/celestial.js?v=daylight" defer></script>
   <script src="/glass/camera.js" defer></script>
-  <script src="/glass/weather.js?v=forecast" defer></script>
+  <script src="/glass/weather.js?v=daylight" defer></script>
   <script src="/glass/rain.js?v=forecast" defer></script>
   <script src="/glass/snow.js" defer></script>
 </head>
@@ -83,11 +84,12 @@
   </svg>
 
   <main class="window">
+    <div class="frame-photo" aria-hidden="true"></div>
     <div class="pane">
       <div class="scenery" aria-hidden="true">
         <canvas class="celestial-sky" aria-hidden="true"></canvas>
         <div class="scenery-clouds"><div class="cloud-middle"></div></div>
-        <div class="scenery-ridge"><img class="ridge-photo" src="/glass/edinboro-ridge.webp" alt=""></div>
+        <div class="scenery-ridge"><img class="ridge-photo" src="/glass/edinboro-ridge.webp" width="2000" height="367" fetchpriority="high" alt=""></div>
         <div class="scenery-weather">
           <canvas class="pane-rain" width="0" height="0" aria-hidden="true"></canvas>
           <canvas class="falling-snow" width="0" height="0" aria-hidden="true"></canvas>
@@ -101,7 +103,7 @@
           <span>JL</span>
         </a>
         <div class="conditions">
-          <svg class="weather-icon" viewBox="0 0 48 48" aria-hidden="true"><use id="weather-symbol" href="#sun"/></svg>
+          <svg class="weather-icon" viewBox="0 0 48 48" aria-hidden="true"><use id="weather-symbol"/></svg>
           <span class="weather-note">
             <span class="location">Boulder, CO <span class="clock" id="local-time"></span></span>
             <span class="weather-line">
@@ -115,6 +117,7 @@
           </span>
         </div>
       </header>
+      <script>document.getElementById('local-time').textContent = GlassDaylight.clock.format(Date.now());</script>
 
       <section class="intro" aria-labelledby="signature">
         <p class="preface">This is the website of</p>

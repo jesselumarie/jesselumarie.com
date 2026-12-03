@@ -4,9 +4,7 @@
   const node = typeof module !== 'undefined' && module.exports;
   const ephemeris = node ? require('./sky/suncalc.js') : window.SunCalc;
   const catalog = node ? require('./sky/stars.js') : window.GlassStars;
-  // Rounded South Boulder reference point and representative elevation.
-  const latitude = 39.98;
-  const longitude = -105.25;
+  const { latitude, longitude } = node ? require('./daylight.js') : window.GlassDaylight;
   const rad = Math.PI / 180;
   const day = 86400000;
   const epoch = Date.UTC(2000, 0, 1, 12);

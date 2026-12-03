@@ -1,6 +1,18 @@
+:root { --view-height: 100vh; }
+@supports (height: 100dvh) {
+  :root { --view-height: 100dvh; }
+}
+
+body {
+  box-sizing: border-box;
+  height: var(--view-height);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
 .window {
   --jamb: clamp(20px, 3.85vw, 60px);
-  --sill: clamp(49px, 8.65vh, 84px);
+  --sill: clamp(49px, calc(var(--view-height) * .0865), 84px);
   --recess-daylight: calc(var(--direct-sun, 0) * (1 - var(--night, 0)));
   --cool-shade: calc(var(--recess-daylight) * (1 - var(--west-glow, 0)));
   --warm-reveal: calc(var(--recess-daylight) * var(--west-glow, 0) * (.5 + .5 * var(--low-sun, 0)));
@@ -10,8 +22,9 @@
   isolation: isolate;
   box-sizing: border-box;
   display: grid;
-  min-height: 100vh;
-  min-height: 100svh;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+  container: window / size;
   padding: var(--jamb) var(--jamb) var(--sill);
   /* Sky bounce in morning shade; low western light reaches across the sill. */
   background:
@@ -20,25 +33,47 @@
     white;
 }
 
-/* Slice at the gasket to keep the drywall reveals, black sash and sill in perspective. */
-.window::before {
-  content: "";
+/* Blend the registered previews against each other before applying the room lighting. */
+@media (prefers-reduced-motion: no-preference) {
+  .arriving { --photo-fade: 360ms; }
+}
+
+.arriving:not(.frame-ready) .frame-photo,
+.arriving:not(.marker-ready) .sill-marker { --photo-detail: 0; }
+
+.frame-photo {
   position: absolute;
   z-index: 2;
   inset: 0;
-  border-style: solid;
-  border-width: var(--jamb) var(--jamb) var(--sill);
-  border-color: transparent;
-  border-image: url("window-recess.jpg") 159 193 214 190 / 1 / 0 stretch;
   filter: brightness(var(--recess-light));
   mix-blend-mode: multiply;
+  isolation: isolate;
   pointer-events: none;
 }
+
+/* Both photographs use the same gasket-to-sill coordinates at their respective resolutions. */
+.frame-photo::after, .frame-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: solid transparent;
+  border-width: var(--jamb) var(--jamb) var(--sill);
+  border-image-slice: 15.527344% 12.565104% 20.898438% 12.369792%;
+  transition: opacity var(--photo-fade, 0s) ease;
+}
+
+.frame-photo::after {
+  border-image-source: url("window-recess.jpg");
+  opacity: var(--photo-detail, 1);
+}
+
+.frame-photo::before { border-image-source: url("preview-frame.webp"); }
 
 .window > .pane {
   position: relative;
   isolation: isolate;
   min-width: 0;
+  min-height: 0;
   overflow: clip;
 }
 
@@ -53,6 +88,7 @@
 
 .sill-marker {
   display: grid;
+  isolation: isolate;
   place-items: center;
   width: min(clamp(140px, 14.25vw, 208px), calc(var(--sill) * 3.8));
   height: 44px;
@@ -62,17 +98,44 @@
 
 .sill-marker::-webkit-details-marker { display: none; }
 
-.sill-marker::before {
+.sill-marker::before, .sill-marker::after {
   content: "";
+  grid-area: 1 / 1;
   width: 100%;
   aspect-ratio: 704 / 153;
-  transform: rotate(-1.5deg);
-  background: url("sill-marker.png?v=messy") center / contain no-repeat;
+  transform: var(--marker-pose, rotate(-1.5deg));
+  background: center / 100% 100% no-repeat;
   filter: brightness(var(--marker-light)) sepia(calc(.26 * var(--warm-reveal)));
+  transition: opacity var(--photo-fade, 0s) ease;
+}
+
+.sill-marker::before {
+  z-index: 1;
+  background-image: url("sill-marker.png?v=messy");
+  opacity: var(--photo-detail, 1);
+}
+
+.sill-marker::after { background-image: url("preview-marker.webp"); }
+
+/* Keep the tiny underlays available without JavaScript. Retire them once each photo settles. */
+.arriving .frame-photo::before, .arriving .sill-marker::after {
+  opacity: calc(1 - var(--photo-detail, 1));
+}
+
+.arriving:not(.frame-ready) .frame-photo::after,
+.arriving:not(.marker-ready) .sill-marker::before { mix-blend-mode: plus-lighter; }
+
+.frame-ready .frame-photo::before, .marker-ready .sill-marker::after {
+  visibility: hidden;
+  transition: opacity var(--photo-fade, 0s) ease, visibility 0s var(--photo-fade, 0s);
+}
+
+.frame-ready .frame-photo::after, .marker-ready .sill-marker::before {
+  transition: opacity var(--photo-fade, 0s) ease, mix-blend-mode 0s var(--photo-fade, 0s) allow-discrete;
 }
 
 @media (hover: hover) {
-  .sill-marker:hover::before { transform: translateY(-2px) rotate(-3deg); }
+  .sill-marker:hover { --marker-pose: translateY(-2px) rotate(-3deg); }
 }
 
-.sill-marker:focus-visible::before { transform: translateY(-2px) rotate(-3deg); }
+.sill-marker:focus-visible { --marker-pose: translateY(-2px) rotate(-3deg); }

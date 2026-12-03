@@ -19,6 +19,7 @@ test('remembered mute stays silent and blocked strokes are discarded until a ges
     localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
   });
   assert.equal(toggle.checked, false);
+  window.GlassSound.wipe(16, 24, .6);
   window.GlassSound.stroke(8, 14);
   document.dispatchEvent(new Event('pointerdown'));
   assert.equal(contexts, 0);
@@ -32,6 +33,7 @@ test('remembered mute stays silent and blocked strokes are discarded until a ges
   // hidden SVG path while the browser is still waiting for user activation.
   window.GlassSound.trace(null, 25);
   window.GlassSound.stroke(50, 40);
+  window.GlassSound.wipe(60, 40);
   window.GlassSound.lift();
   assert.equal(resumes, 1);
 });

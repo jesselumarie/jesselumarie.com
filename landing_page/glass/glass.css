@@ -10,18 +10,24 @@
 
 html {
   background: #dededb;
-  --ink: #08275b;
+  --marker-blue: #08275b;
+  --marker-white: #fff5dc;
+  --ink: var(--marker-blue);
   --horizon-ink: var(--ink);
-  --lower-ink: #fff5dc;
+  --lower-ink: var(--marker-white);
 }
 
 html[data-ink="cream"] {
-  --ink: #fff5dc;
+  --ink: var(--marker-white);
   --horizon-ink: #011035;
 }
 
-html[data-light="night"] { --horizon-ink: #fff5dc; }
-html[data-weather="fog"][data-ink="navy"] { --lower-ink: var(--ink); }
+html[data-light="night"] { --horizon-ink: var(--marker-white); }
+html[data-ink="navy"] { --head-reflection: .34; }
+html[data-weather="fog"][data-ink="navy"] {
+  --lower-ink: var(--ink);
+  --sill-shade: 0;
+}
 html:is([data-light="dusk"], [data-light="dawn"], [data-weather="storm"])[data-ink="navy"] { --ink: #011035; }
 
 body {
@@ -60,25 +66,15 @@ svg {
 
 .pane {
   --margin-x: clamp(22px, 4.2vw, 80px);
+  --ink-reflection: drop-shadow(.009em .022em .012em color-mix(in srgb, currentColor 15%, transparent));
   background: #c6d5dd;
   color: var(--ink);
 }
 
-/* Apply the thin film to each cluster of small marks on the pane. */
+/* The signature and the fine nib cast the same faint reflection in the pane. */
 .monogram, .conditions, .preface, .main-links, .ridge-note, .elsewhere {
-  filter: url(#fine-ink);
+  filter: url(#fine-ink) var(--ink-reflection);
 }
-
-/* A denser pass keeps the small clock and forecast legible against the sky. */
-.conditions {
-  filter: url(#fine-ink) drop-shadow(0 0 .32px color-mix(in srgb, currentColor 75%, transparent));
-}
-
-.elsewhere {
-  filter: url(#fine-ink) drop-shadow(.6px 1px .85px rgb(8 20 42 / .52));
-}
-
-html[data-ink="navy"] :is(.conditions, .preface) { color: #011035; }
 
 @media (forced-colors: active) {
   .monogram, .conditions, .preface, .main-links, .ridge-note, .elsewhere { filter: none; }
@@ -92,9 +88,10 @@ html[data-ink="navy"] :is(.conditions, .preface) { color: #011035; }
   background:
     radial-gradient(circle var(--glare-radius, 1px) at var(--glare-center, center),
       rgb(255 244 210 / calc(.18 * var(--glare, 0))), rgb(255 232 190 / calc(.065 * var(--glare, 0))) 32%, transparent),
+    linear-gradient(to bottom, rgb(238 242 244 / var(--head-reflection, 0)), transparent 35%),
     linear-gradient(109deg, transparent 60%, #fbedce04 61%, #fff7de0a 66%, transparent 67%),
     linear-gradient(107deg, #f3e7d210 0%, transparent 15%, transparent 85%, #e6dbbb09 96%),
-    linear-gradient(to top, rgb(9 24 37 / calc(.33 + .14 * var(--face-sun, 0) * var(--direct-sun, 0))), transparent 21%);
+    linear-gradient(to top, rgb(9 24 37 / var(--sill-shade, calc(.33 + .14 * var(--face-sun, 0) * var(--direct-sun, 0)))), transparent 21%);
 }
 
 .window-header {
@@ -202,7 +199,7 @@ h1 {
 }
 
 .signature-hand, .signature-line {
-  filter: drop-shadow(.009em .022em .012em color-mix(in srgb, currentColor 15%, transparent));
+  filter: var(--ink-reflection);
 }
 
 @media (forced-colors: active) {
@@ -386,7 +383,7 @@ h1 {
   z-index: 4;
   right: var(--pen-inset);
   bottom: max(0px, calc(var(--sill) * .45 - 22px));
-  color: #011035;
+  color: var(--marker-blue);
 }
 
 .sky-debug :focus-visible { outline: 2px dashed currentColor; outline-offset: 2px; }
@@ -403,7 +400,7 @@ h1 {
   overflow-y: auto;
   overscroll-behavior-y: contain;
   padding: 18px 20px 16px;
-  color: #011035;
+  color: color-mix(in srgb, var(--marker-blue) 83%, #fcf6e6);
   color-scheme: light;
   background: #fcf6e6;
   border: 1px solid #ccbea4;
@@ -455,7 +452,7 @@ h1 {
 #boulder-wind { margin: 0 auto 0 .45em; }
 .live-wind { display: flex; align-items: center; gap: 4px; font-size: 16px; cursor: pointer; }
 .live-wind input { margin: 0; accent-color: #011035; }
-.time-scale { font-size: 13px; color: #465064; }
+.time-scale { font-size: 13px; }
 .sky-controls input[type="range"] {
   display: block;
   width: 100%;
@@ -481,7 +478,7 @@ h1 {
   background: #011035;
   border: 1px solid #011035;
   border-radius: 5px 3px 6px 4px;
-  color: #fff6df;
+  color: var(--marker-white);
 }
 
 #play-day::before {

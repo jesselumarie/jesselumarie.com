@@ -12,18 +12,18 @@
   <meta property="og:title" content="Jesse Lumarie · A window on the Flatirons">
   <meta property="og:description" content="Watch the weather roll over the Flatirons through Jesse’s window in Boulder, Colorado.">
   <meta property="og:url" content="https://jesselumarie.com/glass/">
-  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=rain-seal">
+  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=wet-trails">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Jesse Lumarie’s name in marker on a black-framed window overlooking the Flatirons under a peach-colored sunset sky.">
-  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=rain-seal">
-  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=rain-seal">
+  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=wet-trails">
+  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=wet-trails">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1200">
   <meta property="og:video:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=rain-seal">
+  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=wet-trails">
   <meta name="twitter:image:alt" content="A handwritten window overlooking the Flatirons at sunset.">
   <link rel="icon" href="/jl_icon.png">
   <link rel="stylesheet" href="/glass/frame.css" data-inline>
@@ -36,20 +36,26 @@
   <script src="/glass/celestial.js?v=solar" defer></script>
   <script src="/glass/camera.js?v=solar" defer></script>
   <script src="/glass/weather.js?v=overcast" defer></script>
-  <script src="/glass/rain.js?v=slip" defer></script>
+  <script src="/glass/rain.js?v=rivulets" defer></script>
   <script src="/glass/snow.js?v=wind" defer></script>
 </head>
 <body>
   <svg class="ink-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
-      <!-- Ink collects along the nib's two margins. Derive them from the marks
-           themselves so the clock, lettering and line icons share the material. -->
+      <!-- A fine tip leaves the same translucent center and two unequal rails as the signature.
+           Vary the deposit along the rails, keeping the middle of the stroke smooth. -->
       <filter id="fine-ink" x="-8%" y="-35%" width="116%" height="170%" color-interpolation-filters="sRGB">
-        <feOffset in="SourceAlpha" dx="1.45" dy=".85" result="forward"/>
+        <feOffset in="SourceAlpha" dx=".84" dy="-.4" result="forward"/>
         <feComposite in="SourceAlpha" in2="forward" operator="out" result="leading"/>
-        <feOffset in="SourceAlpha" dx="-.9" dy="-.55" result="back"/>
+        <feOffset in="SourceAlpha" dx="-.64" dy=".44" result="back"/>
         <feComposite in="SourceAlpha" in2="back" operator="out" result="trailing"/>
-        <feComposite in="leading" in2="trailing" operator="arithmetic" k2=".32" k3=".18" k4=".77" result="deposit"/>
+        <feComposite in="leading" in2="trailing" operator="arithmetic" k2=".39" k3=".27" result="rails"/>
+        <feTurbulence type="fractalNoise" baseFrequency=".06 .1" numOctaves="1" seed="7"/>
+        <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.4 0 0 0 .05" result="pressure"/>
+        <feComposite in="rails" in2="pressure" operator="in" result="pooled"/>
+        <!-- The white pigment scatters more light through the body of the stroke. -->
+        <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="pigmentLightness"/>
+        <feComposite in="pooled" in2="pigmentLightness" operator="arithmetic" k2="1" k3=".07" k4=".63" result="deposit"/>
         <feComposite in="SourceGraphic" in2="deposit" operator="in"/>
       </filter>
       <symbol id="sun" viewBox="0 0 48 48">

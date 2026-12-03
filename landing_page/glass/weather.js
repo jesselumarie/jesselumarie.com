@@ -163,7 +163,7 @@
   const glass = document.querySelector('.glass-surface');
   const canvas = document.querySelector('.celestial-sky');
   const ridge = document.querySelector('.ridge-photo');
-  const ridgeNote = document.querySelector('.ridge-note');
+  const peakNotes = document.querySelectorAll('.peak-note');
   const context = canvas.getContext('2d');
   const sliderClock = document.getElementById('preview-clock');
   const playButton = document.getElementById('play-day');
@@ -214,13 +214,41 @@
       left: photo.left - pane.left, top: photo.top - pane.top, width: photo.width, height: photo.height,
     });
 
-    // Follow the rock under the hand-drawn arrowhead as the pane changes shape.
-    const arrow = ridgeNote.querySelector('svg');
-    const tip = new DOMPoint(8.5, 58).matrixTransform(arrow.getScreenCTM());
-    const skyline = project.skylineY(tip.x - pane.left);
-    if (skyline !== null) {
-      const bottom = parseFloat(getComputedStyle(ridgeNote).bottom);
-      ridgeNote.style.bottom = (bottom + tip.y - pane.top - skyline + 4) + 'px';
+    // Project the photo landmarks first, so the labels follow the real crop.
+    const photoX = column => photo.left - pane.left + photo.width * column / 2000;
+    const greenY = project.skylineY(photoX(1252));
+    for (const note of peakNotes) {
+      note.hidden = false;
+      const flatirons = note.classList.contains('flatirons');
+      const summitX = photoX(Number(note.dataset.column));
+      // In portrait, the Third Flatiron may leave the pane. A second slab at the
+      // geographic bearing of the group stays visible in the center crop.
+      const inset = flatirons && (summitX > pane.width - 12 || (pane.width < 500 && pane.height > pane.width));
+      const targetX = inset ? photoX(1293) : summitX;
+      const offscreen = targetX < 0 || targetX > pane.width;
+      const x = offscreen ? Math.max(8, Math.min(pane.width - 8, targetX)) : targetX;
+      note.toggleAttribute('data-inset', inset);
+      note.toggleAttribute('data-offscreen', offscreen);
+      const preferLeft = note.classList.contains('green-mountain') || (pane.height < 290 && !flatirons);
+      const left = x + note.offsetWidth > pane.width - 6 || (preferLeft && x > note.offsetWidth + 6);
+      note.toggleAttribute('data-label-left', left);
+      let y = project.skylineY(x) - 4;
+      if (flatirons) y = photo.top - pane.top + photo.height * (inset ? 136 : 161) / 367;
+      if (offscreen) y = Math.min(project.skylineY(x) - 34, greenY - 62);
+      note.style.left = x + 'px';
+      note.style.top = y + 'px';
+
+      const arrow = note.querySelector('svg');
+      // A short sideways arrow at the jamb and a tall leader between close
+      // ridgelines each need a nib-sized tip at their own aspect ratio.
+      const viewBox = offscreen ? '0 0 32 12' : inset ? '0 0 22 90' : '0 0 38 40';
+      if (arrow.getAttribute('viewBox') !== viewBox) {
+        arrow.setAttribute('viewBox', viewBox);
+        const path = arrow.firstElementChild;
+        path.dataset.original ||= path.getAttribute('d');
+        path.setAttribute('d', offscreen ? 'M31 1C20 0 8 6 0 12m4-6-4 6 8-1' :
+          inset ? 'M21 2C5 9 -2 55 0 90m-4-8 4 8 5-7' : path.dataset.original);
+      }
     }
   }
 
@@ -455,12 +483,14 @@
     if (!document.hidden) paint();
   });
   skyResize.observe(canvas);
-  skyResize.observe(ridgeNote);
+  document.fonts?.ready.then(resizeSky);
 
   menu.inert = false;
-  if (new URLSearchParams(location.search).has('debug')) menu.open = true;
+  const query = new URLSearchParams(location.search);
+  if (query.has('debug')) menu.open = true;
+  if (previews.has(query.get('weather'))) weatherSelect.value = query.get('weather');
   update();
-  if (new URLSearchParams(location.search).has('sunset')) watchSunset(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (query.has('sunset')) watchSunset(!matchMedia('(prefers-reduced-motion: reduce)').matches);
   document.addEventListener('visibilitychange', () => {
     animateDay();
     update();

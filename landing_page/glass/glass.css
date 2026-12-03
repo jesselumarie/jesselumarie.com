@@ -73,12 +73,12 @@ svg {
 }
 
 /* The signature and the fine nib cast the same faint reflection in the pane. */
-.monogram, .conditions, .preface, .main-links, .ridge-note, .elsewhere {
+.monogram, .conditions, .preface, .main-links, .peak-note, .elsewhere {
   filter: url(#fine-ink) var(--ink-reflection);
 }
 
 @media (forced-colors: active) {
-  .monogram, .conditions, .preface, .main-links, .ridge-note, .elsewhere { filter: none; }
+  .monogram, .conditions, .preface, .main-links, .peak-note, .elsewhere { filter: none; }
 }
 
 /* A soft reflection across the glass. Only the scene behind this layer is defocused. */
@@ -205,7 +205,7 @@ h1 {
 }
 
 /* Native text stays selectable and all links keep their space while the pen moves. */
-.writing :is(.preface, .signature-hand, .signature-line, .main-links, .monogram, .conditions, .ridge-note, .elsewhere):not([data-pen-started]) {
+.writing :is(.preface, .signature-hand, .signature-line, .main-links, .monogram, .conditions, .mountain-notes, .elsewhere):not([data-pen-started]) {
   opacity: 0;
 }
 
@@ -278,24 +278,44 @@ h1 {
 }
 .monogram:hover { transform: rotate(-11deg); }
 
-.ridge-note, .elsewhere {
+.elsewhere {
   position: absolute;
   color: var(--lower-ink);
 }
 
-.ridge-note {
-  bottom: 16.8%;
-  right: 10.5%;
+.peak-note {
+  position: absolute;
   display: flex;
+  flex-direction: row-reverse;
   align-items: flex-start;
+  width: max-content;
+  height: 1.85em;
   color: var(--horizon-ink);
+  font-size: clamp(15px, 1.42vw, 23px);
+  line-height: 1;
+  white-space: nowrap;
   pointer-events: none;
-  font-size: clamp(20px, 1.85vw, 29px);
-  transform: rotate(-4deg);
+  transform: translateY(-100%);
 }
-
-.ridge-note svg { width: clamp(52px, 5.6vw, 91px); stroke-width: 2.15; }
-.ridge-note span { margin: -.25em 0 0 -.04em; }
+.peak-note[hidden] { display: none; }
+.peak-note > span { transform: translateY(-.44em) rotate(-3deg); }
+.peak-note > svg { width: 1.8em; height: 100%; overflow: visible; }
+.peak-note > svg path { stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
+.peak-note.green-mountain { height: 2.85em; }
+.peak-note.flatirons { right: 9%; top: 82%; height: 2em; font-size: clamp(17px, 1.7vw, 27px); }
+.peak-note.flatirons > svg { width: 2.2em; }
+.peak-note.flatirons[data-inset] { height: 5.8em; }
+.peak-note.flatirons[data-inset] > svg { width: 1em; }
+@container window (max-height: 310px) {
+  .peak-note, .peak-note.green-mountain { height: 1.4em; font-size: 14px; }
+  .peak-note.flatirons { height: 2em; font-size: 14px; }
+  .peak-note.flatirons > svg { width: 1.15em; }
+  .peak-note.bear-peak > svg { width: 2.85em; }
+}
+.peak-note[data-label-left] { flex-direction: row; transform: translate(-100%, -100%); }
+.peak-note[data-label-left] > svg { transform: scaleX(-1); }
+.peak-note[data-offscreen] { height: .6em; }
+.peak-note[data-offscreen] > svg { width: 1.45em; }
 
 .elsewhere {
   left: var(--margin-x);
@@ -346,8 +366,6 @@ h1 {
   .preface { font-size: clamp(20px, 5.5vw, 32px); }
   h1 { font-size: clamp(38px, 11.6vw, 75px); }
   .main-links { margin-top: 14px; gap: 28px; font-size: 24px; }
-  .ridge-note { bottom: 18.5%; right: 7%; font-size: 21px; }
-  .ridge-note svg { width: 48px; }
   .elsewhere { bottom: 25px; }
   .elsewhere-intro { display: none; }
   .elsewhere-label { text-transform: capitalize; }
@@ -368,7 +386,6 @@ h1 {
 
 @media (max-width: 360px) {
   .elsewhere { align-items: center; bottom: 8px; --arrow-tilt: -14deg; }
-  .ridge-note { right: 4%; bottom: 17.8%; font-size: 18px; }
   .conditions { gap: 4px; }
   .location { font-size: 17px; }
   .clock, .weather-report { font-size: 14px; }
@@ -377,9 +394,10 @@ h1 {
 
 /* Keep the social writing below the ridge when browser chrome shortens a phone. */
 @container window (max-width: 370px) and (max-height: 470px) {
+  .peak-note { font-size: 14px; }
+  .peak-note.flatirons { font-size: 16px; }
   .elsewhere { align-items: center; bottom: 5px; --arrow-tilt: -14deg; }
   .social-links { row-gap: 0; }
-  .ridge-note { right: 4%; bottom: 21%; font-size: 18px; }
 }
 
 @media (min-aspect-ratio: 7/4) and (max-height: 520px) {
@@ -408,8 +426,6 @@ h1 {
   .preface { font-size: 18px; }
   h1 { font-size: clamp(36px, 12vh, 44px); }
   .main-links { margin-top: 4px; }
-  .ridge-note { right: 4%; bottom: 16%; font-size: 17px; }
-  .ridge-note svg { width: 36px; }
 }
 
 /* The little pad stays on the ledge while its controls open above it. */

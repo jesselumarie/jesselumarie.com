@@ -12,8 +12,8 @@
 
     function pinned(x, y, r, grip, spread, feed) {
       return { x, y, r, grip, spread, feed, speed: 0, markX: x, markY: y,
-        slope: 0, nextSlope: (random() - .5) * .58, runLeft: grip * 2, hold: 0,
-        aspect: .93 + random() ** 2 * .42, shape: Math.floor(random() * 4) };
+        slope: 0, nextSlope: (random() - .5) * .36, runLeft: grip * 2, hold: 0,
+        aspect: .82 + random() * .29, shape: Math.floor(random() * 4) };
     }
 
     function bead(established) {
@@ -25,6 +25,30 @@
       const x = random() * width;
       return pinned(x, y, r, grip, established ? r : .85 + random() ** 1.3 * (1.2 + 2 * strength),
         .009 + random() ** 2.5 * .082);
+    }
+
+    function arrive() {
+      const drop = bead(false);
+      field.drops.push(drop);
+      if (drop.spread < 1.55 || random() > .24 + .47 * strength) return;
+      // A hard impact flattens in an instant. A few lobes separate from the
+      // spreading rim, skid a short distance and stick as individual lenses.
+      drop.impactAge = 0;
+      drop.r = drop.spread * (1.08 + .68 * random() ** 2);
+      const count = Math.min(capacity() - field.drops.length, 2 + Math.floor(random() * 4));
+      const phase = random() * 2 * Math.PI;
+      for (let i = 0; i < count; i++) {
+        const angle = phase + (i + random() * .8) * 2 * Math.PI / count;
+        const dx = Math.cos(angle), dy = Math.sin(angle);
+        const r = drop.r * (.23 + .19 * random());
+        const grain = pinned(drop.x + dx * drop.r, drop.y + dy * drop.r, r, drop.grip, 0, 0);
+        const speed = (32 + 90 * random()) * Math.sqrt(drop.r);
+        grain.flight = { x: speed * dx, y: speed * dy + 12, left: .17 + .10 * random() };
+        grain.evaporation = .012 + .018 * random();
+        field.drops.push(grain);
+        drop.r = Math.cbrt(drop.r ** 3 - r ** 3);
+      }
+      drop.spread = drop.r;
     }
 
     const seedCount = Math.round(capacity() * .63);
@@ -55,23 +79,28 @@
     // and leaves a small spherical cap made from the runner's own water.
     function leaveFilm(drop) {
       if (drop.r < 3.9) { drop.markX = drop.x; drop.markY = drop.y; return; }
-      const tail = drop.r * (drop.aspect + Math.min(.46, drop.speed * .014));
-      const endY = drop.y - tail;
+      const gap = drop.r * (drop.aspect + .95);
+      const endY = drop.y - gap;
       if (endY - drop.markY < Math.min(8, Math.max(4, drop.r * .85))) return;
-      const endX = Math.max(0, Math.min(width, drop.x - tail * drop.slope));
+      const endX = Math.max(0, Math.min(width, drop.x - gap * drop.slope));
       const duration = 15 + Math.min(9, drop.r * 1.25);
       const key = Math.floor((endY + drop.markY) / (2 * cell)) * stride
         + Math.floor((endX + drop.markX) / (2 * cell));
+      if (drop.shedIn == null) drop.shedIn = drop.shedSpacing = drop.r * (1.5 + 2 * random());
+      const length = endY - drop.markY;
+      // The shallow neck breaks into patches and pearls. Clear stretches still
+      // guide the next runner even where almost no optical film is visible.
+      const phase = Math.max(0, (drop.shedIn - length / 2) / drop.shedSpacing);
+      const gloss = .68 * Math.sin(Math.PI * phase) ** 6;
       const mark = { x: drop.markX, y: drop.markY, endX, endY, r: drop.r, source: drop,
-        key, duration, life: duration, wet: 1 };
+        key, duration, life: duration, wet: 1, gloss };
       field.tracks.push(mark);
       if (!channels.has(key)) channels.set(key, new Set());
       channels.get(key).add(mark);
-      drop.shedIn ??= drop.r * (1.5 + 2 * random());
-      drop.shedIn -= endY - drop.markY;
+      drop.shedIn -= length;
       drop.markX = endX; drop.markY = endY;
       if (drop.shedIn > 0) return;
-      drop.shedIn = drop.r * (1.7 + 4.4 * random() ** 1.4);
+      drop.shedIn = drop.shedSpacing = drop.r * (1.7 + 4.4 * random() ** 1.4);
       if (field.drops.length >= capacity()) return;
       const r = .52 + random() ** 1.4 * Math.min(.87, drop.r * .15);
       const pearl = pinned(endX + (random() - .5) * drop.r * .48, endY, r, drop.grip, 0, 0);
@@ -126,6 +155,7 @@
       // Only beads in the same or adjacent patches of glass can touch.
       const cell = 32, stride = Math.ceil(width / cell) + 2, grid = new Map();
       for (const drop of field.drops) {
+        if (drop.flight) continue;
         const x = Math.floor(drop.x / cell), y = Math.floor(drop.y / cell);
         for (let row = y - 1; row <= y + 1 && !drop.merged; row++) {
           for (let col = x - 1; col <= x + 1 && !drop.merged; col++) {
@@ -142,7 +172,7 @@
               if (absorbed.r >= .6 && (!previous ||
                 donor > core * previous.fraction * (1 - previous.age / joinDuration) ** 3)) {
                 survivor.join = { age: 0, dx: absorbed.x - survivor.x, dy: absorbed.y - survivor.y,
-                  fraction: donor / volume, aspect: absorbed.aspect + Math.min(.46, absorbed.speed * .014),
+                  fraction: donor / volume, aspect: absorbed.aspect + Math.min(.13, absorbed.speed * .004),
                   shape: absorbed.shape };
                 field.moving = true;
               } else if (previous) {
@@ -173,7 +203,7 @@
       const rate = Math.max(.45, width * height / 1e6 * (2 + 7.5 * strength));
       untilArrival -= dt * rate;
       while (untilArrival <= 0) {
-        if (field.drops.length < capacity()) field.drops.push(bead(false));
+        if (field.drops.length < capacity()) arrive();
         untilArrival += -Math.log(Math.max(.00001, 1 - random())) + .015;
       }
 
@@ -182,6 +212,21 @@
       const count = field.drops.length;
       for (let i = 0; i < count; i++) {
         const drop = field.drops[i];
+        if (drop.impactAge != null) {
+          drop.impactAge += dt;
+          if (drop.impactAge >= .28) drop.impactAge = null;
+        }
+        if (drop.flight) {
+          const skid = drop.flight, step = Math.min(dt, skid.left);
+          const drag = Math.exp(-12 * step);
+          drop.x += skid.x * (1 - drag) / 12;
+          drop.y += skid.y * (1 - drag) / 12;
+          skid.x *= drag; skid.y *= drag;
+          skid.left -= step;
+          if (skid.left <= 0) drop.flight = null;
+          field.moving = true;
+          continue;
+        }
         if (drop.join) {
           drop.join.age += dt;
           if (drop.join.age >= joinDuration) drop.join = null;
@@ -198,7 +243,7 @@
         if (drop.runLeft <= 0) {
           drop.hold = (.12 + 1.15 * random() ** 1.6) / load;
           drop.runLeft = drop.r * (.7 + 3.3 * random() ** 1.4);
-          drop.nextSlope = (random() - .5) * .78 / Math.sqrt(load);
+          drop.nextSlope = (random() - .5) * .44 / Math.sqrt(load);
         }
         const caught = drop.hold > 0;
         drop.hold = Math.max(0, drop.hold - dt);
@@ -364,7 +409,7 @@
   function makeFilm() {
     film ??= document.createElement('canvas');
     film.width = columns * tile;
-    film.height = rows * 3;
+    film.height = rows * tile;
     const brush = film.getContext('2d');
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < columns; col++) {
@@ -386,21 +431,34 @@
         gradient.addColorStop(.81, 'rgba(' + light + ',.42)');
         gradient.addColorStop(1, 'transparent');
         brush.fillStyle = gradient;
-        brush.fillRect(col * tile, row * 3, tile, 3);
+        brush.fillRect(col * tile, row * tile, tile, tile);
       }
+      const feather = brush.createLinearGradient(0, row * tile, 0, (row + 1) * tile);
+      feather.addColorStop(0, 'transparent');
+      feather.addColorStop(.28, '#fff');
+      feather.addColorStop(.74, '#fff');
+      feather.addColorStop(1, 'transparent');
+      brush.save();
+      brush.beginPath();
+      brush.rect(0, row * tile, film.width, tile);
+      brush.clip();
+      brush.globalCompositeOperation = 'destination-in';
+      brush.fillStyle = feather;
+      brush.fillRect(0, row * tile, film.width, tile);
+      brush.restore();
     }
   }
 
-  function drawFilm(brush, x, y, endX, endY, radius, wet) {
+  function drawFilm(brush, x, y, endX, endY, radius, wet, gloss) {
     const heightPx = endY - y;
-    if (heightPx < .1) return;
-    const widthPx = radius * (.30 + .72 * wet);
+    if (heightPx < .1 || gloss < .025) return;
+    const widthPx = radius * (.60 + wet);
     const col = Math.floor(clamp(x / width) * (columns - .001));
     const row = Math.floor(clamp(y / height) * (rows - .001));
     const sx = canvas.width / width, sy = canvas.height / height;
-    brush.globalAlpha = wet;
+    brush.globalAlpha = wet * gloss;
     brush.setTransform(sx, 0, (endX - x) / heightPx * sx, sy, x * sx, y * sy);
-    brush.drawImage(film, col * tile, row * 3 + 1, tile, 1, -widthPx / 2, -.10, widthPx, heightPx + .20);
+    brush.drawImage(film, col * tile, row * tile, tile, tile, -widthPx / 2, 0, widthPx, heightPx);
   }
 
   // Deposited water stays put and takes seconds to thin. Append new strips immediately
@@ -433,7 +491,7 @@
     }
     for (let i = start; i < marks.length; i++) {
       const m = marks[i];
-      drawFilm(brush, m.x, m.y, m.endX, m.endY, m.r, m.wet);
+      drawFilm(brush, m.x, m.y, m.endX, m.endY, m.r, m.wet, m.gloss);
     }
     if (brush !== ctx) {
       ctx.globalAlpha = 1;
@@ -449,14 +507,14 @@
 
   function shadePixel(data, target, u, v, radius, col, row, coverage) {
     const bend = .68 + .65 * radius * radius;
-    const x = Math.round(clamp((col + .5) / columns - u * bend * .66) * (view.width - 1));
-    const y = Math.round(clamp((row + .5) / rows - v * bend * 1.15) * (view.height - 1));
+    const x = Math.round(clamp((col + .5) / columns - u * bend * .56) * (view.width - 1));
+    const y = Math.round(clamp((row + .5) / rows - v * bend * .78) * (view.height - 1));
     const source = (y * view.width + x) * 4;
     const rim = Math.exp(-((radius - .89) ** 2) / .007);
     const highlight = Math.exp(-((u + .27) ** 2 / .020 + (v + .65) ** 2 / .013))
       + .48 * Math.exp(-((u - .15) ** 2 / .14 + (v - .77) ** 2 / .009));
     for (let k = 0; k < 3; k++) {
-      const sample = view.data[source + k] * (1 - rim * .44);
+      const sample = view.data[source + k] * (1 - rim * .32);
       data[target + k] = sample + (255 - sample) * highlight * shine;
     }
     data[target + 3] = 226 * coverage;
@@ -568,17 +626,16 @@
     }
     ctx.save();
     drawDeposits();
-    for (const drop of field.drops) {
-      if (drop.speed && drop.r >= 3.9) drawFilm(ctx, drop.markX, drop.markY, drop.x, drop.y, drop.r, 1);
-    }
     ctx.restore();
     ctx.globalAlpha = 1;
     for (const drop of field.drops) {
       const col = Math.max(0, Math.min(columns - 1, Math.floor(drop.x / width * columns)));
       const row = Math.max(0, Math.min(rows - 1, Math.floor(drop.y / height * rows)));
-      const aspect = drop.aspect + Math.min(.46, drop.speed * .014);
+      const aspect = drop.aspect + Math.min(.13, drop.speed * .004);
       if (drop.join && !still.matches) { drawJoin(drop, col, row, aspect); continue; }
-      const rx = drop.r * 1.11, ry = rx * aspect;
+      const spread = drop.impactAge == null ? 0 : (1 - drop.impactAge / .28) ** 3;
+      const rx = drop.r * 1.11 * (1 + .64 * spread);
+      const ry = drop.r * 1.11 * aspect * (1 - .18 * spread);
       ctx.drawImage(atlas, (col * shapes + drop.shape) * tile, row * tile, tile, tile,
         drop.x - rx, drop.y - ry, rx * 2, ry * 2);
     }

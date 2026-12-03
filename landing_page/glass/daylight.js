@@ -3,8 +3,9 @@
 
   const node = typeof module !== 'undefined' && module.exports;
   const ephemeris = node ? require('./sky/suncalc.js') : window.SunCalc;
-  // Rounded South Boulder reference point and representative elevation.
-  const latitude = 39.98, longitude = -105.25;
+  // Photographed viewpoint, checked against the city's address point and
+  // rounded to the nearest thousandth of a degree for the public window.
+  const latitude = 39.978, longitude = -105.253;
   const clock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', hour: 'numeric', minute: '2-digit' });
 
   function smoothWeight(value) {

@@ -116,21 +116,22 @@
     }
   }
 
-  function drawSun(ctx, point, sun, transmission, skylineY, width) {
+  function drawSun(ctx, point, sun, transmission, skylineY) {
     const { x, y, scale } = point;
     const radius = scale * sun.radius;
     // Outside the photographed field, the nearest edge estimates how much
     // scattered light reaches the pane. The emitter stays at its true bearing.
-    const skyline = skylineY?.(x) ?? skylineY?.(Math.max(0, Math.min(width, x)))
-      ?? y + scale * Math.tan(sun.elevation * rad);
+    const skyline = skylineY?.(x, true) ?? y + scale * Math.tan(sun.elevation * rad);
     const clearance = skyline - y;
     // The photograph clips the actual disc. Its exposed area controls the bloom
     // on the sky and the glare on the glass as the limb slips behind the rock.
-    const left = skylineY?.(x - radius) ?? skyline;
-    const right = skylineY?.(x + radius) ?? skyline;
+    const left = skylineY?.(x - radius, true) ?? skyline;
+    const right = skylineY?.(x + radius, true) ?? skyline;
     const limb = Math.max(-1, Math.min(1, clearance / Math.hypot(radius, (right - left) / 2)));
     const exposed = (Math.acos(-limb) + limb * Math.sqrt(1 - limb * limb)) / Math.PI;
-    const direct = smoothWeight((transmission - .12) / .88);
+    // The photographic clouds in front of this canvas occlude the emitter
+    // locally. A gap in a broken cloud bank can still reveal the bright core.
+    const direct = smoothWeight((transmission - .12) / .55);
     const low = smoothWeight((34 - sun.elevation) / 30);
     const twilight = smoothWeight((sun.geometricElevation + 7) / 7);
     const afterglow = smoothWeight(1 + clearance / (scale * .19));
@@ -264,7 +265,7 @@
     if (sky.sun.geometricElevation > -7) {
       // Let light from just outside the pane reach the glass at its true bearing.
       const point = project(sky.sun.azimuth, sky.sun.elevation, .74);
-      if (point) glare = drawSun(ctx, point, sky.sun, transmission, projectRay.skylineY, width);
+      if (point) glare = drawSun(ctx, point, sky.sun, transmission, projectRay.skylineY);
     }
     // Enlarge the visible disc around its measured center, including at the window edge.
     const moonRadius = 2 * sky.moon.radius;

@@ -495,7 +495,7 @@ h1 {
 }
 #preview-wind { margin-bottom: 8px; }
 
-.preview-actions { align-items: center; gap: 6px; margin-top: 16px; }
+.preview-actions { align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
 .preview-actions button {
   min-height: 42px;
   padding: 3px 9px;
@@ -523,7 +523,7 @@ h1 {
 
 #play-day[aria-pressed="true"]::before { clip-path: polygon(0 0, 32% 0, 32% 100%, 68% 100%, 68% 0, 100% 0, 100% 100%, 0 100%); }
 #play-day:focus-visible { outline-color: #011035; }
-#reset-live { border: none; background: transparent; text-decoration: underline; text-underline-offset: .22em; }
+#watch-sunset, #reset-live { border: none; background: transparent; text-decoration: underline; text-underline-offset: .22em; }
 
 .marker-sounds:not([hidden]) {
   display: flex;

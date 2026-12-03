@@ -31,6 +31,7 @@ async function capture(page, dir, shot) {
   if (shot.name === 'rain') await page.clock.runFor(18000);
   for (let i = 0; i < shot.seconds * fps; i++) {
     const t = i / (shot.seconds * fps - 1);
+    const minute = Math.round(shot.start + t * (shot.end - shot.start));
     await page.evaluate(({ minute, cloudTime }) => {
       const time = document.getElementById('preview-time');
       time.value = minute;
@@ -43,14 +44,15 @@ async function capture(page, dir, shot) {
         a.currentTime = cloudTime;
       }
     }, {
-      minute: Math.round(shot.start + t * (shot.end - shot.start)),
+      minute,
       cloudTime: 26000 + t * (shot.start === shot.end ? shot.seconds * 1000 : 54000),
     });
     const step = Math.round((i + 1) * 1000 / fps) - Math.round(i * 1000 / fps);
     await page.clock.runFor(step);
     const frame = path.join(dir, shot.name + '-' + String(i).padStart(3, '0') + '.jpg');
     await page.screenshot({ path: frame, quality: 93 });
-    if (shot.name === 'sunset' && i === 4 * fps) await copyFile(frame, path.join(dir, 'poster.jpg'));
+    // The sun is still visible just above the photographed ridgeline at 6:13 PM.
+    if (shot.name === 'sunset' && minute === 18 * 60 + 13) await copyFile(frame, path.join(dir, 'poster.jpg'));
   }
 }
 

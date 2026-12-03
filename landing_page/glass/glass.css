@@ -73,6 +73,8 @@ svg {
   inset: 0;
   pointer-events: none;
   background:
+    radial-gradient(circle var(--glare-radius, 1px) at var(--glare-center, center),
+      rgb(255 244 210 / calc(.18 * var(--glare, 0))), rgb(255 232 190 / calc(.065 * var(--glare, 0))) 32%, transparent),
     linear-gradient(109deg, transparent 60%, #fbedce04 61%, #fff7de0a 66%, transparent 67%),
     linear-gradient(107deg, #f3e7d210 0%, transparent 15%, transparent 85%, #e6dbbb09 96%),
     linear-gradient(to top, rgb(9 24 37 / calc(.33 + .14 * var(--face-sun, 0) * var(--direct-sun, 0))), transparent 21%);
@@ -127,9 +129,9 @@ svg {
 .clock:not(:empty)::before { content: "·"; margin: 0 .24em 0 .11em; }
 .weather-report { line-height: 1.25; }
 .weather-line { line-height: 1.25; }
-html:not([data-preview]) :is(.weather-line, .weather-icon) { visibility: hidden; opacity: 0; }
+html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { visibility: hidden; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .weather-line, .weather-icon { transition: opacity 360ms ease; }
+  .weather-line, .weather-icon, .celestial-sky { transition: opacity 360ms ease; }
 }
 .weather-source {
   position: relative;

@@ -17,6 +17,24 @@ test('terrain bearings land on the photographed skyline at desktop and phone cro
   }
 });
 
+test('the projected skyline follows the photographed alpha edge across responsive crops', () => {
+  // First half-opaque row at these columns in the original 2000 × 367 ridge.
+  const edge = [[0, 71], [98, 60], [360, 52], [877, 153], [1128, 120], [1719, 183], [1999, 215]];
+  for (const rect of [
+    { left: 0, top: 560, width: 1440, height: 264 },
+    { left: -390, top: 548, width: 1100, height: 202 },
+  ]) {
+    const project = ridgeProjector(rect);
+    for (const [column, row] of edge) {
+      const x = rect.left + (column + .5) / 2000 * rect.width;
+      const expected = rect.top + row / 367 * rect.height;
+      assert.ok(Math.abs(project.skylineY(x) - expected) <= 2.01 * rect.height / 367);
+    }
+    assert.equal(project.skylineY(rect.left - 1), null);
+    assert.equal(project.skylineY(rect.left + rect.width + 1), null);
+  }
+});
+
 // DEM skyline bearings and elevations with their matching pixels in the 900px photo.
 const samples = [
   [241.136, 12.110, 166, 278.5],

@@ -1,11 +1,13 @@
 /* The same cloud cover attenuates direct light on the rock, clouds and window. */
-:root { --direct-sun: .7; }
-[data-weather-code="0"] { --direct-sun: 1; }
-[data-weather-code="1"] { --direct-sun: .87; }
-[data-weather-code="2"] { --direct-sun: .60; }
-[data-weather-code="3"], [data-weather="snow"] { --direct-sun: .14; }
-[data-weather="rain"] { --direct-sun: .10; }
-[data-weather="fog"], [data-weather="storm"] { --direct-sun: .04; }
+:root {
+  --low-cloud: .15;
+  --mid-cloud: .12;
+  --high-cloud: .28;
+  --direct-sun: var(--cloud-sun, .70);
+}
+[data-weather="snow"] { --direct-sun: min(var(--cloud-sun, 1), .14); }
+[data-weather="rain"] { --direct-sun: min(var(--cloud-sun, 1), .10); }
+[data-weather="fog"], [data-weather="storm"] { --direct-sun: min(var(--cloud-sun, 1), .04); }
 
 .scenery {
   position: absolute;
@@ -42,8 +44,6 @@
   --sky-mid: color-mix(in srgb, color-mix(in srgb, var(--mid), #b8c1cb var(--diffuse-pct)), #25374e var(--dark-pct));
   --sky-horizon: color-mix(in srgb, color-mix(in srgb, var(--horizon), #d0ced0 var(--diffuse-pct)), #404a5a var(--dark-pct));
 
-  --high-cloud: .52;
-  --low-cloud: .72;
   --bank: url("clouds-cumulus.webp");
   --cloud-brightness: 1;
   --ridge-brightness: 1;
@@ -73,7 +73,7 @@
 }
 
 /* Each photographic cloud field wraps at its own period. Only the sky translates. */
-.scenery-clouds::before, .scenery-clouds::after {
+.scenery-clouds::before, .cloud-middle, .scenery-clouds::after {
   content: "";
   position: absolute;
   inset: -2px calc(-1 * var(--span) - 2px) -2px -2px;
@@ -89,7 +89,17 @@
 .scenery-clouds::before {
   --span: max(106cqw, 148cqh);
   background-image: url("clouds-cirrus.webp");
+  background-color: rgb(222 231 241 / clamp(0, calc((var(--high-cloud) - .68) * 1.05), .32));
   opacity: calc(var(--high-cloud) * (1 - var(--dark) * .43));
+}
+
+.cloud-middle {
+  --span: max(92cqw, 121cqh);
+  background-image: url("clouds-middle.webp");
+  /* A broken mid-level bank gives way to a veiled sky as the cover fills in. */
+  background-color: rgb(198 204 209 / clamp(0, calc((var(--mid-cloud) - .5) * 1.2), .6));
+  background-size: var(--span) calc(60% + 40% * var(--mid-cloud));
+  opacity: calc(var(--mid-cloud) * (1 - var(--dark) * .32));
 }
 
 .scenery-clouds::after {
@@ -140,13 +150,10 @@
 }
 
 [data-weather-code="0"] .scenery-clouds { display: none; }
-[data-weather-code="1"] .scenery { --low-cloud: .62; }
-[data-weather-code="2"] .scenery { --low-cloud: .96; }
+[data-low-cloud="deck"] .scenery { --bank: url("clouds-stratus.webp"); }
 
 :is([data-weather-code="3"], [data-weather="rain"], [data-weather="storm"],
     [data-weather="snow"], [data-weather="fog"]) .scenery {
-  --bank: url("clouds-stratus.webp");
-  --low-cloud: .88;
   --ridge-brightness: .90;
 }
 
@@ -209,6 +216,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .scenery-clouds::before { animation: sky-drift 330s -50s linear infinite; }
+  .cloud-middle { animation: sky-drift 255s -97s linear infinite; }
   .scenery-clouds::after { animation: sky-drift 170s -12s linear infinite; }
   [data-weather="fog"] .scenery-weather { animation: sky-drift 75s -21s linear infinite; }
   :is([data-weather="rain"], [data-weather="storm"]) .scenery-weather::before {

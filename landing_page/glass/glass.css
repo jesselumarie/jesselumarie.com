@@ -123,6 +123,17 @@ svg {
 .clock { white-space: nowrap; }
 .clock:not(:empty)::before { content: "·"; margin: 0 .24em 0 .11em; }
 .weather-report { line-height: 1.25; }
+.weather-line { line-height: 1.25; }
+.weather-source {
+  position: relative;
+  display: inline-block;
+  width: 1.06em;
+  height: 1.06em;
+  vertical-align: -.15em;
+}
+.weather-source svg { width: 100%; height: 100%; stroke-width: 1.95; }
+.weather-source::before { content: ""; position: absolute; inset: -5px; }
+.weather-source:hover svg, .weather-source:focus-visible svg { transform: rotate(-6deg); }
 
 .intro {
   position: absolute;
@@ -232,19 +243,19 @@ h1 {
 .elsewhere-arrow {
   display: inline-block;
   position: relative;
-  width: 1.9em;
+  width: 2.4em;
   height: 0;
   pointer-events: none;
 }
 .elsewhere-arrow svg {
   position: absolute;
-  top: .085em;
-  left: 0;
-  width: 1.9em;
+  top: .27em;
+  left: -.35em;
+  width: 2.78em;
   overflow: visible;
-  stroke-width: 2.2;
+  stroke-width: 2;
 }
-.arrow-down { display: none; }
+.elsewhere-arrow path + path { stroke-width: 2.9; }
 .social-links { display: flex; gap: 3px; }
 .social-links a { width: 44px; height: 44px; display: grid; place-items: center; }
 .social-links svg { width: 31px; height: 31px; stroke-width: 2.5; }
@@ -264,12 +275,9 @@ h1 {
   .main-links { margin-top: 14px; gap: 28px; font-size: 24px; }
   .ridge-note { bottom: 18.5%; right: 7%; font-size: 21px; }
   .ridge-note svg { width: 48px; }
-  .elsewhere { flex-direction: column; align-items: flex-start; gap: 15px; bottom: 15px; }
+  .elsewhere { bottom: 25px; }
   .elsewhere-intro { display: none; }
   .elsewhere-label { text-transform: capitalize; }
-  .arrow-across { display: none; }
-  .arrow-down { display: block; }
-  .social-links { margin-left: -7px; }
   .social-links svg { width: 28px; height: 28px; }
 }
 
@@ -281,8 +289,14 @@ h1 {
   .main-links { margin-top: 16px; }
 }
 
+@media (max-width: 410px) {
+  .elsewhere { align-items: flex-start; bottom: 13px; }
+  .social-links { display: grid; grid-template-columns: repeat(2, 44px); }
+}
+
 @media (max-width: 360px) {
-  .elsewhere { bottom: 8px; }
+  .elsewhere { align-items: center; bottom: 8px; }
+  .ridge-note { right: 4%; bottom: 17.8%; font-size: 18px; }
   .conditions { gap: 4px; }
   .location { font-size: 17px; }
   .clock, .weather-report { font-size: 14px; }
@@ -299,11 +313,8 @@ h1 {
   .preface { font-size: 21px; }
   h1 { font-size: clamp(43px, 12vh, 62px); }
   .main-links { font-size: 20px; margin-top: 8px; }
-  .elsewhere { bottom: 8px; flex-direction: row; align-items: center; gap: 3px; }
+  .elsewhere { bottom: 17px; }
   .elsewhere-label { font-size: 18px; }
-  .arrow-across { display: block; }
-  .arrow-down { display: none; }
-  .social-links { margin-left: 0; }
   .social-links svg { width: 24px; height: 24px; }
 }
 

@@ -209,7 +209,7 @@
     ctx.restore();
   }
 
-  function draw(canvas, instant, projectRay, night, weatherCode, sky = positions(instant)) {
+  function draw(canvas, instant, projectRay, night, weatherCode, sky = positions(instant), cloudSun) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.save();
@@ -226,7 +226,8 @@
       return p.x < -pad || p.y < -pad || p.x > width + pad || p.y > height + pad ? null : p;
     }
     const code = Number(weatherCode);
-    const transmission = !Number.isFinite(code) || code < 1 ? 1 : code === 1 ? 0.95 : code === 2 ? 0.82 : 0.07;
+    const defaultTransmission = !Number.isFinite(code) || code < 1 ? 1 : code === 1 ? 0.95 : code === 2 ? 0.82 : 0.07;
+    const transmission = code >= 1 && code <= 3 && Number.isFinite(cloudSun) ? cloudSun : defaultTransmission;
     drawStars(ctx, instant, project, sky, transmission, night);
     if (sky.sun.elevation > -0.3) {
       const point = project(sky.sun.azimuth, sky.sun.elevation, 0.24);
@@ -239,7 +240,7 @@
       if (point) drawMoon(ctx, point, point.scale * moonRadius, project, sky, instant, transmission, night);
     }
     ctx.restore();
-    if (albedo && !albedo.complete) albedo.onload = () => draw(canvas, instant, projectRay, night, weatherCode, sky);
+    if (albedo && !albedo.complete) albedo.onload = () => draw(canvas, instant, projectRay, night, weatherCode, sky, cloudSun);
   }
 
   const api = { draw, sunPosition, positions, localSidereal };

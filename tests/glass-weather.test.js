@@ -101,3 +101,20 @@ test('ridge lighting varies with the seasonal sun, crosses noon smoothly and fad
     assert.equal(night[key], 0, key);
   }
 });
+
+test('fresh low, middle and high cover stay independent, including a measured zero', () => {
+  const now = Date.UTC(2026, 11, 3, 19);
+  const current = { time: now / 1000, temperature_2m: 42, weather_code: 3,
+    cloud_cover_low: 0, cloud_cover_mid: 71, cloud_cover_high: 23 };
+  assert.deepEqual(weatherReading(current, now).clouds, [0, .71, .23]);
+  assert.deepEqual(weatherReading({ ...current, weather_code: 0 }, now).clouds, [0, 0, 0]);
+  assert.equal(weatherReading(current, now + 60 * 60000), null);
+});
+
+test('a missing cloud level falls back to its weather preset without losing measured levels', () => {
+  const now = Date.UTC(2026, 11, 3, 19);
+  const old = { time: now / 1000, temperature_2m: 42, weather_code: 2 };
+  const fallback = weatherReading(old, now).clouds;
+  assert.deepEqual(weatherReading({ ...old, cloud_cover_low: 0, cloud_cover_mid: null,
+    cloud_cover_high: 81 }, now).clouds, [0, fallback[1], .81]);
+});

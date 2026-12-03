@@ -11,7 +11,7 @@ const overlap = 0.75;
 const output = path.resolve(__dirname, '../landing_page/glass');
 // The west-facing window on March 23 has both a ridge sunset and a waxing crescent.
 const shots = [
-  { name: 'sunset', code: '1', start: 17 * 60 + 54, end: 19 * 60 + 26, seconds: 6 },
+  { name: 'sunset', code: 'high', start: 17 * 60 + 54, end: 19 * 60 + 26, seconds: 6 },
   { name: 'moon', code: '0', start: 22 * 60 + 30, end: 23 * 60 + 37, seconds: 4.5 },
   { name: 'rain', code: '61', start: 16 * 60, end: 16 * 60, seconds: 6 },
   { name: 'snow', code: '71', start: 12 * 60, end: 12 * 60, seconds: 4 },

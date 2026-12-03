@@ -1,0 +1,38 @@
+/* Only room light returns from the glazing. Screen lets the black part of the
+   exposure disappear and the mountain view pass through the lit shade. */
+.glass-surface {
+  --room-exposure: url("room-reflection.webp");
+  --room-light: calc(var(--night, 0) * var(--night, 0));
+}
+
+.glass-surface::before, .glass-surface::after {
+  content: "";
+  position: absolute;
+  right: -1%;
+  top: 52%;
+  height: min(106%, 82cqw);
+  aspect-ratio: 3 / 4;
+  background: var(--room-exposure) center / 100% 100% no-repeat;
+  mask-image: linear-gradient(transparent, black 15%, black 78%, transparent);
+  mix-blend-mode: screen;
+}
+
+.glass-surface::before {
+  transform: translateY(-50%);
+  opacity: calc(.21 * var(--room-light));
+  filter: blur(1.4px) saturate(1.4);
+}
+
+/* The back surface returns a weaker, slightly displaced image to the eye. */
+.glass-surface::after {
+  transform: translate(4.5px, calc(-50% - 2px));
+  opacity: calc(.057 * var(--room-light));
+  filter: blur(1.8px) saturate(1.4);
+}
+
+/* The milkier night ink also catches a little light on the back face. The
+   displacement is a thickness of glass, independent of the size of the nib. */
+html[data-light="night"] .pane {
+  --ink-reflection: var(--front-return)
+    drop-shadow(2.5px -1.25px .75px rgb(206 219 231 / calc(.32 * max(0, var(--night, 0) - .64))));
+}

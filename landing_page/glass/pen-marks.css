@@ -1,0 +1,19 @@
+/* The original word keeps its advance and remains selectable. Its zero-size
+   neighbor sits on the actual text baseline, including rotated/wrapped lines. */
+.pane :is(.pen-run, .pen-word, .pen-copy, .pen-baseline) { margin: 0; font: inherit; }
+.pen-word { display: inline-block; }
+.pen-copy { opacity: 0; }
+.pen-baseline { position: relative; display: inline-block; width: 0; height: 0; }
+.pane .pen-baseline > .pen-glyphs {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 84;
+  transform: none;
+}
+.clock::before { opacity: var(--clock-dot, 1); }

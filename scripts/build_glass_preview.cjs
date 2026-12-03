@@ -11,20 +11,25 @@ const overlap = 0.75;
 const output = path.resolve(__dirname, '../landing_page/glass');
 // The west-facing window on March 23 has both a ridge sunset and a waxing crescent.
 const shots = [
-  { name: 'sunset', code: 'high', start: 17 * 60 + 54, end: 19 * 60 + 26, seconds: 6 },
+  { name: 'writing', code: 'high', start: 18 * 60 + 13, end: 18 * 60 + 13, seconds: 8 },
+  { name: 'sunset', code: 'high', start: 18 * 60 + 13, end: 19 * 60 + 26, seconds: 5 },
   { name: 'moon', code: '0', start: 22 * 60 + 30, end: 23 * 60 + 37, seconds: 4.5 },
   { name: 'rain', code: '61', start: 16 * 60, end: 16 * 60, seconds: 6 },
   { name: 'snow', code: '71', start: 12 * 60, end: 12 * 60, seconds: 4 },
 ];
 
 async function capture(page, dir, shot) {
-  await page.evaluate(({ code, start }) => {
+  await page.evaluate(({ name, code, start }) => {
     const weather = document.getElementById('preview-weather');
     weather.value = code;
     weather.dispatchEvent(new Event('change'));
     const time = document.getElementById('preview-time');
     time.value = start;
     time.dispatchEvent(new Event('input'));
+    if (name === 'writing') {
+      document.getElementById('replay-writing').click();
+      document.activeElement.blur();
+    }
   }, shot);
   await page.evaluate(() => Promise.all([...document.images].map(img => img.decode())));
   // Allow a shower to establish a mixture of pinned and running drops.
@@ -34,10 +39,12 @@ async function capture(page, dir, shot) {
     const minute = Math.round(shot.start + t * (shot.end - shot.start));
     await page.evaluate(({ minute, cloudTime }) => {
       const time = document.getElementById('preview-time');
-      time.value = minute;
-      time.dispatchEvent(new Event('input'));
+      if (Number(time.value) !== minute) {
+        time.value = minute;
+        time.dispatchEvent(new Event('input'));
+      }
       const report = document.getElementById('weather-report');
-      report.textContent = report.textContent.replace(/^Preview · /, '');
+      if (report.textContent.startsWith('Preview · ')) report.textContent = report.textContent.slice(10);
       for (const a of document.getAnimations()) {
         if (a.animationName !== 'sky-drift') continue;
         a.pause();

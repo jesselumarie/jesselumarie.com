@@ -4,7 +4,6 @@
   const latitude = 40.015;
   const longitude = -105.2705;
   const zone = 'America/Denver';
-  const clock = new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' });
   const localCalendar = new Intl.DateTimeFormat('en-US', {
     timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric',
     hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
@@ -43,38 +42,9 @@
     return other.hour === wall.hour ? adjusted : first;
   }
 
-  function smoothWeight(value) {
-    const x = Math.min(1, Math.max(0, value));
-    return x * x * (3 - 2 * x);
-  }
-
   const astronomy = typeof module !== 'undefined' && module.exports ? require('./celestial.js') : window.GlassSky;
-
-  const radians = Math.PI / 180;
-  // Representative 55° east-dipping slab. Its upward surface normal has east
-  // and vertical components sin(dip) and cos(dip).
-  const faceEast = Math.sin(55 * radians), faceUp = Math.cos(55 * radians);
-
-  function boulderLight(date, position = astronomy.sunPosition(+date)) {
-    const elevation = position.geometricElevation;
-    const up = Math.sin(elevation * radians);
-    const east = Math.cos(elevation * radians) * Math.sin(position.azimuth * radians);
-    const sunHeight = Math.max(0, up);
-    const night = smoothWeight(-elevation / 10);
-    const incidence = Math.max(0, faceEast * east + faceUp * up);
-    const half = position.azimuth < 180 ? 'am' : 'pm';
-    let light = half === 'am' ? 'dawn' : 'dusk';
-    if (elevation < -6) light = 'night';
-    if (elevation > 6) light = 'day';
-    return {
-      light, half,
-      twilight: smoothWeight(1 - elevation / 12),
-      night, sunHeight,
-      faceSun: incidence * smoothWeight((elevation + 0.8) / 6),
-      westGlow: smoothWeight(-east) * (1 - sunHeight) * (1 - night),
-      lowSun: smoothWeight(1 - elevation / 34) * (1 - night),
-    };
-  }
+  const daylight = typeof module !== 'undefined' && module.exports ? require('./daylight.js') : window.GlassDaylight;
+  const { boulderLight, clock } = daylight;
 
   // The cloud layers traverse one field at their CSS durations in an 8 mph breeze.
   function cloudRate(mph) {
@@ -232,14 +202,7 @@
     const positions = astronomy.positions(instant);
     const sun = boulderLight(instant, positions.sun);
 
-    root.dataset.light = sun.light;
-    root.dataset.half = sun.half;
-    root.style.setProperty('--twilight', sun.twilight.toFixed(4));
-    root.style.setProperty('--night', sun.night.toFixed(4));
-    root.style.setProperty('--sun-height', sun.sunHeight.toFixed(4));
-    root.style.setProperty('--face-sun', sun.faceSun.toFixed(4));
-    root.style.setProperty('--west-glow', sun.westGlow.toFixed(4));
-    root.style.setProperty('--low-sun', sun.lowSun.toFixed(4));
+    daylight.apply(root, sun);
     root.dataset.preview = String(simulatingTime || Boolean(selected));
 
     let reading = weatherReading(current, now);

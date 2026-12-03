@@ -26,6 +26,7 @@ jobs:
         run: |
           mkdir -p s3_assets_to_deploy/blog
           cp -r landing_page/. s3_assets_to_deploy/
+          python3 scripts/build_glass_html.py s3_assets_to_deploy/glass/index.html
           cp -r blog/output/. s3_assets_to_deploy/blog/
 
       - name: Configure AWS credentials

@@ -108,6 +108,17 @@
   opacity: calc(var(--low-cloud) * (1 - var(--dark) * .22));
 }
 
+.arriving:not(.cirrus-ready) .scenery-clouds::before,
+.arriving:not(.middle-ready) .cloud-middle,
+.arriving:not([data-low-cloud="deck"], .cumulus-ready) .scenery-clouds::after,
+.arriving[data-low-cloud="deck"]:not(.stratus-ready) .scenery-clouds::after { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .arriving .scenery-clouds::before, .arriving .cloud-middle, .arriving .scenery-clouds::after {
+    transition: opacity 650ms ease-out;
+  }
+}
+
 .scenery-ridge {
   position: absolute;
   inset: auto -3px -3px;
@@ -124,13 +135,42 @@
 }
 
 /* The sky projector and rain lenses register to this exact photo rectangle. */
-.ridge-photo, .scenery-ridge::after {
+.ridge-photo, .scenery-ridge::before, .scenery-ridge::after {
   position: absolute;
   left: 52%;
   top: 0;
   transform: translateX(-52%);
   width: max(100%, 147.2cqh);
   height: clamp(100%, 18.35cqw, 145%);
+}
+
+/* Browsers can render an error icon inside a failed image, even with empty alt text.
+   Its fallback box fills the clipped photo area so the preview remains unobstructed. */
+.ridge-photo::before { content: ""; display: block; height: 100%; }
+
+.arriving:not(.ridge-ready) .scenery-ridge { --photo-detail: 0; }
+
+.scenery-ridge::before {
+  content: "";
+  background: url("preview-ridge.webp") center / 100% 100% no-repeat;
+}
+
+.arriving .scenery-ridge::before { opacity: calc(1 - var(--photo-detail, 1)); }
+
+.arriving .ridge-photo { opacity: var(--photo-detail, 1); }
+.arriving:not(.ridge-ready) .ridge-photo { mix-blend-mode: plus-lighter; }
+
+.arriving .scenery-ridge::before, .arriving .ridge-photo {
+  transition: opacity var(--photo-fade, 0s) ease;
+}
+
+.ridge-ready .scenery-ridge::before {
+  visibility: hidden;
+  transition: opacity var(--photo-fade, 0s) ease, visibility 0s var(--photo-fade, 0s);
+}
+
+.ridge-ready .ridge-photo {
+  transition: opacity var(--photo-fade, 0s) ease, mix-blend-mode 0s var(--photo-fade, 0s) allow-discrete;
 }
 
 [data-weather="snow"] .scenery-ridge::after {

@@ -23,8 +23,9 @@ behind CloudFront.
 └── .github/workflows/deploy.yml   # GitHub Actions build + deploy config
 ```
 
-There is no build step for `landing_page/` — its files are deployed as-is.
-Only the blog is generated.
+The landing pages are static. During deployment, `scripts/build_glass_html.py`
+embeds the window styles, handwriting, small photographic previews, and initial
+lighting in the Glass page so the first view arrives with the HTML.
 
 ## Prerequisites
 

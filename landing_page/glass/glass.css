@@ -3,7 +3,7 @@
 @font-face {
   font-family: "Window Hand";
   src: url("window-hand.woff2") format("woff2");
-  font-display: swap;
+  font-display: block;
 }
 
 * { box-sizing: border-box; }
@@ -63,7 +63,6 @@ svg {
   --margin-x: clamp(22px, 4.2vw, 80px);
   /* Keep a little more ink when the sky and the writing are close in brightness. */
   --signature-opacity: calc(.74 + .13 * var(--twilight, 0) * (1 - var(--night, 0)));
-  min-height: 575px;
   background: #c6d5dd;
   color: color-mix(in srgb, var(--ink) 91%, transparent);
 }
@@ -128,6 +127,10 @@ svg {
 .clock:not(:empty)::before { content: "·"; margin: 0 .24em 0 .11em; }
 .weather-report { line-height: 1.25; }
 .weather-line { line-height: 1.25; }
+html:not([data-preview]) :is(.weather-line, .weather-icon) { visibility: hidden; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .weather-line, .weather-icon { transition: opacity 360ms ease; }
+}
 .weather-source {
   position: relative;
   display: inline-block;
@@ -275,7 +278,7 @@ h1 {
 .social-links a:hover svg { transform: translateY(-2px) rotate(-4deg); }
 
 @media (max-width: 700px) {
-  .pane { --margin-x: clamp(14px, 5vw, 28px); min-height: 480px; }
+  .pane { --margin-x: clamp(14px, 5vw, 28px); }
   .window-header { top: 19px; align-items: center; }
   .conditions { gap: 6px; }
   .weather-icon { width: 30px; }
@@ -294,7 +297,6 @@ h1 {
 }
 
 @media (min-width: 701px) and (max-height: 720px) {
-  .pane { min-height: 470px; }
   .intro { top: 16.5%; }
   h1 { font-size: clamp(64px, 12vh, 100px); }
   .preface { font-size: clamp(22px, 4vh, 31px); }
@@ -315,9 +317,15 @@ h1 {
   .weather-icon { width: 25px; }
 }
 
+/* Keep the social writing below the ridge when browser chrome shortens a phone. */
+@container window (max-width: 370px) and (max-height: 470px) {
+  .elsewhere { align-items: center; bottom: 5px; }
+  .social-links { row-gap: 0; }
+  .ridge-note { right: 4%; bottom: 21%; font-size: 18px; }
+}
+
 @media (min-aspect-ratio: 7/4) and (max-height: 520px) {
   .window { --jamb: 14px; --sill: 34px; }
-  .pane { min-height: 300px; }
   .window-header { top: 12px; }
   .monogram { width: 39px; }
   .monogram span { font-size: 26px; }
@@ -328,6 +336,22 @@ h1 {
   .elsewhere { bottom: 17px; }
   .elsewhere-label { font-size: 18px; }
   .social-links svg { width: 24px; height: 24px; filter: drop-shadow(0 .5px 1px var(--low-glint)); }
+}
+
+/* A compact header leaves a distinct line for the introduction on rotated phones. */
+@media (min-aspect-ratio: 7/4) and (max-height: 360px) {
+  .pane { --margin-x: clamp(12px, 2.7vw, 24px); }
+  .window-header { top: 8px; }
+  .conditions { max-width: 46%; }
+  .location { font-size: 17px; }
+  .weather-icon { width: 25px; }
+  .clock, .weather-report { font-size: 14px; }
+  .intro { top: 13%; left: 12%; }
+  .preface { font-size: 18px; }
+  h1 { font-size: clamp(36px, 12vh, 44px); }
+  .main-links { margin-top: 4px; }
+  .ridge-note { right: 4%; bottom: 16%; font-size: 17px; }
+  .ridge-note svg { width: 36px; }
 }
 
 /* Anchor the popover to the pen and reserve the narrow screen's left gutter. */
@@ -347,9 +371,12 @@ h1 {
   position: absolute;
   right: 0;
   bottom: calc(100% + 4px);
-  width: min(300px, calc(100vw - var(--pen-inset) - var(--jamb)));
-  max-height: calc(100svh - var(--sill) - 14px);
+  width: min(300px, calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
+    - var(--pen-inset) - var(--jamb)));
+  max-height: calc(var(--view-height) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+    - max(44px, var(--sill)) - 14px);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 18px 20px 16px;
   color: #011035;
   color-scheme: light;

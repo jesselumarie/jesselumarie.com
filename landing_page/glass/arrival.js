@@ -21,7 +21,7 @@
     reveal(image, name);
   }
   load('frame', 'window-recess.jpg');
-  load('marker', 'sill-marker.png?v=blue-label');
+  load('marker', 'sill-marker.png?v=barrel-white');
   load('cirrus', 'clouds-cirrus.webp');
   load('middle', 'clouds-middle.webp');
   load('cumulus', 'clouds-cumulus.webp');

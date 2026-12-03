@@ -128,6 +128,7 @@
   const glass = document.querySelector('.glass-surface');
   const canvas = document.querySelector('.celestial-sky');
   const ridge = document.querySelector('.ridge-photo');
+  const ridgeNote = document.querySelector('.ridge-note');
   const context = canvas.getContext('2d');
   const sliderClock = document.getElementById('preview-clock');
   const playButton = document.getElementById('play-day');
@@ -174,6 +175,15 @@
     project = window.GlassCamera.ridgeProjector({
       left: photo.left - pane.left, top: photo.top - pane.top, width: photo.width, height: photo.height,
     });
+
+    // Follow the rock under the hand-drawn arrowhead as the pane changes shape.
+    const arrow = ridgeNote.querySelector('svg');
+    const tip = new DOMPoint(8.5, 58).matrixTransform(arrow.getScreenCTM());
+    const skyline = project.skylineY(tip.x - pane.left);
+    if (skyline !== null) {
+      const bottom = parseFloat(getComputedStyle(ridgeNote).bottom);
+      ridgeNote.style.bottom = (bottom + tip.y - pane.top - skyline + 4) + 'px';
+    }
   }
 
   function applyWind() {
@@ -358,10 +368,12 @@
   }
 
   resizeSky();
-  new ResizeObserver(() => {
+  const skyResize = new ResizeObserver(() => {
     resizeSky();
     if (!document.hidden) paint();
-  }).observe(canvas);
+  });
+  skyResize.observe(canvas);
+  skyResize.observe(ridgeNote);
 
   menu.inert = false;
   if (new URLSearchParams(location.search).has('debug')) menu.open = true;

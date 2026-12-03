@@ -389,15 +389,15 @@ h1 {
   line-height: 1.15;
 }
 
-.date-wind {
+.date-row {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 9px 6px;
+  gap: 6px;
   margin: -3px 0 17px;
   font-size: 16px;
 }
-.date-wind input {
+.date-row input {
   min-width: 0;
   width: 100%;
   padding: 4px;
@@ -408,7 +408,6 @@ h1 {
   border-radius: 3px;
   background: #fffaf0;
 }
-#boulder-wind { text-align: right; }
 
 .sky-controls select, .sky-controls button { font: inherit; color: inherit; }
 .sky-controls select {
@@ -422,15 +421,18 @@ h1 {
   background: #fffaf0;
 }
 
-.time-label, .time-scale, .preview-actions {
+.slider-label, .time-scale, .preview-actions {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
 }
 
-.time-label output { font-size: 16px; }
+.slider-label output { font-size: 16px; }
+#boulder-wind { margin: 0 auto 0 .45em; }
+.live-wind { display: flex; align-items: center; gap: 4px; font-size: 16px; cursor: pointer; }
+.live-wind input { margin: 0; accent-color: #011035; }
 .time-scale { font-size: 13px; color: #465064; }
-#preview-time {
+.sky-controls input[type="range"] {
   display: block;
   width: 100%;
   margin: 0;
@@ -438,6 +440,7 @@ h1 {
   accent-color: #011035;
   cursor: pointer;
 }
+#preview-wind { margin-bottom: 8px; }
 
 .preview-actions { align-items: center; gap: 6px; margin-top: 16px; }
 .preview-actions button {

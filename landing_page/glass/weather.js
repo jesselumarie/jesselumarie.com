@@ -115,6 +115,8 @@
   const weatherSelect = document.getElementById('preview-weather');
   const slider = document.getElementById('preview-time');
   const dateInput = document.getElementById('preview-date');
+  const windSlider = document.getElementById('preview-wind');
+  const liveWind = document.getElementById('live-wind');
   const windReading = document.getElementById('boulder-wind');
   const scene = document.querySelector('.scenery');
   const canvas = document.querySelector('.celestial-sky');
@@ -173,14 +175,20 @@
     }
   }
 
-  function updateWind(mph) {
+  function updateWind(observed) {
+    const liveMph = Number.isFinite(observed) && observed >= 0 ? observed : null;
+    const mph = liveWind.checked ? liveMph : windSlider.valueAsNumber;
+    windSlider.max = String(Math.max(60, Math.round(liveMph ?? 0), Math.round(mph ?? 0)));
+    if (liveWind.checked) windSlider.value = String(Math.round(mph ?? 0));
+    root.style.setProperty('--wind-mph', mph ?? 0);
     const rate = cloudRate(mph);
     if (driftRate !== rate) {
       driftRate = rate;
       applyWind();
     }
-    const text = Number.isFinite(mph) ? Math.round(mph) + ' mph' : 'Unavailable';
-    if (windReading.textContent !== text) windReading.textContent = text;
+    const text = mph === null ? 'Unavailable' : Math.round(mph) + ' mph';
+    if (windReading.value !== text) windReading.value = text;
+    windSlider.setAttribute('aria-valuetext', text);
   }
   scene.addEventListener('animationstart', applyWind);
 
@@ -203,7 +211,7 @@
     const sun = boulderLight(instant, positions.sun);
 
     daylight.apply(root, sun);
-    root.dataset.preview = String(simulatingTime || Boolean(selected));
+    root.dataset.preview = String(simulatingTime || Boolean(selected) || !liveWind.checked);
 
     let reading = weatherReading(current, now);
     updateWind(reading ? current.wind_speed_10m : null);
@@ -221,6 +229,7 @@
     if (project) astronomy.draw(canvas, instant, project, sun.night, reading?.code, positions, cloudSun);
     let report = reading?.report || 'Weather unavailable';
     if (simulatingTime && !selected) report = 'Time preview · ' + report;
+    else if (!liveWind.checked && !selected) report = 'Wind preview · ' + report;
     if (weatherReport.textContent !== report) weatherReport.textContent = report;
     const icon = weatherIcons[reading?.effect] || (sun.light === 'night' ? 'moon' : 'sun');
     if (icon === 'moon') inkMoon(positions.moon);
@@ -283,6 +292,11 @@
     paint();
   });
   weatherSelect.addEventListener('change', paint);
+  windSlider.addEventListener('input', () => {
+    liveWind.checked = false;
+    paint();
+  });
+  liveWind.addEventListener('change', paint);
   playButton.addEventListener('click', () => {
     previewMinute = slider.valueAsNumber;
     setPlaying(!playing);
@@ -291,6 +305,7 @@
   document.getElementById('reset-live').addEventListener('click', () => {
     setPlaying(false);
     previewMinute = null;
+    liveWind.checked = true;
     weatherSelect.value = 'live';
     update();
   });

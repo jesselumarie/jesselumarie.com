@@ -1,5 +1,5 @@
-/* Window Hand is a glass-specific cut of Jesse Lumarie's MessySharpie.
-   SIL Open Font License 1.1: /fonts/MessySharpie-OFL.txt */
+/* Window Hand follows the signature's pen paths with MessySharpie spacing.
+   SIL Open Font License 1.1 at /fonts/MessySharpie-OFL.txt */
 @font-face {
   font-family: "Window Hand";
   src: url("window-hand.woff2") format("woff2");
@@ -67,6 +67,11 @@ svg {
 /* Apply the thin film to each cluster of small marks on the pane. */
 .monogram, .conditions, .preface, .main-links, .ridge-note, .elsewhere {
   filter: url(#fine-ink);
+}
+
+/* A denser pass keeps the small clock and forecast legible against the sky. */
+.conditions {
+  filter: url(#fine-ink) drop-shadow(0 0 .32px color-mix(in srgb, currentColor 75%, transparent));
 }
 
 .elsewhere {

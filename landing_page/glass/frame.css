@@ -111,7 +111,7 @@ body {
 
 .sill-marker::before {
   z-index: 1;
-  background-image: url("sill-marker.png?v=blue-label");
+  background-image: url("sill-marker.png?v=barrel-white");
   opacity: var(--photo-detail, 1);
 }
 

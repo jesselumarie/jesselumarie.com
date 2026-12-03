@@ -7,17 +7,28 @@ test('marker contact follows stylus pressure and gets finer during a quick mouse
   const down = point(40, 0, .5, 'mouse');
   assert.equal(down.x, .1);
   assert.equal(down.y, .4);
-  assert.ok(point(70, 100, .8, 'pen').r > point(70, 100, .2, 'pen').r);
-  assert.ok(point(70, 3, .5, 'mouse', down).r < point(70, 90, .5, 'mouse', down).r);
+  assert.ok(point(70, 100, .8, 'pen').weight > point(70, 100, .2, 'pen').weight);
+  assert.ok(point(70, 3, .5, 'mouse', down).weight < point(70, 90, .5, 'mouse', down).weight);
   assert.equal(point(40.1, 2, .5, 'mouse', down), null);
 });
 
-test('a tap leaves a closed chisel print, repositioned with the glass on resize', () => {
+test('a tap leaves a closed nib print, repositioned with the glass on resize', () => {
   const tap = sample(40, 50, 1, .5, 'mouse', null, 200, 100);
-  const path = (width, height) => ribbon([tap], width, height, 1, 0, false);
+  const path = (width, height) => ribbon([tap], width, height, 1, 0, false, 8);
   const start = d => d.match(/^M(-?[\d.]+) (-?[\d.]+)/).slice(1).map(Number);
   const normal = path(200, 100), resized = path(400, 150);
   assert.match(normal, /A.*A.*Z$/);
   const a = start(normal), b = start(resized);
   assert.ok(Math.abs(b[0] - a[0] - 40) < .02 && Math.abs(b[1] - a[1] - 25) < .02);
+});
+
+test('the same ink contact follows the displayed signature weight while the felt retains its size', () => {
+  const tap = sample(40, 50, 1, .5, 'mouse', null, 200, 100);
+  function diameter(signatureWidth, wiping) {
+    const path = ribbon([tap], 200, 100, 1, 0, wiping, signatureWidth);
+    return path.match(/A([\d.]+) ([\d.]+)/).slice(1).map(radius => 2 * Number(radius));
+  }
+  assert.deepEqual(diameter(8, false), [8, 8]);
+  assert.deepEqual(diameter(3, false), [3, 3]);
+  assert.deepEqual(diameter(3, true), diameter(8, true));
 });

@@ -1,14 +1,13 @@
 (() => {
   'use strict';
-  // Store contact positions as a fraction of the pane. The physical nib keeps
-  // its width when a phone rotates or the window is resized.
+  // Store normalized positions and pen pressure so the ink can resize with the signature.
   function sample(x, y, time, pressure, type, last, width, height) {
     const travel = last ? Math.hypot(x - last.x * width, y - last.y * height) : 0;
     if (last && travel < .7) return null;
     const speed = last ? travel / Math.max(1, time - last.time) : 0;
     const load = type === 'pen' && pressure > 0 ? pressure : .5;
-    const radius = (1.65 + 2.2 * Math.sqrt(load)) / (1 + .13 * Math.min(3, speed));
-    return { x: x / width, y: y / height, time, r: last ? .6 * last.r + .4 * radius : radius };
+    const weight = (.5 + Math.sqrt(.5 * load)) / (1 + .13 * Math.min(3, speed));
+    return { x: x / width, y: y / height, time, weight: last ? .6 * last.weight + .4 * weight : weight };
   }
 
   const angle = -22 * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
@@ -22,15 +21,15 @@
     return d + 'L' + xy(points.at(-1).x, points.at(-1).y);
   }
 
-  // Sweep an angled elliptical contact patch along the hand's path. Its wide
-  // face and its narrow edge leave different widths as the hand turns.
-  function ribbon(points, width, height, scale, offset, eraser) {
+  // The signature has a round base stroke with two offset pigment rails.
+  // The eraser sweeps a wider, angled felt pad.
+  function ribbon(points, width, height, scale, offset, eraser, nibWidth) {
     const left = [], right = [];
     let firstCap, lastCap;
     for (let i = 0; i < points.length; i++) {
-      const p = points[i], r = eraser ? 23 : p.r;
+      const p = points[i], r = eraser ? 23 : nibWidth * p.weight / 2;
       const x = p.x * width + cos * offset * r, y = p.y * height + sin * offset * r;
-      const a = r * scale, b = a * .55;
+      const a = r * scale, b = eraser ? a * .55 : a;
       const arc = 'A' + xy(a, b) + ' -22 0 1 ';
       if (points.length === 1) {
         const start = xy(x - cos * a, y - sin * a);
@@ -53,6 +52,10 @@
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = { sample, ribbon }; return; }
   const pane = document.querySelector('.pane'), authored = pane.querySelector('.pane-ink');
+  const signature = pane.querySelector('.signature-hand');
+  const heading = signature.parentElement;
+  const signatureWeight = parseFloat(getComputedStyle(signature.querySelector('.signature-ink use')).strokeWidth);
+  const markerWidth = () => signatureWeight * heading.offsetWidth / signature.viewBox.baseVal.width;
   const pen = document.getElementById('glass-pen'), eraser = document.getElementById('glass-eraser');
   const menu = document.getElementById('sky-debug'), clear = document.getElementById('clear-glass');
   const svg = (tag, attrs, parent) => {
@@ -75,6 +78,7 @@
   svg('rect', { width: '100%', height: '100%', mask: 'url(#guest-ink-mask)' }, dye);
   const strokes = [], dirty = new Set();
   let width = pane.clientWidth, height = pane.clientHeight, tool, active, pointer, frame, serial = 0;
+  let nibWidth = markerWidth();
   let nativeMask, edition = 0;
 
   // WebKit paints the HTML lettering through an alpha image. Its named canvas
@@ -119,7 +123,7 @@
     frame = 0;
     for (const chunk of dirty) {
       for (const layer of chunk.paths) {
-        const d = ribbon(chunk.points, width, height, layer.scale, layer.offset, chunk.wiping);
+        const d = ribbon(chunk.points, width, height, layer.scale, layer.offset, chunk.wiping, nibWidth);
         layer.path.setAttribute('d', d);
         if (nativeMask && chunk.wiping && chunk.edition === edition) nativeMask.fill(new Path2D(d));
       }
@@ -139,7 +143,7 @@
     chunk.points.push(p);
     active.last = p;
     dirty.add(chunk);
-    if (!active.wiping) window.GlassSound?.stroke(x, y, p.r / 4);
+    if (!active.wiping) window.GlassSound?.stroke(x, y, .8 * p.weight);
   }
   function move(event) {
     if (event.pointerId !== pointer) return;
@@ -203,14 +207,18 @@
     authored.classList.add('has-wipes', 'cleared');
     resetNativeMask();
   });
-  new ResizeObserver(() => {
-    if (width === pane.clientWidth && height === pane.clientHeight) return;
+  const resize = new ResizeObserver(() => {
+    const nextNibWidth = markerWidth();
+    if (width === pane.clientWidth && height === pane.clientHeight && nibWidth === nextNibWidth) return;
     lift();
     width = pane.clientWidth; height = pane.clientHeight;
+    nibWidth = nextNibWidth;
     if (authored.classList.contains('has-wipes')) resetNativeMask();
     for (const stroke of strokes) for (const chunk of stroke.chunks) dirty.add(chunk);
     flush();
-  }).observe(pane);
+  });
+  resize.observe(pane);
+  resize.observe(heading);
   pen.disabled = eraser.disabled = false;
   clear.hidden = false;
   menu.inert = false;

@@ -181,6 +181,31 @@ a:hover {
   background-color: #011035;
   background-color: var(--main-color);
   height: 10vh;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding-left: clamp(12px, 12vw, 200px);
+}
+
+.window-cloud {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 44px;
+}
+
+.window-cloud img { image-rendering: pixelated; }
+
+.window-cloud:focus-visible {
+  outline: 2px dashed #fff4d8;
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .window-cloud img { animation: banner-cloud-drift 12s steps(12) infinite alternate; }
+  .window-cloud:is(:hover, :focus-visible) img { animation-play-state: paused; }
+  @keyframes banner-cloud-drift { to { transform: translateX(12px); } }
 }
 
 .header h1 {

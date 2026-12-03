@@ -122,8 +122,8 @@
   let width, height, strength = 0, timer, lastFrame, lastSky, light;
   let field;
   const clamp = value => Math.max(0, Math.min(1, value));
-  const sunlight = () => Number(root.style.getPropertyValue('--night'))
-    + Number(root.style.getPropertyValue('--twilight')) + .35 * Number(root.style.getPropertyValue('--sun-height'));
+  const lightProperties = ['--night', '--twilight', '--sun-height', '--face-sun', '--west-glow', '--low-sun'];
+  const sunlight = () => lightProperties.map(name => Number(root.style.getPropertyValue(name)));
 
   // A small optical sample of the view, including the current positions of the cloud and ridge.
   // A convex bead sees a wide, inverted portion of this field. No page content enters the sample.
@@ -284,7 +284,7 @@
       else field = rainField(w, h, strength);
       makeLenses();
       draw();
-    } else if (Math.abs(sunlight() - light) > .045) {
+    } else if (sunlight().some((value, i) => Math.abs(value - light[i]) > .045)) {
       makeLenses();
       draw();
     }

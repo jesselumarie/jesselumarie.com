@@ -76,3 +76,28 @@ test('cloud speed follows the reported mph, with a gentle floor for calm or miss
   assert.equal(cloudRate(undefined), cloudRate(3));
   assert.ok(cloudRate(3) > 0);
 });
+
+test('equal-height morning and afternoon sun illuminate opposite sides of the western view', () => {
+  const lightAt = azimuth => boulderLight(null, { azimuth, geometricElevation: 15 });
+  const morning = lightAt(105), afternoon = lightAt(255);
+  assert.ok(morning.faceSun > 0.8);
+  assert.equal(afternoon.faceSun, 0);
+  assert.equal(morning.westGlow, 0);
+  assert.ok(afternoon.westGlow > 0.6);
+  assert.ok(morning.lowSun > 0 && morning.lowSun < 1);
+  assert.equal(morning.lowSun, afternoon.lowSun);
+});
+
+test('ridge lighting varies with the seasonal sun, crosses noon smoothly and fades out at night', () => {
+  const summer = boulderLight(Date.parse('2026-06-21T19:00Z'));
+  const winter = boulderLight(Date.parse('2026-12-21T19:00Z'));
+  assert.ok(summer.faceSun > winter.faceSun);
+  assert.ok(summer.lowSun < winter.lowSun);
+  const before = boulderLight(null, { azimuth: 179.99, geometricElevation: 50 });
+  const after = boulderLight(null, { azimuth: 180.01, geometricElevation: 50 });
+  const night = boulderLight(Date.parse('2026-03-23T06:00Z'));
+  for (const key of ['faceSun', 'westGlow', 'lowSun']) {
+    assert.ok(Math.abs(before[key] - after[key]) < 0.001, key);
+    assert.equal(night[key], 0, key);
+  }
+});

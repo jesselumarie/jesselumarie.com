@@ -72,7 +72,7 @@ svg {
   background:
     linear-gradient(109deg, transparent 60%, #fbedce04 61%, #fff7de0a 66%, transparent 67%),
     linear-gradient(107deg, #f3e7d210 0%, transparent 15%, transparent 85%, #e6dbbb09 96%),
-    linear-gradient(to top, #09182555, transparent 21%);
+    linear-gradient(to top, rgb(9 24 37 / calc(.33 + .14 * var(--face-sun, 0) * var(--direct-sun, 0))), transparent 21%);
 }
 
 .window-header {

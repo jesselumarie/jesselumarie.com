@@ -1,8 +1,11 @@
 .window {
   --jamb: clamp(20px, 3.85vw, 60px);
   --sill: clamp(49px, 8.65vh, 84px);
+  --recess-daylight: calc(var(--direct-sun, 0) * (1 - var(--night, 0)));
+  --cool-shade: calc(var(--recess-daylight) * (1 - var(--west-glow, 0)));
+  --warm-reveal: calc(var(--recess-daylight) * var(--west-glow, 0) * (.5 + .5 * var(--low-sun, 0)));
   --recess-light: calc(1 - .12 * var(--twilight, 0) - .2 * var(--night, 0));
-  --marker-light: calc(1 - .15 * var(--twilight, 0) - .19 * var(--night, 0));
+  --marker-light: calc(1 - .15 * var(--twilight, 0) - .19 * var(--night, 0) - .035 * var(--cool-shade));
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
@@ -10,7 +13,11 @@
   min-height: 100vh;
   min-height: 100svh;
   padding: var(--jamb) var(--jamb) var(--sill);
-  background-color: #deddd9;
+  /* Sky bounce in morning shade; low western light reaches across the sill. */
+  background:
+    linear-gradient(135deg, rgb(156 196 235 / calc(.18 * var(--cool-shade))), transparent),
+    linear-gradient(155deg, transparent 20%, rgb(255 186 99 / calc(.26 * var(--warm-reveal)))),
+    white;
 }
 
 /* Slice at the gasket to keep the drywall reveals, black sash and sill in perspective. */
@@ -24,6 +31,7 @@
   border-color: transparent;
   border-image: url("window-recess.jpg") 159 193 214 190 / 1 / 0 stretch;
   filter: brightness(var(--recess-light));
+  mix-blend-mode: multiply;
   pointer-events: none;
 }
 
@@ -60,7 +68,7 @@
   aspect-ratio: 510 / 104;
   transform: rotate(-1.5deg);
   background: url("sill-marker.png") center / contain no-repeat;
-  filter: brightness(var(--marker-light));
+  filter: brightness(var(--marker-light)) sepia(calc(.26 * var(--warm-reveal)));
 }
 
 @media (hover: hover) {

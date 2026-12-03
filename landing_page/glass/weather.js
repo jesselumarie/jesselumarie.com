@@ -50,8 +50,18 @@
 
   const astronomy = typeof module !== 'undefined' && module.exports ? require('./celestial.js') : window.GlassSky;
 
+  const radians = Math.PI / 180;
+  // Representative 55° east-dipping slab. Its upward surface normal has east
+  // and vertical components sin(dip) and cos(dip).
+  const faceEast = Math.sin(55 * radians), faceUp = Math.cos(55 * radians);
+
   function boulderLight(date, position = astronomy.sunPosition(+date)) {
     const elevation = position.geometricElevation;
+    const up = Math.sin(elevation * radians);
+    const east = Math.cos(elevation * radians) * Math.sin(position.azimuth * radians);
+    const sunHeight = Math.max(0, up);
+    const night = smoothWeight(-elevation / 10);
+    const incidence = Math.max(0, faceEast * east + faceUp * up);
     const half = position.azimuth < 180 ? 'am' : 'pm';
     let light = half === 'am' ? 'dawn' : 'dusk';
     if (elevation < -6) light = 'night';
@@ -59,8 +69,10 @@
     return {
       light, half,
       twilight: smoothWeight(1 - elevation / 12),
-      night: smoothWeight(-elevation / 10),
-      sunHeight: Math.max(0, Math.sin(elevation * Math.PI / 180)),
+      night, sunHeight,
+      faceSun: incidence * smoothWeight((elevation + 0.8) / 6),
+      westGlow: smoothWeight(-east) * (1 - sunHeight) * (1 - night),
+      lowSun: smoothWeight(1 - elevation / 34) * (1 - night),
     };
   }
 
@@ -124,7 +136,7 @@
   const moonMark = document.getElementById('moon-phase');
   const weatherIcons = { cloudy: 'cloud', rain: 'rain', fog: 'fog', snow: 'snow', storm: 'storm' };
   // The upper sky behind the writing darkens before the western horizon.
-  const paleInkThreshold = { storm: .11, rain: .22, cloudy: .27 };
+  const paleInkThreshold = { storm: .11, rain: .22, cloudy: .23 };
 
   for (const [codes, , label] of conditions) weatherSelect.add(new Option(label, codes[0]));
   let previewMinute = null;
@@ -188,6 +200,9 @@
     root.style.setProperty('--twilight', sun.twilight.toFixed(4));
     root.style.setProperty('--night', sun.night.toFixed(4));
     root.style.setProperty('--sun-height', sun.sunHeight.toFixed(4));
+    root.style.setProperty('--face-sun', sun.faceSun.toFixed(4));
+    root.style.setProperty('--west-glow', sun.westGlow.toFixed(4));
+    root.style.setProperty('--low-sun', sun.lowSun.toFixed(4));
     root.dataset.preview = String(simulatingTime || Boolean(selected));
 
     let reading = weatherReading(current, now);

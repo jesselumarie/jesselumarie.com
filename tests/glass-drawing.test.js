@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { sample, ribbon } = require('../landing_page/glass/drawing');
+const { sample, ribbon, visibleInk } = require('../landing_page/glass/drawing');
 
 test('marker contact follows stylus pressure and gets finer during a quick mouse stroke', () => {
   const point = (x, time, pressure, type, last) => sample(x, 80, time, pressure, type, last, 400, 200);
@@ -31,4 +31,15 @@ test('the same ink contact follows the displayed signature weight while the felt
   assert.deepEqual(diameter(8, false), [8, 8]);
   assert.deepEqual(diameter(3, false), [3, 3]);
   assert.deepEqual(diameter(3, true), diameter(8, true));
+});
+
+test('undo and redo reconstruct both ink layers across swipes, clearing, and replay', () => {
+  const pen = { type: 'pen' }, wipe = { type: 'eraser' }, fresh = { type: 'pen' };
+  const edits = [pen, wipe, { type: 'restore' }, { type: 'clear' }, fresh];
+  assert.deepEqual(visibleInk(edits, 5), { guest: [fresh], wipes: [], cleared: true });
+  assert.deepEqual(visibleInk(edits, 4), { guest: [], wipes: [], cleared: true });
+  assert.deepEqual(visibleInk(edits, 3), { guest: [pen, wipe], wipes: [], cleared: false });
+  assert.deepEqual(visibleInk(edits, 2), { guest: [pen, wipe], wipes: [wipe], cleared: false });
+  assert.deepEqual(visibleInk(edits, 1), { guest: [pen], wipes: [], cleared: false });
+  assert.deepEqual(visibleInk(edits, 0), { guest: [], wipes: [], cleared: false });
 });

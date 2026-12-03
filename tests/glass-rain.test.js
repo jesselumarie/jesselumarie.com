@@ -37,6 +37,7 @@ test('new rain arrives across the pane, grows in place and continues to replenis
     for (const drop of rain.drops) {
       if (!known.has(drop)) {
         known.add(drop);
+        if (drop.evaporation) continue;
         assert.ok(drop.r < 1, 'an arriving drop starts tiny');
         arrivals.set(drop, [drop.x, drop.y, drop.r]);
         bands.add(Math.min(3, Math.floor(drop.y / 185)));
@@ -65,7 +66,7 @@ test('a released bead creeps, absorbs a neighboring bead and drains below the si
     rain.advance(.1);
     assert.ok(runner.y >= lastY && runner.y - lastY < 7, 'no jump along the glass');
     lastY = runner.y;
-    if (!rain.drops.includes(neighbor)) {
+    if (!merged && !rain.drops.includes(neighbor)) {
       assert.ok(runner.r ** 3 >= volume);
       merged = true;
     }
@@ -73,6 +74,76 @@ test('a released bead creeps, absorbs a neighboring bead and drains below the si
   assert.ok(merged);
   assert.ok(lastY > 180 + runner.r, 'the complete lens crosses the sill');
   assert.ok(!rain.drops.includes(runner));
+});
+
+test('a large sliding drop sheds separate beads of its own water along a drying trail', () => {
+  const rain = rainField(200, 420, .56, seededRandom(135));
+  const [runner] = rain.drops;
+  Object.assign(runner, { x: 100, y: 30, r: 6, grip: 4, runLeft: 800, feed: 0, spread: 0 });
+  const initialVolume = runner.r ** 3;
+  const pearls = new Set();
+  let shedVolume = 0;
+  for (let i = 0; i < 160; i++) {
+    rain.drops = rain.drops.filter(drop => drop === runner || pearls.has(drop));
+    rain.advance(.05);
+    for (const drop of rain.drops) {
+      if (!drop.evaporation || pearls.has(drop)) continue;
+      pearls.add(drop);
+      shedVolume += drop.r ** 3;
+      assert.ok(drop.r > .4 && drop.r < 1.5 && drop.y < runner.y - runner.r);
+      assert.ok(rain.tracks.some(t => Math.hypot(t.endX - drop.x, t.endY - drop.y) < 5));
+    }
+  }
+  assert.ok(pearls.size >= 3 && pearls.size < rain.tracks.length / 2);
+  assert.ok(Math.abs(initialVolume - runner.r ** 3 - shedVolume) < .01);
+  const first = rain.tracks[0];
+  assert.ok(first.y < 44 && first.life > 0, 'the original wet lane is still visible after eight seconds');
+  rain.drops = rain.drops.filter(drop => pearls.has(drop));
+  const pearl = rain.drops.at(-1);
+  const arriving = { ...runner, x: pearl.x, y: pearl.y - 2, r: 3, grip: 2.9, speed: 2 };
+  rain.drops.push(arriving);
+  rain.advance(.01);
+  assert.ok(!rain.drops.includes(pearl) && arriving.r > 3, 'a later drop collects a shed bead');
+  for (let i = 0; i < 600; i++) {
+    rain.drops = rain.drops.filter(drop => pearls.has(drop));
+    rain.advance(.1);
+  }
+  assert.equal(rain.tracks.length, 0);
+  assert.ok(rain.drops.every(drop => !pearls.has(drop)), 'isolated pearls eventually evaporate');
+});
+
+test('a nearby runner converges onto an earlier fresh lane as it slides', () => {
+  const rain = rainField(160, 280, .56, seededRandom(286));
+  const [leader, follower] = rain.drops;
+  Object.assign(leader, { x: 65, y: 25, r: 5, grip: 3.5, runLeft: 500,
+    slope: .22, nextSlope: .22, feed: 0, spread: 0 });
+  for (let i = 0; i < 400 && leader.y < 168; i++) {
+    rain.drops = [leader];
+    rain.advance(.05);
+  }
+  assert.ok(leader.y >= 168, 'the leader travels far enough to wet a lane');
+  const center = y => 65 + (y - 25) * .22;
+  Object.assign(follower, { x: center(44) - 4, y: 44, r: 5, grip: 3.5, runLeft: 500,
+    nextSlope: -.24, feed: 0, spread: 0 });
+  const dry = rainField(160, 280, .56, seededRandom(286));
+  const control = { ...follower };
+  let closest = Infinity, worst = 0;
+  for (let i = 0; i < 400 && follower.y < 116; i++) {
+    rain.drops = [follower];
+    dry.drops = [control];
+    const x = follower.x;
+    rain.advance(.05);
+    dry.advance(.05);
+    assert.ok(Math.abs(follower.x - x) < 1, 'no snap to the track');
+    if (follower.y > 70) {
+      const error = Math.abs(follower.x - center(follower.y));
+      closest = Math.min(closest, error);
+      worst = Math.max(worst, error);
+    }
+  }
+  assert.ok(follower.y >= 116, 'the follower travels through the wet lane');
+  assert.ok(closest < 1 && worst < 2, 'the follower traces the lane despite its natural opposite drift');
+  assert.ok(Math.abs(control.x - center(control.y)) > 20, 'the same runner on dry glass takes its own route');
 });
 
 test('a running bead catches and releases on the glass and takes short sideways bends', () => {

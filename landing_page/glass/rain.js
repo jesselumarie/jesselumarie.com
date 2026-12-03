@@ -6,7 +6,15 @@
   function rainField(width, height, strength, random = Math.random) {
     const field = { drops: [], tracks: [], moving: false, advance, configure };
     const capacity = () => Math.min(1800, Math.round(60 + width * height * strength / 440));
+    const channels = new Map(), cell = 32;
+    let stride = Math.ceil(width / cell) + 4;
     let untilArrival = 0;
+
+    function pinned(x, y, r, grip, spread, feed) {
+      return { x, y, r, grip, spread, feed, speed: 0, markX: x, markY: y,
+        slope: 0, nextSlope: (random() - .5) * .58, runLeft: grip * 2, hold: 0,
+        aspect: .93 + random() ** 2 * .42, shape: Math.floor(random() * 4) };
+    }
 
     function bead(established) {
       const grip = 3.2 + random() * 2.8;
@@ -15,11 +23,8 @@
       // Rain hits the entire pane. The top glazing bead supplies an extra trickle along its edge.
       const y = random() * height * (!established && random() < .16 ? .10 : 1);
       const x = random() * width;
-      return { x, y, r, grip, speed: 0, markX: x, markY: y,
-        spread: established ? r : .85 + random() ** 1.3 * (1.2 + 2 * strength),
-        feed: .009 + random() ** 2.5 * .082, slope: 0, nextSlope: (random() - .5) * .58,
-        runLeft: grip * 2, hold: 0,
-        aspect: .93 + random() ** 2 * .42, shape: Math.floor(random() * 4) };
+      return pinned(x, y, r, grip, established ? r : .85 + random() ** 1.3 * (1.2 + 2 * strength),
+        .009 + random() ** 2.5 * .082);
     }
 
     const seedCount = Math.round(capacity() * .63);
@@ -40,8 +45,81 @@
           if (drop.join) { drop.join.dx *= w / width; drop.join.dy *= h / height; }
         }
         field.tracks = [];
+        channels.clear();
+        stride = Math.ceil(w / cell) + 4;
       }
       width = w; height = h; strength = level;
+    }
+
+    // A narrow film detaches at the receding contact line. Occasionally a neck pinches off
+    // and leaves a small spherical cap made from the runner's own water.
+    function leaveFilm(drop) {
+      if (drop.r < 3.9) { drop.markX = drop.x; drop.markY = drop.y; return; }
+      const tail = drop.r * (drop.aspect + Math.min(.46, drop.speed * .014));
+      const endY = drop.y - tail;
+      if (endY - drop.markY < Math.min(8, Math.max(4, drop.r * .85))) return;
+      const endX = Math.max(0, Math.min(width, drop.x - tail * drop.slope));
+      const duration = 15 + Math.min(9, drop.r * 1.25);
+      const key = Math.floor((endY + drop.markY) / (2 * cell)) * stride
+        + Math.floor((endX + drop.markX) / (2 * cell));
+      const mark = { x: drop.markX, y: drop.markY, endX, endY, r: drop.r, source: drop,
+        key, duration, life: duration, wet: 1 };
+      field.tracks.push(mark);
+      if (!channels.has(key)) channels.set(key, new Set());
+      channels.get(key).add(mark);
+      drop.shedIn ??= drop.r * (1.5 + 2 * random());
+      drop.shedIn -= endY - drop.markY;
+      drop.markX = endX; drop.markY = endY;
+      if (drop.shedIn > 0) return;
+      drop.shedIn = drop.r * (1.7 + 4.4 * random() ** 1.4);
+      if (field.drops.length >= capacity()) return;
+      const r = .52 + random() ** 1.4 * Math.min(.87, drop.r * .15);
+      const pearl = pinned(endX + (random() - .5) * drop.r * .48, endY, r, drop.grip, 0, 0);
+      pearl.evaporation = .024 + .018 * random();
+      field.drops.push(pearl);
+      drop.r = Math.cbrt(drop.r ** 3 - r ** 3);
+    }
+
+    // A drop touching still-wet glass needs less force to spread along it. Sample just
+    // ahead of its downhill edge; a track behind it cannot pull it backwards.
+    function wetSlope(drop) {
+      const y = drop.y + Math.min(7, drop.r), x = drop.x;
+      const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+      let best = 0, slope = drop.nextSlope;
+      for (let row = cy - 1; row <= cy + 1; row++) {
+        for (let col = cx - 1; col <= cx + 1; col++) {
+          const marks = channels.get(row * stride + col);
+          if (!marks) continue;
+          for (const mark of marks) {
+            if (mark.source === drop || y < mark.y || y > mark.endY) continue;
+            const tangent = (mark.endX - mark.x) / (mark.endY - mark.y);
+            const dx = mark.x + (drop.y - mark.y) * tangent - x;
+            const reach = 2 + drop.r + mark.r * .38;
+            const pull = (1 - (dx / reach) ** 2) * Math.min(1, mark.wet * 1.3);
+            if (pull <= best) continue;
+            best = pull;
+            const aim = Math.max(-.78, Math.min(.78, tangent + dx / 8));
+            slope = drop.nextSlope + (aim - drop.nextSlope) * pull;
+          }
+        }
+      }
+      return slope;
+    }
+
+    function dryFilm(dt) {
+      const limit = Math.min(2200, capacity() * 2), spare = limit - field.tracks.length;
+      field.tracks = field.tracks.filter((mark, i) => {
+        mark.life -= dt;
+        if (mark.life > 0 && spare + i >= 0) {
+          // If sustained heavy rain fills the track budget, taper the oldest film out first.
+          mark.wet = Math.min(mark.wet, mark.life / (mark.duration * .88), (1 + spare + i) / (limit * .18));
+          return true;
+        }
+        const bucket = channels.get(mark.key);
+        bucket.delete(mark);
+        if (!bucket.size) channels.delete(mark.key);
+        return false;
+      });
     }
 
     function coalesce() {
@@ -71,6 +149,11 @@
                 previous.fraction *= core / volume;
               }
               survivor.r = Math.cbrt(volume);
+              if (survivor.evaporation && !absorbed.evaporation) {
+                survivor.evaporation = 0;
+                survivor.spread = absorbed.spread;
+                survivor.feed = absorbed.feed;
+              }
               survivor.speed = Math.max(survivor.speed, absorbed.speed);
               survivor.hold *= core / volume;
               absorbed.merged = true;
@@ -87,8 +170,6 @@
     }
 
     function advance(dt) {
-      for (const track of field.tracks) track.life -= dt;
-      field.tracks = field.tracks.filter(track => track.life > 0);
       const rate = Math.max(.45, width * height / 1e6 * (2 + 7.5 * strength));
       untilArrival -= dt * rate;
       while (untilArrival <= 0) {
@@ -97,7 +178,10 @@
       }
 
       field.moving = false;
-      for (const drop of field.drops) {
+      // New pearls first enter the simulation on the next step.
+      const count = field.drops.length;
+      for (let i = 0; i < count; i++) {
+        const drop = field.drops[i];
         if (drop.join) {
           drop.join.age += dt;
           if (drop.join.age >= joinDuration) drop.join = null;
@@ -105,7 +189,9 @@
         }
         // Incoming water spreads for several seconds, then the pinned bead keeps collecting rain.
         drop.r += Math.max(0, drop.spread - drop.r) * (1 - Math.exp(-.53 * dt)) + dt * drop.feed * strength;
+        if (drop.evaporation) drop.r = Math.max(.1, drop.r - drop.evaporation * dt);
         if (!drop.speed && drop.r < drop.grip) continue;
+        if (!drop.speed) { drop.markX = drop.x; drop.markY = drop.y; }
         const load = drop.r / drop.grip;
         // A contact line catches on a patch of glass. Heavier beads release sooner
         // and take longer runs; each release can wet a different path sideways.
@@ -121,18 +207,15 @@
         drop.speed += (target - drop.speed) * (1 - Math.exp(-(caught ? 14 : 4.5) * dt));
         const distance = .5 * (previousSpeed + drop.speed) * dt;
         drop.runLeft -= distance;
-        drop.slope += (drop.nextSlope - drop.slope) * (1 - Math.exp(-9 * dt));
+        drop.slope += (wetSlope(drop) - drop.slope) * (1 - Math.exp(-9 * dt));
         drop.y += distance;
         drop.x = Math.max(0, Math.min(width, drop.x + distance * drop.slope));
-        if (drop.y - drop.markY >= Math.max(2.5, drop.r * .55)) {
-          field.tracks.push({ x: drop.markX, y: drop.markY, endX: drop.x, endY: drop.y, r: drop.r, life: 3.4 });
-          drop.markX = drop.x; drop.markY = drop.y;
-        }
+        leaveFilm(drop);
         field.moving = true;
       }
+      dryFilm(dt);
       coalesce();
-      // A lens leaves the field only after joining a touching bead or completely crossing the sill.
-      field.drops = field.drops.filter(drop => !drop.merged && drop.y - 1.9 * drop.r < height);
+      field.drops = field.drops.filter(drop => !drop.merged && drop.r > .14 && drop.y - 1.9 * drop.r < height);
     }
 
     return field;
@@ -203,7 +286,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const middleCloud = clouds.querySelector('.cloud-middle');
   const cloudPhotos = new Map();
-  let ctx, atlas;
+  let ctx, atlas, film, deposits, depositBrush, newestMark, lastDepositPaint = -Infinity;
   let width, height, strength = 0, timer, lastFrame, lastSky, light;
   let field, air, wind;
   const clamp = value => Math.max(0, Math.min(1, value));
@@ -276,6 +359,89 @@
   // The animated pass only stamps these small lenses onto the glass.
   const tile = 30, columns = 6, rows = 5, shapes = 4;
   let view, shine;
+  // The shallow film transmits the view through its middle. Its two curved shoulders
+  // refract darker ground and brighter sky, sampled from this part of the window.
+  function makeFilm() {
+    film ??= document.createElement('canvas');
+    film.width = columns * tile;
+    film.height = rows * 3;
+    const brush = film.getContext('2d');
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        const x = Math.floor((col + .5) / columns * view.width);
+        const y = (row + .5) / rows;
+        const ground = (Math.round(clamp(y + .20) * (view.height - 1)) * view.width + x) * 4;
+        const sky = (Math.round(clamp(y - .24) * (view.height - 1)) * view.width + x) * 4;
+        const dark = [], light = [];
+        for (let k = 0; k < 3; k++) {
+          dark.push(Math.round(view.data[ground + k] * .56));
+          const ambient = view.data[sky + k];
+          light.push(Math.round(ambient + (255 - ambient) * shine * .56));
+        }
+        const gradient = brush.createLinearGradient(col * tile, 0, (col + 1) * tile, 0);
+        gradient.addColorStop(0, 'transparent');
+        gradient.addColorStop(.16, 'rgba(' + dark + ',.38)');
+        gradient.addColorStop(.40, 'rgba(' + dark + ',.09)');
+        gradient.addColorStop(.62, 'transparent');
+        gradient.addColorStop(.81, 'rgba(' + light + ',.42)');
+        gradient.addColorStop(1, 'transparent');
+        brush.fillStyle = gradient;
+        brush.fillRect(col * tile, row * 3, tile, 3);
+      }
+    }
+  }
+
+  function drawFilm(brush, x, y, endX, endY, radius, wet) {
+    const heightPx = endY - y;
+    if (heightPx < .1) return;
+    const widthPx = radius * (.30 + .72 * wet);
+    const col = Math.floor(clamp(x / width) * (columns - .001));
+    const row = Math.floor(clamp(y / height) * (rows - .001));
+    const sx = canvas.width / width, sy = canvas.height / height;
+    brush.globalAlpha = wet;
+    brush.setTransform(sx, 0, (endX - x) / heightPx * sx, sy, x * sx, y * sy);
+    brush.drawImage(film, col * tile, row * 3 + 1, tile, 1, -widthPx / 2, -.10, widthPx, heightPx + .20);
+  }
+
+  // Deposited water stays put and takes seconds to thin. Append new strips immediately
+  // and repaint the aged layer a few times a second; moving contact lines remain live.
+  function drawDeposits() {
+    const marks = field.tracks;
+    let brush = ctx, start = 0;
+    if (marks.length >= 96) {
+      deposits ??= document.createElement('canvas');
+      depositBrush ??= deposits.getContext('2d');
+      brush = depositBrush;
+      if (deposits.width !== canvas.width || deposits.height !== canvas.height) {
+        deposits.width = canvas.width;
+        deposits.height = canvas.height;
+        lastDepositPaint = -Infinity;
+      }
+      const now = performance.now();
+      if (now - lastDepositPaint < 280) {
+        start = marks.length;
+        while (start && marks[start - 1] !== newestMark) start--;
+      }
+      if (!start) {
+        brush.setTransform(1, 0, 0, 1, 0, 0);
+        brush.clearRect(0, 0, deposits.width, deposits.height);
+        lastDepositPaint = now;
+      }
+      newestMark = marks.at(-1);
+    } else {
+      lastDepositPaint = -Infinity;
+    }
+    for (let i = start; i < marks.length; i++) {
+      const m = marks[i];
+      drawFilm(brush, m.x, m.y, m.endX, m.endY, m.r, m.wet);
+    }
+    if (brush !== ctx) {
+      ctx.globalAlpha = 1;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(deposits, 0, 0);
+    }
+  }
+
   function contour(u, v, shape) {
     const angle = Math.atan2(v, u);
     return Math.hypot(u, v) / (1 + .046 * Math.sin(3 * angle + shape) + .032 * Math.sin(5 * angle - shape * 1.7));
@@ -305,6 +471,8 @@
     const pixels = brush.createImageData(atlas.width, atlas.height);
     const night = Number(root.style.getPropertyValue('--night'));
     shine = .95 - .72 * night;
+    makeFilm();
+    lastDepositPaint = -Infinity;
     for (let py = 0; py < atlas.height; py++) {
       const row = Math.floor(py / tile);
       const v = ((py % tile + .5) / tile - .5) * 2.22;
@@ -398,15 +566,13 @@
       }
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
-    for (const mark of field.tracks) {
-      ctx.strokeStyle = 'rgba(177, 197, 206,' + mark.life * .029 + ')';
-      ctx.lineWidth = mark.r * .76;
-      ctx.beginPath();
-      ctx.moveTo(mark.x, mark.y);
-      ctx.lineTo(mark.endX, mark.endY);
-      ctx.stroke();
+    ctx.save();
+    drawDeposits();
+    for (const drop of field.drops) {
+      if (drop.speed && drop.r >= 3.9) drawFilm(ctx, drop.markX, drop.markY, drop.x, drop.y, drop.r, 1);
     }
+    ctx.restore();
+    ctx.globalAlpha = 1;
     for (const drop of field.drops) {
       const col = Math.max(0, Math.min(columns - 1, Math.floor(drop.x / width * columns)));
       const row = Math.max(0, Math.min(rows - 1, Math.floor(drop.y / height * rows)));
@@ -443,6 +609,8 @@
         strength = 0;
         field = null;
         air = null;
+        deposits = depositBrush = newestMark = null;
+        lastDepositPaint = -Infinity;
       }
       return;
     }

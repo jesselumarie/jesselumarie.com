@@ -13,6 +13,7 @@ EMBED = {
     "preview-frame.webp": "image/webp",
     "preview-marker.webp": "image/webp",
     "preview-ridge.webp": "image/webp",
+    "room-reflection.webp": "image/webp",
 }
 
 

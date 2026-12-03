@@ -12,26 +12,29 @@
   <meta property="og:title" content="Jesse Lumarie · A window on the Flatirons">
   <meta property="og:description" content="Watch the weather roll over the Flatirons through Jesse’s window in Boulder, Colorado.">
   <meta property="og:url" content="https://jesselumarie.com/glass/">
-  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=wet-trails">
+  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=handwriting">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Jesse Lumarie’s name in marker on a black-framed window overlooking the Flatirons under a peach-colored sunset sky.">
-  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=wet-trails">
-  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=wet-trails">
+  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=handwriting">
+  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=handwriting">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1200">
   <meta property="og:video:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=wet-trails">
+  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=handwriting">
   <meta name="twitter:image:alt" content="A handwritten window overlooking the Flatirons at sunset.">
   <link rel="icon" href="/jl_icon.png">
   <link rel="stylesheet" href="/glass/frame.css" data-inline>
   <link rel="stylesheet" href="/glass/scenery.css" data-inline>
   <link rel="stylesheet" href="/glass/glass.css" data-inline>
+  <link rel="stylesheet" href="/glass/pen-marks.css" data-inline>
+  <link rel="stylesheet" href="/glass/reflection.css" data-inline>
   <script src="/glass/sky/suncalc.js" data-inline></script>
   <script src="/glass/daylight.js" data-inline></script>
   <script src="/glass/arrival.js" data-inline></script>
+  <script src="/glass/handwriting.js" data-inline></script>
   <script src="/glass/sky/stars.js" defer></script>
   <script src="/glass/celestial.js?v=solar" defer></script>
   <script src="/glass/camera.js?v=solar" defer></script>
@@ -181,6 +184,7 @@
                 <path d="M773 111q2 5 4 6"/>
               </g>
             </defs>
+            <g class="signature-ink">
             <!-- Narrow bands of the same ink travel with the chisel tip. The sky shows through between them. -->
             <use href="#signature-strokes" stroke-width="7.8" stroke-opacity=".55"/>
             <use href="#signature-strokes" transform="translate(-2.85 1.15)" stroke="url(#signature-leading-edge)" stroke-width="2.7" stroke-opacity=".65"/>
@@ -189,11 +193,14 @@
             <!-- The nib rolls onto a different face on the two S turns. These washes narrow as it unloads. -->
             <path fill="currentColor" stroke="none" opacity=".39" d="M196.5 63.5C186.5 54.8 175 66.2 171.6 77.8C171.5 70.2 178.7 58 187 57.9Q193.5 56.7 196.5 63.5ZM221.6 75.1C219.4 84.4 225 89.1 235.6 88.8C246.9 88.6 252.1 97.1 252.8 102.7C248.7 93.2 242.5 91.6 235.2 91.7C223.1 92.1 218.3 85.8 221.6 75.1Z"/>
             <path stroke-width="2.7" stroke-opacity=".38" d="M9 49l4-1M97 28l3-.8M20 105l2 2M174 111l3 .9M246 63l-2-1.5M375 54l-.2 4M547 85l-2-7M685 58l.3 1M775 114l2 3"/>
+            </g>
           </svg>
           <svg class="signature-line" viewBox="0 0 610 27" preserveAspectRatio="none" aria-hidden="true">
+            <g class="signature-ink">
             <path stroke-width="3.8" stroke-opacity=".62" d="M4 21C112 12 229 9 315 8S515 3 595 8"/>
             <path stroke-width="1.2" stroke-opacity=".52" d="M5 22C114 13 229 10 315 9S510 4 588 8"/>
             <path stroke-width="1" stroke-opacity=".62" d="M145 23C239 16 434 10 535 13"/>
+            </g>
           </svg>
         </h1>
         <nav class="main-links" aria-label="Site navigation">
@@ -262,8 +269,11 @@
           <button id="play-day" type="button" aria-pressed="false" title="Play one Boulder day in one minute">Play day</button>
           <button id="reset-live" type="button">Back to live</button>
         </div>
+        <button type="button" id="replay-writing" hidden>Replay handwriting</button>
       </div>
     </details>
   </main>
+  <script src="/glass/pen-alphabet.js" data-inline></script>
+  <script src="/glass/pen-marks.js" data-inline></script>
 </body>
 </html>

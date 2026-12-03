@@ -1,6 +1,8 @@
+/* Window Hand is a glass-specific cut of Jesse Lumarie's MessySharpie.
+   SIL Open Font License 1.1: /fonts/MessySharpie-OFL.txt */
 @font-face {
-  font-family: MessySharpie;
-  src: url("/fonts/MessySharpie.woff2") format("woff2");
+  font-family: "Window Hand";
+  src: url("window-hand.woff2") format("woff2");
   font-display: swap;
 }
 
@@ -25,7 +27,7 @@ html[data-weather="fog"][data-ink="navy"] { --lower-ink: #011035; --low-glint: #
 
 body {
   margin: 0;
-  font-family: MessySharpie, "Marker Felt", cursive;
+  font-family: "Window Hand", "Marker Felt", cursive;
   font-synthesis: none;
   color: var(--ink);
 }
@@ -59,9 +61,11 @@ svg {
 
 .pane {
   --margin-x: clamp(22px, 4.2vw, 80px);
+  /* Keep a little more ink when the sky and the writing are close in brightness. */
+  --signature-opacity: calc(.74 + .13 * var(--twilight, 0) * (1 - var(--night, 0)));
   min-height: 575px;
   background: #c6d5dd;
-  text-shadow: .6px 1px 1.2px var(--pen-glint);
+  color: color-mix(in srgb, var(--ink) 91%, transparent);
 }
 
 /* A soft reflection across the glass. Only the scene behind this layer is defocused. */
@@ -135,6 +139,11 @@ svg {
 .weather-source::before { content: ""; position: absolute; inset: -5px; }
 .weather-source:hover svg, .weather-source:focus-visible svg { transform: rotate(-6deg); }
 
+[data-weather="storm"][data-ink="navy"] .weather-note {
+  color: var(--ink);
+  text-shadow: 0 0 1.2px #eef5ff99;
+}
+
 .intro {
   position: absolute;
   top: 16.8%;
@@ -148,11 +157,13 @@ svg {
   font-size: clamp(24px, 2.7vw, 43px);
   line-height: 1.2;
   margin: 0 0 .14em .08em;
+  color: color-mix(in srgb, var(--ink) 86%, transparent);
 }
 
 h1 {
   position: relative;
   display: table;
+  color: var(--ink);
   font-size: clamp(64px, 8.6vw, 157px);
   font-weight: 400;
   line-height: 1.1;
@@ -161,11 +172,10 @@ h1 {
   margin: 0;
 }
 
-.name, .signature-line, .preface, .monogram span {
-  /* Fine translucent tracks where the felt nib skimmed the glass. */
-  -webkit-mask-image: url("marker-grain.png");
-  mask-image: url("marker-grain.png");
-  mask-size: 210px 110px;
+.name, .signature-line {
+  /* Broad changes in nib pressure leave a little more dye along parts of a stroke. */
+  opacity: var(--signature-opacity);
+  mask-image: linear-gradient(172deg, #000 12%, rgb(0 0 0 / .93) 38%, #000 64%, rgb(0 0 0 / .96) 85%);
 }
 
 .signature-line {
@@ -215,7 +225,7 @@ h1 {
   right: 10.5%;
   display: flex;
   align-items: flex-start;
-  color: var(--horizon-ink);
+  color: color-mix(in srgb, var(--horizon-ink) 92%, transparent);
   text-shadow: .6px 1px 1.2px var(--pen-glint);
   pointer-events: none;
   font-size: clamp(20px, 1.85vw, 29px);
@@ -236,6 +246,7 @@ h1 {
 
 .elsewhere-label {
   white-space: nowrap;
+  color: color-mix(in srgb, var(--lower-ink) 94%, transparent);
   font-size: clamp(20px, 1.7vw, 27px);
 }
 
@@ -279,6 +290,7 @@ h1 {
   .elsewhere-intro { display: none; }
   .elsewhere-label { text-transform: capitalize; }
   .social-links svg { width: 28px; height: 28px; }
+  [data-weather="snow"] .elsewhere-label { color: var(--lower-ink); }
 }
 
 @media (min-width: 701px) and (max-height: 720px) {
@@ -315,7 +327,7 @@ h1 {
   .main-links { font-size: 20px; margin-top: 8px; }
   .elsewhere { bottom: 17px; }
   .elsewhere-label { font-size: 18px; }
-  .social-links svg { width: 24px; height: 24px; }
+  .social-links svg { width: 24px; height: 24px; filter: drop-shadow(0 .5px 1px var(--low-glint)); }
 }
 
 /* Anchor the popover to the pen and reserve the narrow screen's left gutter. */

@@ -141,9 +141,11 @@
       active.chunks.push(chunk);
     }
     chunk.points.push(p);
-    active.last = p;
     dirty.add(chunk);
-    if (!active.wiping) window.GlassSound?.stroke(x, y, .8 * p.weight);
+    if (active.wiping) {
+      if (active.last) window.GlassSound?.wipe(x, y, event.pressure || .5);
+    } else window.GlassSound?.stroke(x, y, .8 * p.weight);
+    active.last = p;
   }
   function move(event) {
     if (event.pointerId !== pointer) return;
@@ -155,7 +157,7 @@
   function lift() {
     if (!active) return;
     flush();
-    if (!active.wiping) window.GlassSound?.lift();
+    window.GlassSound?.lift();
     const id = pointer;
     active = null; pointer = null;
     if (surface.hasPointerCapture(id)) surface.releasePointerCapture(id);

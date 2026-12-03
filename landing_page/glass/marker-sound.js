@@ -1,12 +1,8 @@
-// A felt tip rubs quietly between brief, irregular bouts of sticking to the glass.
-// Both the live window and the sharing film use this voice and the real pen travel.
 (() => {
-  const textures = new WeakMap();
-  function nibTexture(context) {
-    if (textures.has(context)) return textures.get(context);
-    const rate = context.sampleRate;
-    const buffer = context.createBuffer(1, Math.ceil(rate * 1.83), rate);
-    const samples = buffer.getChannelData(0);
+  const nibTextures = new WeakMap(), feltTextures = new WeakMap();
+
+  // The marker tip alternates between sliding and briefly sticking to the glass.
+  function fillNib(samples, rate) {
     let phase = 0, pitch = 640, target = pitch, slip = 0, grip = 0, remaining = 0, last = 0;
     for (let i = 0; i < samples.length; i++) {
       if (--remaining <= 0) {
@@ -23,16 +19,39 @@
       samples[i] = .46 * (grain + .35 * last) * (.63 + .37 * slip) + .48 * slip * chatter;
       last = grain;
     }
-    textures.set(context, buffer);
-    return buffer;
   }
 
-  function createNib(context, clock = () => context.currentTime) {
+  // A broad felt pad brushes the glass in uneven tufts. Smooth the individual
+  // fibers and vary their density over the swipe to give the rub its soft grain.
+  function fillFelt(samples, rate) {
+    const fiber = 1 - Math.exp(-2 * Math.PI * 1850 / rate);
+    const tuft = 1 - Math.exp(-170 / rate);
+    let grain = 0, density = .7, target = density, remaining = 0;
+    for (let i = 0; i < samples.length; i++) {
+      if (--remaining <= 0) {
+        remaining = rate * (.012 + Math.random() * .047);
+        target = .40 + .60 * Math.random();
+      }
+      density += (target - density) * tuft;
+      grain += (Math.random() * 2 - 1 - grain) * fiber;
+      samples[i] = 1.9 * grain * density;
+    }
+  }
+
+  function createFriction(context, wiping, clock = () => context.currentTime) {
     const tip = context.createBufferSource(), body = context.createBiquadFilter(), gain = context.createGain();
-    tip.buffer = nibTexture(context);
+    const textures = wiping ? feltTextures : nibTextures;
+    if (!textures.has(context)) {
+      const rate = context.sampleRate;
+      const buffer = context.createBuffer(1, Math.ceil(rate * 1.83), rate);
+      const fill = wiping ? fillFelt : fillNib;
+      fill(buffer.getChannelData(0), rate);
+      textures.set(context, buffer);
+    }
+    tip.buffer = textures.get(context);
     tip.loop = true;
     body.type = 'bandpass';
-    body.frequency.value = 1800;
+    body.frequency.value = wiping ? 650 : 1800;
     body.Q.value = .76;
     gain.gain.value = 0;
     tip.connect(body).connect(gain).connect(context.destination);
@@ -50,13 +69,14 @@
       }
       contact = id; x = nx; y = ny; lastTime = t;
       const drag = Math.min(1, Math.log1p(speed / 90) / 2.8);
-      const level = (.16 + .46 * drag) * (.57 + .65 * pressure);
-      body.frequency.setTargetAtTime(1050 + 1300 * drag + 320 * pressure, t, .018);
+      const level = (wiping ? .08 + .48 * drag : .16 + .46 * drag) * (.57 + .65 * pressure);
+      const frequency = wiping ? 420 + 810 * drag + 160 * pressure : 1050 + 1300 * drag + 320 * pressure;
+      body.frequency.setTargetAtTime(frequency, t, .018);
       tip.playbackRate.setTargetAtTime(.72 + .54 * drag + .13 * pressure, t, .028);
       gain.gain.cancelScheduledValues(t);
-      gain.gain.setTargetAtTime(level, t, .006);
-      // Holding the pen still is silent, even without another pointer event.
-      gain.gain.setTargetAtTime(0, t + .048, .013);
+      gain.gain.setTargetAtTime(level, t, wiping ? .014 : .006);
+      // A stationary tool falls quiet even without another pointer event.
+      gain.gain.setTargetAtTime(0, t + .048, wiping ? .022 : .013);
     }
     return {
       stroke(nx, ny, pressure = .5) { move('freehand', nx, ny, pressure); },
@@ -78,12 +98,12 @@
     };
   }
 
-  window.createGlassNib = createNib;
+  window.createGlassNib = (context, clock) => createFriction(context, false, clock);
   const Context = window.AudioContext || window.webkitAudioContext;
   const toggle = document.getElementById('marker-sounds');
   if (!Context || !toggle) return;
   const preference = 'glass-marker-sounds';
-  let enabled = true, context, pen, retirement;
+  let enabled = true, context, pen, felt, retirement;
   try { enabled = localStorage.getItem(preference) !== 'off'; } catch {}
   toggle.checked = enabled;
   toggle.parentElement.hidden = false;
@@ -99,22 +119,24 @@
   }
   function rest() {
     pen?.stop();
-    pen = null;
+    felt?.stop();
+    pen = felt = null;
     clearTimeout(retirement);
   }
-  function contact() {
+  function contact(wiping = false) {
     const running = wake();
     if (running) {
-      pen ??= createNib(running);
       clearTimeout(retirement);
       retirement = setTimeout(rest, 900);
-      return pen;
+      if (wiping) return felt ??= createFriction(running, true);
+      return pen ??= createFriction(running, false);
     }
   }
   window.GlassSound = {
     stroke(x, y, pressure) { contact()?.stroke(x, y, pressure); },
+    wipe(x, y, pressure) { contact(true)?.stroke(x, y, pressure); },
     trace(path, distance, scale) { contact()?.trace(path, distance, scale); },
-    lift() { pen?.lift(); },
+    lift() { pen?.lift(); felt?.lift(); },
   };
   function unlock() {
     if (enabled && (!context || context.state !== 'running')) wake(true);

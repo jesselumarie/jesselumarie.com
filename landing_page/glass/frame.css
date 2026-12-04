@@ -297,13 +297,73 @@ body:has(#glass-book[open]) .sill-gameboy {
 .sill-eraser::before { aspect-ratio: 272 / 96; background-image: url("sill-eraser.webp"); }
 .sill-notepad::before { aspect-ratio: 240 / 78; background-image: url("sill-notepad.webp"); }
 .sill-moogle::before { aspect-ratio: 274 / 337; background-image: url("sill-moogle.webp"); }
-/* DMG-01 front texture from Evan-Amos’ public-domain Game-Boy-Original photograph. */
-.sill-gameboy::before { aspect-ratio: 554 / 204; background-image: url("sill-gameboy.webp"); }
+/* On the book we see the same face from above its left edge. The molded
+   side below it exposes the contrast wheel, power jack and rear grip. */
+.sill-stack .sill-gameboy { min-height: 0; }
+.sill-gameboy::before { content: none; }
+.sill-gameboy::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 100%; min-height: 44px;
+}
+.gb-sill-case {
+  --gb-pitch: 70deg;
+  position: relative;
+  display: block;
+  grid-area: 1 / 1;
+  width: 100%;
+  aspect-ratio: 554 / 204;
+  container-type: inline-size;
+  pointer-events: none;
+  transform: var(--prop-pose);
+  --case-light: brightness(var(--prop-light)) sepia(calc(.22 * var(--warm-reveal) + .12 * var(--room-spill)));
+  filter: var(--case-light);
+}
+.gb-sill-case::before {
+  content: ""; position: absolute;
+  inset: 6% .4% 2%;
+  border-radius: 5% 8% 4.5% 3.5% / 18% 24% 15% 14%;
+  clip-path: polygon(4% 0, 94% 0, 100% 48%, 100% 100%, 0 100%, 0 49%);
+  background:
+    linear-gradient(95deg, #302c2636, transparent 3%, #ffffff1a 6%, transparent 13% 89%, #3e393429),
+    linear-gradient(179.7deg, #a7a49f 33%, #c5c2bd 53%, #8d8a85 55%, #bcb8b2 57%, #b6b3ad 79%, #a9a6a1 94%, #878580);
+}
+.gb-sill-edge {
+  position: absolute; inset: 55% 1.4% 2.5%;
+  border-radius: 0 0 3% 3% / 0 0 25% 22%;
+  background: repeating-linear-gradient(90deg, transparent 0 6%, #827f7b55 7% 9%,
+    #d4d1ca90 11% 12%, transparent 13%) 78% 100% / 28% 64% no-repeat;
+}
+.gb-sill-edge::before, .gb-sill-edge::after { content: ""; position: absolute; }
+.gb-sill-edge::before {
+  left: 27%; top: 7%; width: 10.5%; height: 21%; border-radius: 16% / 37%;
+  background: repeating-linear-gradient(90deg, #65615c 0 7%, #92908a 9% 14%, #5d5954 17%)
+    center 65% / 88% 63% no-repeat, #474440;
+  box-shadow: inset 0 .45cqw .4cqw #292724a8, 0 .35cqw .25cqw #d4d1cb;
+}
+.gb-sill-edge::after {
+  left: 16%; top: 26%; width: 3.3%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(ellipse at 60% 72%, #918575 0 9%, #2e2c29 17% 45%, #46433e 58%, #89857d 71%, #aca9a2);
+  box-shadow: 0 .23cqw .17cqw #d4d0ca;
+}
+.gb-sill-case .gb-model {
+  position: absolute;
+  width: 58%; left: 50%; top: 27%;
+  transform: translate(-50%, -50%) perspective(530cqw) rotateX(var(--gb-pitch)) rotateZ(-90deg);
+}
+.sill-tools .sill-gameboy:focus-visible { outline: none; }
+.sill-gameboy:focus-visible .gb-sill-case {
+  /* Trace the visible silhouette; the extra touch area above it stays clear. */
+  filter: var(--case-light) drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white)
+    drop-shadow(0 1px 0 white) drop-shadow(0 -1px 0 white)
+    drop-shadow(1px 1px 0 #153e8a) drop-shadow(-1px -1px 0 #153e8a);
+}
+@media (forced-colors: active) {
+  .sill-tools .sill-gameboy:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}
 .sill-book::before { aspect-ratio: 600 / 116; background-image: url("sill-book.webp"); }
 body:has(#glass-book[open]) .sill-book .sill-footprint,
 body:has(.gb-dialog[open]) .sill-gameboy .sill-footprint,
 body:has(#glass-book[open]) .sill-book::before,
-body:has(.gb-dialog[open]) .sill-gameboy::before { opacity: 0; }
+body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
 
 @media (max-width: 640px) {
   .sill-tools {
@@ -345,7 +405,7 @@ body:has(.gb-dialog[open]) .sill-gameboy::before { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
   .sill-marker { --pose-time: 160ms; }
-  .sill-prop::before, .sill-marker::after {
+  .sill-prop::before, .sill-marker::after, .gb-sill-case {
     transition: transform 160ms ease-out, filter var(--light-fade, 160ms) ease-out, opacity var(--photo-fade, 0s) ease;
   }
 }

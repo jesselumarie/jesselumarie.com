@@ -1,0 +1,34 @@
+<dialog id="glass-book" aria-label="About and Writing by Jesse Lumarie">
+  <div class="book-binding">
+    <div class="book-spread">
+      <section class="book-index" aria-labelledby="book-index-title">
+        <div class="book-index-scroll">
+          <p class="book-imprint">Jesse Lumarie</p>
+          <h2 id="book-index-title" tabindex="-1">Contents</h2>
+          <nav aria-label="Book contents"><ol id="book-chapters"></ol></nav>
+        </div>
+      </section>
+      <section class="book-paper">
+        <span id="book-curl" aria-hidden="true"></span>
+        <header class="book-running">
+          <a id="book-contents-link" href="#book/contents">Contents</a>
+          <span id="book-running-title">About &amp; Writing</span>
+        </header>
+        <div id="book-leaf" tabindex="-1">
+          <div id="book-kicker" class="book-imprint"></div>
+          <h2 id="book-title" tabindex="-1"></h2>
+          <p id="book-byline"></p>
+          <div id="book-text"></div>
+        </div>
+        <nav class="book-turns" aria-label="Turn the page">
+          <a id="book-prev" aria-label="Previous chapter">← Previous</a>
+          <span id="book-folio"></span>
+          <a id="book-next" aria-label="Next chapter">Next →</a>
+        </nav>
+      </section>
+      <button type="button" id="book-close" aria-label="Close book" title="Close book">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+  </div>
+</dialog>

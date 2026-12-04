@@ -14,6 +14,9 @@ EMBED = {
     "preview-marker.webp": "image/webp",
     "sill-eraser.webp": "image/webp",
     "sill-notepad.webp": "image/webp",
+    "sill-book.webp": "image/webp",
+    "sill-gameboy.webp": "image/webp",
+    "sill-moogle.webp": "image/webp",
     "preview-ridge.webp": "image/webp",
     "room-reflection.webp": "image/webp",
     "room-reflection-portrait.webp": "image/webp",
@@ -40,6 +43,7 @@ def script(match):
 
 def build():
     html = (SOURCE / "index.html").read_text()
+    html = html.replace("<!-- glass-book -->", (SOURCE / "book.html").read_text())
     html = re.sub(r'<link rel="stylesheet" href="/glass/([^"]+)" data-inline>', stylesheet, html)
     return re.sub(r'<script src="/glass/([^"]+)" data-inline></script>', script, html)
 

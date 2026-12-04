@@ -91,12 +91,12 @@ svg {
 }
 
 /* The signature and the fine nib cast the same faint reflection in the pane. */
-.monogram, .conditions, .preface, .main-links, .peak-note, .elsewhere {
+.monogram, .conditions, .preface, .peak-note, .elsewhere {
   filter: url(#fine-ink) var(--ink-reflection);
 }
 
 @media (forced-colors: active) {
-  .monogram, .conditions, .preface, .main-links, .peak-note, .elsewhere { filter: none; }
+  .monogram, .conditions, .preface, .peak-note, .elsewhere { filter: none; }
 }
 
 /* A soft reflection across the glass. Only the scene behind this layer is defocused. */
@@ -188,7 +188,7 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   margin: 0 0 .14em .08em;
 }
 
-h1 {
+.intro h1 {
   position: relative;
   display: table;
   color: var(--ink);
@@ -218,7 +218,7 @@ h1 {
 }
 
 /* Native text stays selectable and all links keep their space while the pen moves. */
-.writing :is(.preface, .signature-hand, .signature-line, .main-links, .monogram, .conditions, .mountain-notes, .elsewhere):not([data-pen-started]) {
+.writing :is(.preface, .signature-hand, .signature-line, .monogram, .conditions, .mountain-notes, .elsewhere):not([data-pen-started]) {
   opacity: 0;
 }
 
@@ -237,58 +237,6 @@ h1 {
   transform: rotate(-.3deg);
 }
 
-.main-links {
-  display: flex;
-  gap: clamp(22px, 3vw, 50px);
-  margin: clamp(18px, 2.1vw, 34px) 0 0 .22em;
-  font-size: clamp(24px, 2.25vw, 36px);
-  line-height: 1.2;
-}
-
-.main-links a {
-  display: inline-flex;
-  gap: .35em;
-  align-items: center;
-  min-height: 44px;
-}
-
-.main-links a > svg {
-  width: .75em;
-  height: .7em;
-  stroke-width: 2.4;
-}
-
-.link-word { position: relative; }
-.link-underline {
-  position: absolute;
-  left: 0;
-  bottom: -.17em;
-  width: 100%;
-  height: .26em;
-  pointer-events: none;
-  fill: currentColor;
-  stroke: none;
-  opacity: 0;
-  clip-path: polygon(0 0, 0 0, -4% 100%, 0 100%);
-}
-.link-underline .nib-edge { fill: none; stroke: currentColor; stroke-width: .8; stroke-opacity: .7; }
-.main-links a:focus-visible .link-underline { opacity: 1; clip-path: none; }
-
-@media (hover: hover) {
-  .main-links a:hover > svg { transform: translate(2px, -1px); }
-  .main-links a:hover .link-underline {
-    opacity: 1;
-    clip-path: polygon(0 0, 105% 0, 101% 100%, 0 100%);
-  }
-}
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  /* Hold the nib at its last position until the ink has faded on exit. */
-  .link-underline { transition: opacity 120ms ease-out, clip-path 0s 120ms; }
-  .main-links a:hover .link-underline {
-    transition: clip-path 310ms cubic-bezier(.38,.04,.19,.98), opacity 45ms;
-  }
-  .main-links a:focus-visible .link-underline { transition: none; }
-}
 .monogram:hover { transform: rotate(-11deg); }
 
 .elsewhere {
@@ -377,8 +325,7 @@ h1 {
   .weather-note { gap: 1px; }
   .intro { top: 22%; left: 6%; max-width: 88%; }
   .preface { font-size: clamp(20px, 5.5vw, 32px); }
-  h1 { font-size: clamp(29px, 12.7cqw, 75px); }
-  .main-links { margin-top: 14px; gap: min(7cqw, 28px); font-size: min(7cqw, 24px); }
+  .intro h1 { font-size: clamp(29px, 12.7cqw, 75px); }
   .elsewhere { bottom: 25px; }
   .elsewhere-intro { display: none; }
   .elsewhere-label { text-transform: capitalize; }
@@ -387,9 +334,8 @@ h1 {
 
 @media (min-width: 701px) and (max-height: 720px) {
   .intro { top: 16.5%; }
-  h1 { font-size: clamp(64px, 12vh, 100px); }
+  .intro h1 { font-size: clamp(64px, 12vh, 100px); }
   .preface { font-size: clamp(22px, 4vh, 31px); }
-  .main-links { margin-top: 16px; }
 }
 
 @container window (max-width: 370px) {
@@ -426,13 +372,12 @@ h1 {
 }
 
 @media (min-aspect-ratio: 7/4) and (max-height: 520px) {
-  .window { --jamb: 14px; --sill: 34px; }
+  .window { --jamb: 14px; --sill: 46px; }
   .window-header { top: 12px; }
   .monogram { width: 39px; }
   .intro { top: 10.5%; left: 13%; }
   .preface { font-size: 21px; }
-  h1 { font-size: clamp(43px, 12vh, 62px); }
-  .main-links { font-size: 20px; margin-top: 8px; }
+  .intro h1 { font-size: clamp(43px, 12vh, 62px); }
   .elsewhere { bottom: 17px; }
   .elsewhere-label { font-size: 18px; }
   .social-links svg { width: 24px; height: 24px; }
@@ -448,8 +393,7 @@ h1 {
   .clock, .weather-report { font-size: 14px; }
   .intro { top: 13%; left: 12%; }
   .preface { font-size: 18px; }
-  h1 { font-size: clamp(36px, 12vh, 44px); }
-  .main-links { margin-top: 4px; }
+  .intro h1 { font-size: clamp(36px, 12vh, 44px); }
 }
 
 /* The little pad stays on the ledge while its controls open above it. */

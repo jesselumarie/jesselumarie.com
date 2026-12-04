@@ -51,7 +51,9 @@ make publish         # production build using publishconf.py
 ```
 
 For the landing page, just open `landing_page/index.html` in a browser or
-serve the directory with any static file server.
+serve the directory with any static file server. To read the book at `/glass/`
+locally, run `make -C blog html` from the repository root first. This also
+refreshes the book from the About page and the published articles.
 
 ### Writing a blog post
 

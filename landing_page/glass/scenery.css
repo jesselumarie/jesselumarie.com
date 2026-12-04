@@ -23,6 +23,10 @@
   --sun-pct: calc(var(--sun) * 100%);
   --dusk-pct: calc(var(--dusk) * 100%);
   --dark-pct: calc(var(--dark) * 100%);
+  /* The western sky and terrain share diffuse light. Only a bright Moon
+     above the horizon lifts their exposure through gaps in the clouds. */
+  --exterior-exposure: calc(1 - var(--deep-night, 0) * (.77 - .23 * var(--moonlight, 0) * var(--direct-sun)));
+  --exterior-pct: calc(var(--exterior-exposure) * 100%);
   --face: calc(var(--face-sun, .45) * var(--direct-sun));
   --west: calc(var(--west-glow, 0) * var(--direct-sun));
   --warm-rock: calc(var(--face) * (.15 + .85 * var(--low-sun, 0)));
@@ -40,9 +44,12 @@
   --top: color-mix(in srgb, var(--day-top), var(--twilight-top) var(--dusk-pct));
   --mid: color-mix(in srgb, var(--west-mid), var(--twilight-mid) var(--dusk-pct));
   --horizon: color-mix(in srgb, var(--west-horizon), var(--twilight-horizon) var(--dusk-pct));
-  --sky-top: color-mix(in srgb, color-mix(in srgb, var(--top), #98a6b5 var(--diffuse-pct)), #101d32 var(--dark-pct));
-  --sky-mid: color-mix(in srgb, color-mix(in srgb, var(--mid), #b8c1cb var(--diffuse-pct)), #25374e var(--dark-pct));
-  --sky-horizon: color-mix(in srgb, color-mix(in srgb, var(--horizon), #d0ced0 var(--diffuse-pct)), #404a5a var(--dark-pct));
+  --air-top: color-mix(in srgb, color-mix(in srgb, var(--top), #98a6b5 var(--diffuse-pct)), #101d32 var(--dark-pct));
+  --air-mid: color-mix(in srgb, color-mix(in srgb, var(--mid), #b8c1cb var(--diffuse-pct)), #25374e var(--dark-pct));
+  --air-horizon: color-mix(in srgb, color-mix(in srgb, var(--horizon), #d0ced0 var(--diffuse-pct)), #404a5a var(--dark-pct));
+  --sky-top: color-mix(in srgb, black, var(--air-top) var(--exterior-pct));
+  --sky-mid: color-mix(in srgb, black, var(--air-mid) var(--exterior-pct));
+  --sky-horizon: color-mix(in srgb, black, var(--air-horizon) var(--exterior-pct));
 
   --bank: url("clouds-cumulus.webp");
   --cloud-brightness: 1;
@@ -97,7 +104,7 @@
   background-size: var(--span) 100%;
   background-repeat: repeat-x;
   filter: blur(1.1px) var(--cloud-grade, sepia(calc(var(--warm-cloud) * .65))
-    saturate(calc(1 + var(--warm-cloud) * .5)) hue-rotate(calc(-12deg * var(--warm-cloud))) brightness(var(--cloud-light)));
+    saturate(calc(1 + var(--warm-cloud) * .5)) hue-rotate(calc(-12deg * var(--warm-cloud))) brightness(calc(var(--cloud-light) * var(--exterior-exposure))));
 }
 
 .cloud-field::before {
@@ -155,7 +162,7 @@
     saturate(calc(var(--rock-saturation, .96) + .62 * var(--warm-rock) - .52 * var(--dark)))
     hue-rotate(calc(-14deg * var(--warm-rock)))
     contrast(calc(var(--rock-contrast, 1) + .12 * var(--face) + .05 * var(--west)))
-    brightness(calc(var(--ridge-brightness) * var(--rock-exposure)));
+    brightness(calc(var(--ridge-brightness) * var(--rock-exposure) * var(--exterior-exposure)));
 }
 
 .storm-lightning { display: none; }
@@ -222,6 +229,7 @@
     color-mix(in srgb, #d0dae1, #58616e var(--dark-pct)) 78%,
     color-mix(in srgb, #aebec8, #3d4a54 var(--dark-pct)));
   opacity: var(--mist);
+  filter: brightness(var(--exterior-exposure));
 }
 
 [data-weather-code="0"] .scenery-clouds { display: none; }
@@ -234,9 +242,9 @@
 /* The gaps in a moving cloud texture show the underside of the overcast above it.
    The distant horizon still receives more diffuse light than the overhead deck. */
 [data-weather-code="3"] .scenery {
-  --sky-top: color-mix(in srgb, color-mix(in srgb, #65686b, #939699 var(--sun-pct)), #1b2026 var(--dark-pct));
-  --sky-mid: color-mix(in srgb, color-mix(in srgb, #858789, #b1b2b2 var(--sun-pct)), #272b30 var(--dark-pct));
-  --sky-horizon: color-mix(in srgb, color-mix(in srgb, #a19e9b, #c9c9c6 var(--sun-pct)), #36393d var(--dark-pct));
+  --air-top: color-mix(in srgb, color-mix(in srgb, #65686b, #939699 var(--sun-pct)), #1b2026 var(--dark-pct));
+  --air-mid: color-mix(in srgb, color-mix(in srgb, #858789, #b1b2b2 var(--sun-pct)), #272b30 var(--dark-pct));
+  --air-horizon: color-mix(in srgb, color-mix(in srgb, #a19e9b, #c9c9c6 var(--sun-pct)), #36393d var(--dark-pct));
   --cloud-light: calc(.79 + .07 * var(--sun) - .64 * var(--dark));
   --rock-saturation: .65;
   --rock-contrast: .91;
@@ -275,6 +283,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  opacity: var(--exterior-exposure);
 }
 
 [data-weather="fog"] .scenery-weather {
@@ -283,6 +292,7 @@
   background: url("clouds-cirrus.webp") left center / var(--span) 100% repeat-x;
   mask-image: linear-gradient(transparent, #000c 64%, #0004);
   opacity: calc(.68 - .37 * var(--dark));
+  filter: brightness(var(--exterior-exposure));
 }
 
 @media (prefers-reduced-motion: no-preference) {

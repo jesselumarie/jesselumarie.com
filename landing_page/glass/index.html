@@ -12,18 +12,18 @@
   <meta property="og:title" content="Jesse Lumarie · A window on the Flatirons">
   <meta property="og:description" content="Watch the weather roll over the Flatirons, then open the book on the sill to read Howdy. by Jesse Lumarie.">
   <meta property="og:url" content="https://jesselumarie.com/glass/">
-  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=sill-stack">
+  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=built-game-boy">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="A gray Game Boy rests on the blue clothbound Howdy. beside a plush Moogle. Behind them, Jesse’s handwritten window overlooks the Flatirons at sunset.">
-  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=sill-stack">
-  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=sill-stack">
+  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=built-game-boy">
+  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=built-game-boy">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1200">
   <meta property="og:video:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=sill-stack">
+  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=built-game-boy">
   <meta name="twitter:image:alt" content="A handwritten window overlooking the Flatirons at sunset.">
   <link rel="icon" href="/jl_icon.png">
   <link rel="stylesheet" href="/glass/frame.css" data-inline>
@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="/glass/reflection.css" data-inline>
   <link rel="stylesheet" href="/glass/room-light.css" data-inline>
   <link rel="stylesheet" href="/glass/room-pull.css" data-inline>
+  <link rel="stylesheet" href="/glass/game-boy.css" data-inline>
   <link rel="stylesheet" href="/glass/handheld.css" data-inline>
   <link rel="stylesheet" href="/glass/book.css" data-inline>
   <link rel="stylesheet" href="/glass/book-turn.css" data-inline>
@@ -275,7 +276,39 @@
     <div class="sill-tools" role="group" aria-label="On the windowsill">
       <a id="sill-moogle" class="sill-prop sill-moogle" href="/ffvii/" draggable="false" aria-label="Moogle plush. Visit the Final Fantasy VII site" title="Visit the Final Fantasy VII site"><span class="sill-footprint" aria-hidden="true"></span></a>
       <div class="sill-stack">
-        <a id="sill-gameboy" class="sill-prop sill-gameboy" href="https://lumarie.family/" aria-label="Pick up the Game Boy and visit the Lumarie family" aria-haspopup="dialog" title="Pick up the Game Boy"><span class="sill-footprint" aria-hidden="true"></span></a>
+        <a id="sill-gameboy" class="sill-prop sill-gameboy" href="https://lumarie.family/" aria-label="Pick up the Game Boy and visit the Lumarie family" aria-haspopup="dialog" title="Pick up the Game Boy"><span class="sill-footprint" aria-hidden="true"></span>
+          <span class="gb-sill-case" aria-hidden="true">
+            <span class="gb-sill-edge"></span>
+            <span class="gb-model" aria-hidden="true">
+              <span class="gb-body" aria-hidden="true"></span>
+              <span class="gb-shoulder" aria-hidden="true"><span>◁ OFF • ON ▷</span></span>
+              <span class="gb-lens" aria-hidden="true">
+                <span class="gb-stripes">DOT MATRIX WITH STEREO SOUND</span>
+                <span class="gb-battery">BATTERY</span>
+              </span>
+              <span class="gb-screen"></span>
+              <span class="gb-brand" aria-hidden="true"><b>Nintendo</b> <i>GAME BOY</i><sup>™</sup></span>
+              <span class="gb-pad">
+                <span class="gb-rocker">
+                  <span class="gb-key" data-year="first" data-label="First year"><span class="gb-keycap"></span></span>
+                  <span class="gb-key" data-year="previous" data-label="Previous year"><span class="gb-keycap"></span></span>
+                  <span class="gb-key" data-year="next" data-label="Next year"><span class="gb-keycap"></span></span>
+                  <span class="gb-key" data-year="last" data-label="Last year"><span class="gb-keycap"></span></span>
+                </span>
+              </span>
+              <span class="gb-ab">
+                <span class="gb-key gb-b" data-close data-label="B: Put down"><span class="gb-keycap"></span><span class="gb-letter" aria-hidden="true">B</span></span>
+                <span class="gb-key gb-a" data-enlarge data-label="A: Enlarge screen"><span class="gb-keycap"></span><span class="gb-letter" aria-hidden="true">A</span></span>
+              </span>
+              <span class="gb-pills">
+                <span class="gb-key gb-select" data-label="Show original colors"><span class="gb-keycap"></span><span class="gb-letter" aria-hidden="true">SELECT</span></span>
+                <span class="gb-key gb-start" data-enlarge data-label="Start: Enlarge screen"><span class="gb-keycap"></span><span class="gb-letter" aria-hidden="true">START</span></span>
+              </span>
+              <span class="gb-speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="gb-phones" aria-hidden="true">PHONES</span>
+            </span>
+          </span>
+        </a>
         <a id="sill-book" class="sill-prop sill-book" href="/about/" data-book-page="about" aria-label="Open Howdy. by Jesse Lumarie — About and writing" aria-haspopup="dialog" title="Open Howdy. — About and writing"><span class="sill-footprint" aria-hidden="true"></span></a>
       </div>
       <button id="glass-pen" class="sill-prop sill-marker" type="button" aria-pressed="false" aria-label="Write on the glass" title="Pick up the marker" disabled><span class="sill-footprint" aria-hidden="true"></span></button>

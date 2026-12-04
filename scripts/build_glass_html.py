@@ -15,7 +15,6 @@ EMBED = {
     "sill-eraser.webp": "image/webp",
     "sill-notepad.webp": "image/webp",
     "sill-book.webp": "image/webp",
-    "sill-gameboy.webp": "image/webp",
     "sill-moogle.webp": "image/webp",
     "preview-ridge.webp": "image/webp",
     "room-reflection.webp": "image/webp",

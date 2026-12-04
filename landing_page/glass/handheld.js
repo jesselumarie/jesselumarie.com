@@ -1,17 +1,59 @@
 // The family timeline publishes each year at /YYYY. Its enlarged view keeps its native touch controls.
 (() => {
   const pickup = document.getElementById('sill-gameboy');
-  if (!pickup || !window.HTMLDialogElement?.prototype.showModal) return;
+  if (!pickup) return;
+
+  // Wrap vertical strips around each cap. The top and its rim travel together
+  // while the printed legend and the socket stay on the housing.
+  function extrude(cap, outline, heightToWidth = 1) {
+    const rim = document.createElement('span');
+    rim.className = 'gb-rim';
+    rim.setAttribute('aria-hidden', 'true');
+    outline.forEach(([x, y], index) => {
+      const next = outline[(index + 1) % outline.length];
+      const dx = next[0] - x;
+      const dy = next[1] - y;
+      const length = Math.hypot(dx, dy);
+      const side = document.createElement('i');
+      side.style.left = next[0] * 100 + '%';
+      side.style.top = next[1] / heightToWidth * 100 + '%';
+      side.style.width = `calc(${length * 100}% + .45px)`;
+      side.style.setProperty('--edge-angle', Math.atan2(-dy, -dx) + 'rad');
+      // The outward normal determines how much light reaches this facet.
+      const shade = 62 + 25 * (dx * .58 - dy * .81) / length;
+      side.style.setProperty('--wall-light', shade.toFixed(1) + '%');
+      rim.append(side);
+    });
+    cap.append(rim);
+  }
+
+  function roundedOutline(heightToWidth) {
+    const radius = heightToWidth / 2;
+    const outline = [];
+    for (let i = 0; i < 32; i++) {
+      const angle = Math.PI * 2 * i / 32 - Math.PI / 2;
+      const center = i < 16 ? 1 - radius : radius;
+      outline.push([center + radius * Math.cos(angle), radius * (1 + Math.sin(angle))]);
+      // Include the tangent endpoints where each semicircle meets the straight side.
+      if (i === 15 && heightToWidth < 1) outline.push([1 - radius, heightToWidth]);
+      if (i === 31 && heightToWidth < 1) outline.push([radius, 0]);
+    }
+    return outline;
+  }
+
+  for (const cap of pickup.querySelectorAll('.gb-ab .gb-keycap')) extrude(cap, roundedOutline(1));
+  const pillRatio = .2644;
+  for (const cap of pickup.querySelectorAll('.gb-pills .gb-keycap')) extrude(cap, roundedOutline(pillRatio), pillRatio);
+  const cross = [[.34,0],[.66,0],[.68,.02],[.68,.32],[.98,.32],[1,.34],[1,.66],[.98,.68],[.68,.68],[.68,.98],
+    [.66,1],[.34,1],[.32,.98],[.32,.68],[.02,.68],[0,.66],[0,.34],[.02,.32],[.32,.32],[.32,.02]];
+  extrude(pickup.querySelector('.gb-rocker'), cross);
+
+  if (!window.HTMLDialogElement?.prototype.showModal) return;
 
   const firstYear = 2016;
   // The timeline resolves a year beyond its published scenes to its latest scene.
   const lastYear = new Date().getUTCFullYear();
   const family = 'https://lumarie.family/';
-  // Evan-Amos, public domain: https://commons.wikimedia.org/wiki/File:Game-Boy-Original.jpg
-  const faceUrl = '/glass/game-boy-dmg.jpg';
-  function warmFace() { new Image().src = faceUrl; }
-  pickup.addEventListener('pointerenter', warmFace, { once: true });
-  pickup.addEventListener('focus', warmFace, { once: true });
   pickup.addEventListener('click', event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -21,34 +63,7 @@
     dialog.className = 'gb-dialog';
     dialog.setAttribute('aria-label', 'Game Boy with the Lumarie family timeline');
     dialog.innerHTML = `
-      <svg width="0" height="0" class="gb-stencil" aria-hidden="true" focusable="false">
-        <defs><clipPath id="gb-outline" clipPathUnits="objectBoundingBox">
-          <path transform="scale(.001666667 .001041667)" d="M24 49 Q24 36 35 29 L52 18 Q62 13 85 12 L103 12 Q112 4 125 8 L138 13 L550 37 Q579 38 581 56 L580 465 L577 480 L577 635 L575 651 L577 836 C578 863 566 882 546 896 C521 925 479 948 436 947 L42 915 Q27 913 27 892 L24 83 L28 77 L24 74 Z"/>
-        </clipPath>
-        </defs>
-      </svg>
-      <div class="gb-shell">
-        <img class="gb-face" src="${faceUrl}" width="900" height="1440" alt="" draggable="false">
-        <span class="gb-led" aria-hidden="true"></span>
-        <div class="gb-screen">
-          <iframe title="Lumarie family timeline" tabindex="-1" inert></iframe>
-          <button type="button" class="gb-screen-touch" aria-label="Enlarge the family timeline" title="Enlarge screen"></button>
-        </div>
-        <div class="gb-pad" role="group" aria-label="Timeline years">
-          <button type="button" data-year="first" aria-label="First year" title="First year"></button>
-          <button type="button" data-year="previous" aria-label="Previous year" title="Previous year"></button>
-          <button type="button" data-year="next" aria-label="Next year" title="Next year"></button>
-          <button type="button" data-year="last" aria-label="Last year" title="Last year"></button>
-        </div>
-        <div class="gb-ab">
-          <button type="button" class="gb-b" data-close title="Put down" aria-label="B: Put down"></button>
-          <button type="button" class="gb-a" data-enlarge title="Enlarge screen" aria-label="A: Enlarge screen"></button>
-        </div>
-        <div class="gb-pills">
-          <button type="button" class="gb-select" title="Show original colors" aria-label="Show original colors" aria-pressed="false"></button>
-          <button type="button" data-enlarge title="Enlarge screen" aria-label="Start: Enlarge screen"></button>
-        </div>
-      </div>
+      <div class="gb-shell"></div>
       <div class="gb-actions">
         <button type="button" data-close autofocus>Put down</button>
         <button type="button" class="gb-size">Enlarge screen</button>
@@ -57,11 +72,33 @@
       <span class="gb-announce" aria-live="polite"></span>`;
 
     const shell = dialog.querySelector('.gb-shell');
-    const face = dialog.querySelector('.gb-face');
-    const screen = dialog.querySelector('iframe');
-    const touch = dialog.querySelector('.gb-screen-touch');
+    // The same molded parts appear on the shelf and in hand. Only the held
+    // copy has working controls, keeping the shelf a single link.
+    const model = pickup.querySelector('.gb-model').cloneNode(true);
+    model.removeAttribute('aria-hidden');
+    for (const cap of model.querySelectorAll('.gb-key')) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = cap.className;
+      Object.assign(button.dataset, cap.dataset);
+      button.setAttribute('aria-label', cap.dataset.label);
+      button.title = cap.dataset.label;
+      button.append(...cap.childNodes);
+      cap.replaceWith(button);
+    }
+    shell.append(model);
+    const pad = model.querySelector('.gb-pad');
+    pad.setAttribute('role', 'group');
+    pad.setAttribute('aria-label', 'Timeline years');
+    const lcd = model.querySelector('.gb-screen');
+    lcd.innerHTML = `
+      <iframe title="Lumarie family timeline" tabindex="-1" inert></iframe>
+      <button type="button" class="gb-screen-touch" aria-label="Enlarge the family timeline" title="Enlarge screen"></button>`;
+    const screen = lcd.querySelector('iframe');
+    const touch = lcd.querySelector('button');
     const size = dialog.querySelector('.gb-size');
     const colors = dialog.querySelector('.gb-select');
+    colors.setAttribute('aria-pressed', 'false');
     const link = dialog.querySelector('a');
     const announcement = dialog.querySelector('.gb-announce');
     const putDown = dialog.querySelector('.gb-actions [data-close]');
@@ -98,19 +135,55 @@
       else if (button === touch || button === size || button?.hasAttribute('data-enlarge')) changeSize();
       else if (button === colors) colors.setAttribute('aria-pressed', String(shell.toggleAttribute('data-color')));
     });
+    // Keep the pressed direction under the pointer while the rocker tilts.
+    // Dragging off the key releases it, just like an ordinary button.
+    pad.addEventListener('pointerdown', event => {
+      const key = event.target.closest('button[data-year]');
+      if (key && event.button === 0 && event.isPrimary) key.setPointerCapture(event.pointerId);
+    });
+    pad.addEventListener('pointermove', event => {
+      const key = event.target.closest('button[data-year]');
+      if (!key?.hasPointerCapture(event.pointerId)) return;
+      const {left, right, top, bottom} = key.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+        key.releasePointerCapture(event.pointerId);
+      }
+    });
+    const arrows = { ArrowUp: 'first', ArrowLeft: 'previous', ArrowRight: 'next', ArrowDown: 'last' };
+    function clearPad() {
+      pad.querySelector('[data-held]')?.removeAttribute('data-held');
+    }
     dialog.addEventListener('keydown', event => {
       // The window underneath also listens for drawing and settings shortcuts.
       event.stopPropagation();
       if (dialog.hasAttribute('data-expanded') || event.metaKey || event.ctrlKey || event.altKey) return;
-      const direction = { ArrowUp: 'first', ArrowLeft: 'previous', ArrowRight: 'next', ArrowDown: 'last' }[event.key];
+      const direction = arrows[event.key];
       if (direction) {
         event.preventDefault();
+        clearPad();
+        pad.querySelector(`[data-year="${direction}"]`).setAttribute('data-held', '');
         changeYear(direction);
       }
     });
+    dialog.addEventListener('keyup', event => {
+      if (arrows[event.key]) pad.querySelector(`[data-year="${arrows[event.key]}"]`)?.removeAttribute('data-held');
+    });
+    dialog.addEventListener('focusout', clearPad);
+    window.addEventListener('blur', clearPad);
+
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      model.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'mouse' || dialog.hasAttribute('data-expanded')) return;
+        const bounds = model.getBoundingClientRect();
+        const fraction = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+        model.style.setProperty('--gb-glint-x', (18 + 24 * fraction).toFixed(1) + '%');
+      });
+      model.addEventListener('pointerleave', () => model.style.removeProperty('--gb-glint-x'));
+    }
     // Some browsers return keyboard focus from a child frame to the dialog itself.
     dialog.addEventListener('focus', () => putDown.focus({ preventScroll: true }));
     dialog.addEventListener('close', () => {
+      window.removeEventListener('blur', clearPad);
       dialog.remove();
       pickup.focus({ preventScroll: true });
     }, { once: true });
@@ -118,11 +191,5 @@
     document.body.append(dialog);
     dialog.showModal();
     tune(year);
-    face.decode().then(() => { dialog.dataset.faceReady = ''; }).catch(() => {
-      if (!dialog.open) return;
-      if (!dialog.hasAttribute('data-expanded')) changeSize();
-      size.hidden = true;
-      putDown.focus({ preventScroll: true });
-    });
   });
 })();

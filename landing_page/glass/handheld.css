@@ -20,43 +20,16 @@
 .gb-dialog button { cursor: pointer; touch-action: manipulation; font: inherit; color: inherit; border: 0; }
 .gb-dialog :is(button, a):focus-visible { outline: 3px solid #4885d4; outline-offset: 2px; }
 
-.gb-stencil { position: absolute; pointer-events: none; }
 .gb-shell {
-  position: relative;
-  container-type: inline-size;
   flex: none;
-  width: min(448px, 96%, calc(var(--usable-height) * .625));
-  aspect-ratio: 5 / 8;
-  filter: drop-shadow(2px 7px 5px #08090c55) drop-shadow(5px 17px 19px #08090c52);
+  width: min(426px, 92%, calc(var(--usable-height) * 90 / 148));
+  position: relative;
+  filter: drop-shadow(2px 6px 5px #08090c55) drop-shadow(5px 17px 19px #08090c52);
 }
-.gb-dialog:not([data-face-ready], [data-expanded]) .gb-shell { visibility: hidden; }
-.gb-face {
-  display: block;
-  width: 100%;
-  height: 100%;
-  clip-path: url(#gb-outline);
-  user-select: none;
-  pointer-events: none;
-  filter: brightness(calc(1 - .25 * var(--night, 0) + .16 * var(--night, 0) * var(--room-level, 1)));
-}
-.gb-led {
-  position: absolute;
-  left: 14.45%; top: 24.67%; width: 2.02%; height: 1.35%;
-  transform: rotate(6deg); border-radius: 50%;
-  background: radial-gradient(ellipse at 36% 34%, #ffb899, #f55036 23%, #b51b17 60%, #4a1111);
-  box-shadow: 0 0 .9cqw #e52c214d;
-}
-.gb-screen {
-  /* Four inner edges of the photographed LCD, measured on a 600 × 960 reference. */
-  position: absolute;
-  left: 23.28%; top: 16.17%; width: 46.59%; height: 27.72%;
-  transform: matrix(1, .073, -.005, 1, 0, 0);
-  transform-origin: top left;
-  isolation: isolate; overflow: hidden; border-radius: .48cqw;
-  background: #a7b472;
-}
+.gb-shell .gb-model { width: 100%; perspective: clamp(550px, 145vh, 1600px); perspective-origin: 50% 37%; }
 .gb-screen iframe {
   /* Render the family site at a usable phone viewport, then fit it into the glass. */
+  position: absolute; top: 0; left: 0;
   display: block; border: 0; width: 200%; height: 200%;
   transform: scale(.5); transform-origin: top left;
   /* The reflective LCD has olive highlights and lifts black to dark green. */
@@ -64,7 +37,7 @@
   mix-blend-mode: multiply; pointer-events: none;
 }
 .gb-shell[data-color] iframe, .gb-dialog[data-expanded] iframe { filter: none; mix-blend-mode: normal; }
-.gb-screen-touch {
+.gb-dialog .gb-screen-touch {
   position: absolute; inset: 0; width: 100%; height: 100%; padding: 0;
   background: linear-gradient(138deg, #e2e5b613, transparent 44%);
   box-shadow: inset .35cqw .55cqw 1cqw #30381b65, inset 0 0 .3cqw #293111;
@@ -77,36 +50,6 @@
 }
 .gb-dialog .gb-screen-touch:focus-visible { outline-offset: -4px; }
 
-/* Invisible controls cover the actual button caps plus a little room for a thumb. */
-.gb-shell :is(.gb-pad, .gb-ab, .gb-pills) button {
-  position: absolute; padding: 0; background: transparent; -webkit-tap-highlight-color: transparent;
-}
-.gb-pad {
-  position: absolute;
-  left: 5.9%; top: 57.7%; width: 29.5%; height: 19.6%;
-  transform: skewY(4deg);
-}
-.gb-pad button { border-radius: 14%; }
-.gb-pad [data-year="first"] { left: 30%; top: 0; width: 40%; height: 37%; }
-.gb-pad [data-year="last"] { left: 30%; bottom: 0; width: 40%; height: 37%; }
-.gb-pad [data-year="previous"] { left: 0; top: 37%; width: 50%; height: 26%; }
-.gb-pad [data-year="next"] { right: 0; top: 37%; width: 50%; height: 26%; }
-.gb-ab button {
-  width: 15%; height: 9.8%; border-radius: 50%;
-}
-.gb-b { left: 56.4%; top: 65.8%; }
-.gb-a { left: 70.4%; top: 62.1%; }
-.gb-pills button {
-  width: 14.5%; height: 6.6%; transform: rotate(-25deg); border-radius: 100%;
-}
-.gb-select { left: 27.4%; top: 78.1%; }
-.gb-pills [data-enlarge] { left: 41.8%; top: 78.7%; }
-.gb-shell :is(.gb-pad, .gb-ab, .gb-pills) button:active::after {
-  content: ""; position: absolute; inset: 14%; border-radius: inherit;
-  background: #1c15232e; box-shadow: inset 0 .45cqw .7cqw #140b1c3b;
-}
-.gb-pad button:active::after { inset: 22%; }
-.gb-pills button:active::after { inset: 32% 12%; }
 .gb-actions {
   display: flex; flex: none; align-items: center; justify-content: center;
   max-width: calc(100% - 8px);
@@ -123,9 +66,16 @@
   width: min(960px, 96%); height: min(860px, var(--usable-height)); border-radius: 10px;
   background: #52545c; box-shadow: 0 8px 40px #0006; filter: none;
 }
-.gb-dialog[data-expanded] .gb-shell > :not(.gb-screen), .gb-dialog[data-expanded] .gb-screen-touch { display: none; }
-.gb-dialog[data-expanded] .gb-screen { inset: 6px; width: auto; height: auto; transform: none; border-radius: 5px; }
-.gb-actions [hidden] { display: none; }
+.gb-dialog[data-expanded] .gb-model {
+  position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; perspective: none;
+  border: 0; border-radius: inherit; background: transparent; box-shadow: none; filter: none;
+}
+.gb-dialog[data-expanded] .gb-model > :not(.gb-screen),
+.gb-dialog[data-expanded] .gb-model::before, .gb-dialog[data-expanded] .gb-model::after,
+.gb-dialog[data-expanded] .gb-screen-touch { display: none; }
+.gb-dialog[data-expanded] .gb-screen {
+  inset: 6px; width: auto; height: auto; aspect-ratio: auto; transform: none; border-radius: 5px;
+}
 .gb-dialog[data-expanded] iframe { width: 100%; height: 100%; transform: none; pointer-events: auto; }
 @media (max-width: 355px) {
   .gb-actions { font-size: 12px; }

@@ -6,7 +6,7 @@
   const sequence = [
     ['.preface', 2200], ['.signature-hand', 4500], ['.signature-line', 510],
     ['.monogram', 730], ['.conditions', 2300],
-    ['.mountain-notes', 2950], ['.elsewhere', 2380],
+    ['.mountain-notes', 2950],
   ];
   const lift = 180;
   let frame, fallback, stage, started, active;

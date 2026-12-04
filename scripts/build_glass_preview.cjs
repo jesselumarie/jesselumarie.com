@@ -12,11 +12,12 @@ const overlap = 0.75;
 const output = path.resolve(__dirname, '../landing_page/glass');
 // The west-facing window on March 23 has both a ridge sunset and a waxing crescent.
 const shots = [
-  { name: 'writing', code: '2', start: 18 * 60 + 13, end: 18 * 60 + 13, seconds: 20 },
+  { name: 'writing', code: '2', start: 18 * 60 + 13, end: 18 * 60 + 13, seconds: 16 },
   { name: 'sunset', code: '2', start: 18 * 60 + 13, end: 18 * 60 + 25, seconds: 5 },
   { name: 'moon', code: '0', start: 22 * 60 + 30, end: 23 * 60 + 37, seconds: 4.5 },
   { name: 'rain', code: '61', start: 16 * 60, end: 16 * 60, seconds: 6 },
   { name: 'snow', code: '71', start: 12 * 60, end: 12 * 60, seconds: 4 },
+  { name: 'plush', code: '0', start: 17 * 60, end: 17 * 60, seconds: 4 },
   { name: 'book', code: '0', start: 17 * 60, end: 17 * 60, seconds: 4 },
 ];
 
@@ -44,6 +45,7 @@ async function capture(page, dir, shot) {
     await page.locator('#sill-book').evaluate(cover => cover.click());
     await page.locator('#glass-book[open][data-page="about"]').waitFor({ state: 'attached' });
   }
+  const plush = shot.name === 'plush' && await page.locator('#sill-moogle').boundingBox();
   await page.evaluate(() => Promise.all([...document.images].filter(img => img.getClientRects().length).map(img => img.decode())));
   // Let the pane get wet, then catch the storm's first discharge on camera.
   if (shot.name === 'rain') {
@@ -56,6 +58,22 @@ async function capture(page, dir, shot) {
   }
   for (let i = 0; i < shot.seconds * fps; i++) {
     const t = i / (shot.seconds * fps - 1);
+    if (plush) {
+      const x = plush.x + plush.width * .32, y = plush.y + plush.height * .23;
+      if (i === 7) {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+      }
+      if (i > 7 && i <= 48) {
+        const travel = (i - 7) / 41;
+        const arc = travel * travel * (3 - 2 * travel);
+        await page.mouse.move(x + 170 * arc, y - 112 * Math.sin(arc * Math.PI * .82));
+      }
+      if (i === 49) {
+        await page.mouse.up();
+        await page.mouse.move(0, 0);
+      }
+    }
     const minute = Math.round(shot.start + t * (shot.end - shot.start));
     await page.evaluate(({ minute, cloudTime, roomLevel }) => {
       const time = document.getElementById('preview-time');

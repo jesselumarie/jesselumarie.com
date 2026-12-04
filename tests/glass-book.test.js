@@ -27,8 +27,11 @@ test('the book preserves the text and order supplied by the publishing system', 
   assert.equal(about.title, /<h2>(.*?)<\/h2>/s.exec(source)[1]);
   const bio = /<p\b[^>]*class\s*=\s*["'][^"']*about-me[^"']*["'][^>]*>(.*?)<\/p>/s.exec(source)[1];
   assert.ok(about.content.includes(bio));
+  const card = /<aside\b[^>]*id="elsewhere"[\s\S]*?<\/aside>/.exec(about.content)?.[0];
+  assert.ok(card, 'About contains a deep-linkable business card');
+  assert.match(card, /href="\/"/);
   for (const [, url] of source.matchAll(/<a href="([^"]+)" class='[^']*social-image/g)) {
-    assert.ok(about.content.includes(url));
+    assert.ok(card.includes(url));
   }
 });
 
@@ -43,12 +46,15 @@ if (fs.existsSync(canonical) && fs.existsSync(path.join(root, 'landing_page/glas
     pages.forEach((page, index) => {
       for (const key of ['title', 'date', 'authors', 'content', 'url']) assert.deepEqual(page[key], articles[index][key]);
     });
+    const robot = pages.find(page => page.slug === 'on-writing-and-robots');
+    if (robot) assert.equal(robot.inscription, articles.find(page => page.slug === robot.slug).summary);
   });
 }
 
 test('the compiled window includes an accessible closed book with its controls', () => {
   const html = execFileSync('python3', ['-c', 'from scripts.build_glass_html import build;print(build())'], {cwd: root, maxBuffer: 20e6}).toString();
   assert.match(html, /<dialog\b[^>]+id="glass-book"/);
+  assert.match(html, /aria-label="Howdy\. by Jesse Lumarie"/);
   assert.match(html, /id="book-close"/);
   assert.match(html, /id="book-leaf"/);
   assert.doesNotMatch(html, /<!-- glass-book -->/);

@@ -25,7 +25,6 @@ html {
   --lit-white-ink: color-mix(in srgb-linear, var(--marker-white), var(--night-sky-ink) var(--unlit-share));
   --ink: var(--marker-blue);
   --horizon-ink: var(--ink);
-  --lower-ink: var(--lit-white-ink);
 }
 
 html[data-ink="cream"] {
@@ -43,7 +42,6 @@ html[data-ink="cream"] .pane a:focus-visible { color: var(--marker-white); }
 }
 html[data-ink="navy"] { --head-reflection: .34; }
 html[data-weather="fog"][data-ink="navy"] {
-  --lower-ink: var(--ink);
   --sill-shade: 0;
 }
 html:is([data-light="dusk"], [data-light="dawn"], [data-weather="storm"])[data-ink="navy"] { --ink: #011035; }
@@ -91,12 +89,12 @@ svg {
 }
 
 /* The signature and the fine nib cast the same faint reflection in the pane. */
-.monogram, .conditions, .preface, .peak-note, .elsewhere {
+.monogram, .conditions, .preface, .peak-note {
   filter: url(#fine-ink) var(--ink-reflection);
 }
 
 @media (forced-colors: active) {
-  .monogram, .conditions, .preface, .peak-note, .elsewhere { filter: none; }
+  .monogram, .conditions, .preface, .peak-note { filter: none; }
 }
 
 /* A soft reflection across the glass. Only the scene behind this layer is defocused. */
@@ -218,7 +216,7 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
 }
 
 /* Native text stays selectable and all links keep their space while the pen moves. */
-.writing :is(.preface, .signature-hand, .signature-line, .monogram, .conditions, .mountain-notes, .elsewhere):not([data-pen-started]) {
+.writing :is(.preface, .signature-hand, .signature-line, .monogram, .conditions, .mountain-notes):not([data-pen-started]) {
   opacity: 0;
 }
 
@@ -238,11 +236,6 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
 }
 
 .monogram:hover { transform: rotate(-11deg); }
-
-.elsewhere {
-  position: absolute;
-  color: var(--lower-ink);
-}
 
 .peak-note {
   position: absolute;
@@ -278,45 +271,6 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
 .peak-note[data-offscreen] { height: .6em; }
 .peak-note[data-offscreen] > svg { width: 1.45em; }
 
-.elsewhere {
-  left: var(--margin-x);
-  bottom: clamp(20px, 4vh, 45px);
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  transform: rotate(-1.7deg);
-}
-
-.elsewhere-label {
-  white-space: nowrap;
-  font-size: clamp(20px, 1.7vw, 27px);
-}
-
-/* The zero-height box sits on the last letter's baseline. */
-.elsewhere-arrow {
-  display: inline-block;
-  position: relative;
-  width: 2.4em;
-  height: 0;
-  pointer-events: none;
-}
-.elsewhere-arrow svg {
-  position: absolute;
-  top: .27em;
-  left: -.35em;
-  width: 2.78em;
-  overflow: visible;
-  stroke-width: 2;
-  transform: rotate(var(--arrow-tilt, 0deg));
-  transform-origin: 0 0;
-}
-.social-links { display: flex; gap: 3px; }
-.social-links a { width: 44px; height: 44px; display: grid; place-items: center; }
-.social-links svg { width: 31px; height: 31px; stroke-width: 2.5; }
-.social-links a:nth-child(2) { transform: rotate(3deg); }
-.social-links a:nth-child(4) { transform: rotate(-2.4deg); }
-.social-links a:hover svg { transform: translateY(-2px) rotate(-4deg); }
-
 @media (max-width: 700px) {
   .pane { --margin-x: clamp(14px, 5vw, 28px); }
   .window-header { top: 19px; align-items: center; }
@@ -326,10 +280,6 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   .intro { top: 22%; left: 6%; max-width: 88%; }
   .preface { font-size: clamp(20px, 5.5vw, 32px); }
   .intro h1 { font-size: clamp(29px, 12.7cqw, 75px); }
-  .elsewhere { bottom: 25px; }
-  .elsewhere-intro { display: none; }
-  .elsewhere-label { text-transform: capitalize; }
-  .social-links svg { width: 28px; height: 28px; }
 }
 
 @media (min-width: 701px) and (max-height: 720px) {
@@ -338,21 +288,12 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   .preface { font-size: clamp(22px, 4vh, 31px); }
 }
 
-@container window (max-width: 370px) {
-  .elsewhere { bottom: 13px; }
-  .social-links { display: grid; grid-template-columns: repeat(2, 44px); }
-}
-
 @media (max-width: 360px) {
   .peak-note.bear-peak[data-offscreen] { font-size: 13px; }
   .peak-note.bear-peak[data-offscreen] > svg { width: .9em; }
   .pane { --margin-x: 12px; }
   .window-header { top: 14px; }
   .monogram { width: 38px; }
-  .elsewhere { left: 6px; align-items: center; bottom: 8px; --arrow-tilt: -14deg; }
-  .elsewhere-label { font-size: 16px; }
-  .elsewhere-arrow { width: 1.6em; }
-  .elsewhere-arrow svg { width: 2em; }
   .conditions { gap: 4px; }
   .location { font-size: 17px; }
   .clock, .weather-line, .weather-report { font-size: 14px; }
@@ -363,12 +304,10 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   .peak-note.bear-peak { height: 2.1em; }
 }
 
-/* Keep the social writing below the ridge when browser chrome shortens a phone. */
+/* Compact the ridge annotations when browser chrome shortens a phone. */
 @container window (max-width: 370px) and (max-height: 470px) {
   .peak-note { font-size: 14px; }
   .peak-note.flatirons { font-size: 16px; }
-  .elsewhere { align-items: center; bottom: 5px; --arrow-tilt: -14deg; }
-  .social-links { row-gap: 0; }
 }
 
 @media (min-aspect-ratio: 7/4) and (max-height: 520px) {
@@ -378,9 +317,6 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   .intro { top: 10.5%; left: 13%; }
   .preface { font-size: 21px; }
   .intro h1 { font-size: clamp(43px, 12vh, 62px); }
-  .elsewhere { bottom: 17px; }
-  .elsewhere-label { font-size: 18px; }
-  .social-links svg { width: 24px; height: 24px; }
 }
 
 /* A compact header leaves a distinct line for the introduction on rotated phones. */

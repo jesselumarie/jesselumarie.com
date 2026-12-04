@@ -118,6 +118,27 @@
       .format(new Date(date.slice(0, 10) + 'T00:00:00Z'));
   }
 
+  function pencilFootnotes(content, slug) {
+    // Give a few of the author's own asides a place beside the line they refer to.
+    const numbers = {'solving-a-boggle-board': [2, 6], 'big-o-and-feature-selection': [7]};
+    for (const number of numbers[slug] || []) {
+      const passage = content.getElementById('fnref:' + number)?.closest('p');
+      const footnote = content.getElementById('fn:' + number)?.querySelector('p');
+      if (!passage || !footnote) continue;
+      const pair = document.createElement('div');
+      pair.className = 'book-annotated';
+      const note = document.createElement('aside');
+      note.className = 'book-pencil book-sidenote';
+      // The endnote and its backlink retain the accessible copy in reading order.
+      note.setAttribute('aria-hidden', 'true');
+      for (const part of footnote.childNodes) {
+        if (!part.matches?.('.footnote-backref')) note.append(part.cloneNode(true));
+      }
+      passage.before(pair);
+      pair.append(passage, note);
+    }
+  }
+
   function setArticle(chapter) {
     // Pelican supplies the published article markup. Resolve every relative reference
     // against the original document before moving it into the window.
@@ -137,6 +158,7 @@
         el.setAttribute(attr, url.href);
       }
     });
+    pencilFootnotes(template.content, chapter.slug);
     get('book-text').replaceChildren(template.content);
   }
 
@@ -164,12 +186,13 @@
       if (i === index) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    get('book-running-title').textContent = isContents ? 'Jesse Lumarie' : 'About & Writing';
-    get('book-kicker').textContent = isContents ? 'Jesse Lumarie' : index ? 'Chapter ' + index : 'About';
-    get('book-title').textContent = isContents ? 'About & Writing' : chapter.title;
+    get('book-kicker').textContent = isContents ? '' : index ? 'Chapter ' + index : 'About';
+    get('book-title').textContent = isContents ? 'Howdy.' : chapter.title;
     const byline = get('book-byline');
-    byline.hidden = !chapter?.date;
-    byline.textContent = chapter?.date ? chapter.authors.join(', ') + ' · ' + formattedDate(chapter.date) : '';
+    byline.textContent = chapter?.date ? chapter.authors.join(', ') + ' · ' + formattedDate(chapter.date) : 'By Jesse Lumarie';
+    const inscription = get('book-inscription');
+    inscription.hidden = !chapter?.inscription;
+    inscription.textContent = chapter?.inscription || '';
     if (chapter) setArticle(chapter);
     else get('book-text').replaceChildren();
     get('book-folio').textContent = isContents ? '' : index ? String(index) : 'i';

@@ -17,8 +17,8 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Jesse Lumarie’s name in marker on a black-framed window overlooking the Flatirons under a peach-colored sunset sky.">
-  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=sill-light">
-  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=sill-light">
+  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=recorded-foley">
+  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=recorded-foley">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1200">
   <meta property="og:video:height" content="630">
@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="/glass/reflection.css" data-inline>
   <link rel="stylesheet" href="/glass/room-light.css" data-inline>
   <link rel="stylesheet" href="/glass/room-pull.css" data-inline>
-  <script src="/theme-toggle.js?v=glass-pull" defer></script>
+  <script src="/theme-toggle.js?v=glass-dimmer" defer></script>
   <script src="/glass/sky/suncalc.js" data-inline></script>
   <script src="/glass/camera.js" data-inline></script>
   <script src="/glass/daylight.js" data-inline></script>
@@ -294,7 +294,7 @@
       </nav>
       </div>
     </div>
-    <button id="room-pull" data-handle-target type="button" role="switch" aria-checked="true" aria-label="Room lights" title="Pull to switch the room lights" hidden>
+    <button id="room-pull" data-handle-target type="button" role="switch" aria-checked="true" aria-label="Room lights" aria-keyshortcuts="ArrowLeft ArrowRight" title="Pull left to dim, right to brighten, or down to switch" hidden>
       <canvas class="lamp-pull__canvas" width="160" height="140" aria-hidden="true"></canvas>
       <svg class="pull-fallback" viewBox="0 0 160 140" aria-hidden="true"><use href="#pull-beads"/></svg>
     </button>

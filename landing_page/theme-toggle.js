@@ -229,7 +229,7 @@
   }
 
   // The homepage and the Glass room share one chain, including its pointer physics and latch.
-  function mountLampPull(control, onToggle, isDark, paintReflection) {
+  function mountLampPull(control, onToggle, isDark, paintReflection, dimmer) {
     var canvas = control.querySelector('.lamp-pull__canvas');
     var render = createRenderer(canvas);
     var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -244,6 +244,7 @@
     var pointerVelocity = { x: 0, y: 0 };
     var lastPointerSample = null;
     var pointerMoved = false;
+    var pullAxis = null;
     var allowPointerClick = false;
     var suppressClick = false;
     var animationFrame = null;
@@ -438,6 +439,13 @@
       pullDelta.x = local.x - pointerStart.x;
       pullDelta.y = local.y - pointerStart.y;
       if (Math.hypot(pullDelta.x, pullDelta.y) > 4) pointerMoved = true;
+      if (dimmer) {
+        // Once the handle moves deliberately, keep its meaning even if the finger arcs.
+        if (!pullAxis && Math.max(Math.abs(pullDelta.x), Math.abs(pullDelta.y)) >= 7) {
+          pullAxis = Math.abs(pullDelta.x) > Math.abs(pullDelta.y) ? 'horizontal' : 'vertical';
+        }
+        if (pullAxis === 'horizontal') dimmer.move(pullDelta.x);
+      }
 
       var rawX = bobStart.x + pullDelta.x;
       var rawY = bobStart.y + pullDelta.y;
@@ -494,7 +502,7 @@
     }
 
     control.addEventListener('pointerdown', function (event) {
-      if (event.button !== 0 && event.pointerType !== 'touch') return;
+      if (activePointer !== null || (event.button !== 0 && event.pointerType !== 'touch')) return;
       if (introActive) {
         window.cancelAnimationFrame(animationFrame);
         animationFrame = null;
@@ -513,6 +521,8 @@
       pointerVelocity = { x: 0, y: 0 };
       lastPointerSample = { x: local.x, y: local.y, time: event.timeStamp };
       pointerMoved = false;
+      pullAxis = null;
+      suppressClick = false;
       allowPointerClick = true;
       dragging = true;
       dragTarget = { x: bob.x, y: bob.y };
@@ -527,7 +537,10 @@
 
     function finishPointer(event, cancelled) {
       if (event.pointerId !== activePointer) return;
-      var toggled = !cancelled && shouldToggleFromPull(pullDelta.x, pullDelta.y);
+      if (dimmer && !cancelled) updateDrag(event);
+      var toggled = !cancelled && (dimmer ? pullAxis === 'vertical' && pullDelta.y >= PULL_THRESHOLD :
+        shouldToggleFromPull(pullDelta.x, pullDelta.y));
+      if (pullAxis === 'horizontal') dimmer.finish(cancelled);
       if (toggled) toggle();
       suppressClick = pointerMoved || toggled;
       allowPointerClick = !pointerMoved && !cancelled;
@@ -549,7 +562,7 @@
       finishPointer(event, true);
     });
     control.addEventListener('lostpointercapture', function (event) {
-      finishPointer(event, false);
+      finishPointer(event, Boolean(dimmer));
     });
 
     function kickChain() {

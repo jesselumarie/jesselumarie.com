@@ -30,16 +30,18 @@ function openRoom(saved, light = 'day') {
   const window = new EventTarget();
   pull.offsetWidth = 44;
   controls['pull-beads'] = {querySelectorAll: () => []};
-  window.mountLampPull = (control, toggle) => {
+  let slide;
+  window.mountLampPull = (control, toggle, isLit, reflect, dimming) => {
     assert.equal(control, pull);
     pull.addEventListener('click', toggle);
+    slide = dimming;
   };
   runInNewContext(source, {document, localStorage, window, MutationObserver});
   const beforePaint = Number(levels['--room-level']);
   document.dispatchEvent(new Event('readystatechange'));
   document.dispatchEvent(new Event('DOMContentLoaded'));
   const dimmer = controls['notepad-dimmer'];
-  return {beforePaint, levels, storage, controls, changeSky(light) {
+  return {beforePaint, levels, storage, controls, slide, changeSky(light) {
     document.documentElement.dataset.light = light;
     onSkyChange?.();
   }, toggle: () => controls['room-switch'].dispatchEvent(new Event('click')), dim(n) {
@@ -147,4 +149,28 @@ test('the two wall keys step actual light output, share the notepad value and re
   press('room-darker');
   assert.equal(room.controls['room-switch']['aria-checked'], 'false');
   assert.equal(room.controls['notepad-dimmer'].value, '0');
+});
+
+test('a sideways pull previews continuously from its starting brightness and commits once on release', () => {
+  const room = openRoom(undefined, 'night');
+  const read = () => Number(room.levels['--room-level']);
+  room.slide.move(-14);
+  assert.ok(read() < .25);
+  room.slide.move(14);
+  const brighter = read();
+  assert.ok(brighter > .25 && brighter < 1);
+  assert.equal(room.storage.size, 0);
+  room.slide.finish(false);
+  assert.equal(openRoom(room.storage).beforePaint, brighter);
+  room.slide.move(-80);
+  assert.equal(read(), 0);
+  room.slide.finish(true);
+  assert.equal(read(), brighter);
+  room.toggle();
+  room.slide.move(80);
+  assert.equal(read(), 1, 'a rightward pull can brighten an unlit room');
+  room.slide.finish(true);
+  assert.equal(read(), 0);
+  room.toggle();
+  assert.equal(read(), brighter, 'cancelling also restores the brightness remembered by the switch');
 });

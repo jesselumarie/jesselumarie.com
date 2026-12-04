@@ -31,6 +31,7 @@
     const darker = document.getElementById('room-darker');
     const brighter = document.getElementById('room-brighter');
     let skyObserver;
+    let pullStart;
 
     function update() {
       expose();
@@ -40,6 +41,8 @@
       dimmer.setAttribute('aria-valuetext', dimmer.value + '%');
       dimmer.title = 'Room light brightness · ' + dimmer.value + '%';
       const status = mode === 'on' ? level + '% brightness' : 'Room lights off';
+      pull.setAttribute('data-brightness', (mode === 'on' ? level : 0) + '%');
+      pull.setAttribute('aria-description', status + '. Pull down or tap to switch. Drag or press Left to dim and Right to brighten.');
       darker.setAttribute('aria-description', status);
       brighter.setAttribute('aria-description', status);
     }
@@ -68,6 +71,11 @@
     }
     darker.addEventListener('click', () => stepBrightness(-10));
     brighter.addEventListener('click', () => stepBrightness(10));
+    pull.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      stepBrightness(event.key === 'ArrowLeft' ? -10 : 10);
+    });
     dimmer.addEventListener('input', () => setBrightness(Number(dimmer.value)));
     dimmer.addEventListener('change', save);
 
@@ -89,13 +97,37 @@
         const tip = points[points.length - 1];
         weight.setAttribute('cx', tip.x);
         weight.setAttribute('cy', tip.y + 1.2);
+      }, {
+        move(dx) {
+          pullStart ??= {level, mode};
+          const start = pullStart.mode === 'on' ? pullStart.level : 0;
+          // Leave a little slack before changing the light. A 56px sweep spans the scale.
+          const travel = Math.sign(dx) * Math.max(0, Math.abs(dx) - 6);
+          const next = Math.max(0, Math.min(100, start + Math.round(travel * 2)));
+          const nextMode = next === start ? pullStart.mode : next > 0 ? 'on' : 'zero';
+          const nextLevel = next || pullStart.level;
+          if (mode === nextMode && level === nextLevel) return;
+          mode = nextMode;
+          level = nextLevel;
+          update();
+        },
+        finish(cancelled) {
+          if (cancelled) {
+            ({level, mode} = pullStart);
+            update();
+          } else if (level !== pullStart.level || mode !== pullStart.mode) {
+            skyObserver?.disconnect();
+            save();
+          }
+          pullStart = null;
+        },
       });
     }
     if (!hasSavedLevel) {
       level = defaultLevel();
       skyObserver = new MutationObserver(() => {
         const next = defaultLevel();
-        if (next !== level) {
+        if (!pullStart && next !== level) {
           level = next;
           update();
         }

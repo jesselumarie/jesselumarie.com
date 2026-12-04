@@ -34,7 +34,8 @@
   <link rel="stylesheet" href="/glass/reflection.css" data-inline>
   <link rel="stylesheet" href="/glass/room-light.css" data-inline>
   <link rel="stylesheet" href="/glass/room-pull.css" data-inline>
-  <script src="/theme-toggle.js?v=glass-dimmer" defer></script>
+  <link rel="preload" href="/glass/light-foley.wav" as="fetch" crossorigin>
+  <script src="/theme-toggle.js?v=room-sounds" defer></script>
   <script src="/glass/sky/suncalc.js" data-inline></script>
   <script src="/glass/camera.js" data-inline></script>
   <script src="/glass/daylight.js" data-inline></script>
@@ -340,7 +341,7 @@
           <label for="notepad-dimmer">Room brightness</label>
           <input id="notepad-dimmer" type="range" min="0" max="100" step="1" value="100">
         </div>
-        <label class="marker-sounds" hidden><input type="checkbox" id="marker-sounds" checked> Marker and eraser sounds</label>
+        <label class="marker-sounds" hidden><input type="checkbox" id="marker-sounds" checked> Window sounds</label>
         <div class="writing-actions">
           <button type="button" id="undo-glass" aria-keyshortcuts="Meta+Z Control+Z" title="Undo (⌘Z or Ctrl+Z)" hidden disabled>Undo</button>
           <button type="button" id="redo-glass" aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z Control+Y" title="Redo (⌘⇧Z or Ctrl+Shift+Z)" hidden disabled>Redo</button>

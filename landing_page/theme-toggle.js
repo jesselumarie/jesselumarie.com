@@ -421,11 +421,6 @@
       animationFrame = window.requestAnimationFrame(lowerChain);
     }
 
-    function toggle() {
-      playSwitchClick();
-      onToggle();
-    }
-
     function localPointer(event) {
       var rect = canvas.getBoundingClientRect();
       return {
@@ -444,7 +439,7 @@
         if (!pullAxis && Math.max(Math.abs(pullDelta.x), Math.abs(pullDelta.y)) >= 7) {
           pullAxis = Math.abs(pullDelta.x) > Math.abs(pullDelta.y) ? 'horizontal' : 'vertical';
         }
-        if (pullAxis === 'horizontal') dimmer.move(pullDelta.x);
+        if (pullAxis === 'horizontal') dimmer.move(pullDelta.x, event);
       }
 
       var rawX = bobStart.x + pullDelta.x;
@@ -541,7 +536,7 @@
       var toggled = !cancelled && (dimmer ? pullAxis === 'vertical' && pullDelta.y >= PULL_THRESHOLD :
         shouldToggleFromPull(pullDelta.x, pullDelta.y));
       if (pullAxis === 'horizontal') dimmer.finish(cancelled);
-      if (toggled) toggle();
+      if (toggled) onToggle(event);
       suppressClick = pointerMoved || toggled;
       allowPointerClick = !pointerMoved && !cancelled;
       activePointer = null;
@@ -575,14 +570,14 @@
     control.addEventListener('click', function (event) {
       if (suppressClick || (event.detail > 0 && !allowPointerClick)) return;
       allowPointerClick = false;
-      toggle();
+      onToggle(event);
       if (!motionQuery.matches) kickChain();
     });
 
     control.addEventListener('keydown', function (event) {
       if (event.repeat || (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar')) return;
       event.preventDefault();
-      toggle();
+      onToggle(event);
       if (!motionQuery.matches) kickChain();
     });
 
@@ -647,6 +642,7 @@
 
     applyTheme(theme, false);
     redraw = mountLampPull(control, function () {
+      playSwitchClick();
       applyTheme(theme === 'dark' ? 'light' : 'dark', true);
     }, function () { return theme === 'dark'; });
   }

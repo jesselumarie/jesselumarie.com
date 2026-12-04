@@ -8,21 +8,39 @@
 
 * { box-sizing: border-box; }
 
+@property --lit-white-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff5dc;
+}
+
 html {
   background: #dededb;
   --marker-blue: #08275b;
   --marker-white: #fff5dc;
+  /* Light scattered by the white deposit adds in linear RGB. The room lamp
+     supplies the warm return; twilight and transmitted moonlight supply the rest. */
+  --night-sky-ink: color-mix(in srgb-linear, #111925, #314150 calc(100% * var(--moonlight, 0) * var(--direct-sun, .7)));
+  --unlit-share: calc(100% * (1 - var(--room-level, 1)) * var(--night, 0) * (.87 + .13 * var(--deep-night, 0)));
+  --lit-white-ink: color-mix(in srgb-linear, var(--marker-white), var(--night-sky-ink) var(--unlit-share));
   --ink: var(--marker-blue);
   --horizon-ink: var(--ink);
-  --lower-ink: var(--marker-white);
+  --lower-ink: var(--lit-white-ink);
 }
 
 html[data-ink="cream"] {
-  --ink: var(--marker-white);
+  --ink: var(--lit-white-ink);
   --horizon-ink: #011035;
 }
 
-html[data-light="night"] { --horizon-ink: var(--marker-white); }
+html[data-light="night"] { --horizon-ink: var(--lit-white-ink); }
+html[data-ink="cream"] .pane a:focus-visible { color: var(--marker-white); }
+@media (prefers-reduced-motion: no-preference) {
+  html { transition: --lit-white-ink 180ms ease-out; }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  html { --lit-white-ink: var(--marker-white); }
+}
 html[data-ink="navy"] { --head-reflection: .34; }
 html[data-weather="fog"][data-ink="navy"] {
   --lower-ink: var(--ink);

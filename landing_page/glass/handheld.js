@@ -54,6 +54,7 @@
   // The timeline resolves a year beyond its published scenes to its latest scene.
   const lastYear = new Date().getUTCFullYear();
   const family = 'https://lumarie.family/';
+  const soundtrack = family + 'assets/audio/you-got-what-i-need-8bit.mp3';
   pickup.addEventListener('click', event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -67,8 +68,10 @@
       <div class="gb-actions">
         <button type="button" data-close autofocus>Put down</button>
         <button type="button" class="gb-size">Enlarge screen</button>
+        <button type="button" class="gb-music" aria-label="Game Boy music" aria-pressed="false" title="Play music"><span aria-hidden="true">♫</span></button>
         <a href="https://lumarie.family/" target="_blank" rel="noopener noreferrer" aria-label="Open lumarie.family in a new tab">lumarie.family ↗</a>
       </div>
+      <audio src="${soundtrack}" preload="none" loop></audio>
       <span class="gb-announce" aria-live="polite"></span>`;
 
     const shell = dialog.querySelector('.gb-shell');
@@ -98,6 +101,23 @@
     const touch = lcd.querySelector('button');
     const size = dialog.querySelector('.gb-size');
     const colors = dialog.querySelector('.gb-select');
+    const music = dialog.querySelector('.gb-music');
+    const audio = dialog.querySelector('audio');
+
+    function showMusicState(playing) {
+      music.setAttribute('aria-pressed', String(playing));
+      music.title = playing ? 'Pause music' : 'Play music';
+    }
+
+    function playMusic() {
+      // Call play directly in the user gesture; an iframe load cannot inherit it reliably.
+      void audio.play().catch(() => showMusicState(false));
+    }
+
+    audio.addEventListener('playing', () => showMusicState(true));
+    for (const event of ['pause', 'error', 'ended']) {
+      audio.addEventListener(event, () => showMusicState(false));
+    }
     colors.setAttribute('aria-pressed', 'false');
     const link = dialog.querySelector('a');
     const announcement = dialog.querySelector('.gb-announce');
@@ -107,8 +127,9 @@
       year = Math.max(firstYear, Math.min(lastYear, nextYear));
       const destination = family + year;
       // Stay on the window's history entry while paging through the cartridge.
-      if (screen.hasAttribute('src')) screen.contentWindow.location.replace(destination);
-      else screen.src = destination;
+      const embedded = destination + '?embed=gameboy';
+      if (screen.hasAttribute('src')) screen.contentWindow.location.replace(embedded);
+      else screen.src = embedded;
       link.href = destination;
       announcement.textContent = year === lastYear ? 'Latest family scene' : 'Family timeline, ' + year;
     }
@@ -133,7 +154,10 @@
       if (event.target === dialog || button?.hasAttribute('data-close')) dialog.close();
       else if (button?.dataset.year) changeYear(button.dataset.year);
       else if (button === touch || button === size || button?.hasAttribute('data-enlarge')) changeSize();
-      else if (button === colors) colors.setAttribute('aria-pressed', String(shell.toggleAttribute('data-color')));
+      else if (button === music) {
+        if (audio.paused) playMusic();
+        else audio.pause();
+      } else if (button === colors) colors.setAttribute('aria-pressed', String(shell.toggleAttribute('data-color')));
     });
     // Keep the pressed direction under the pointer while the rocker tilts.
     // Dragging off the key releases it, just like an ordinary button.
@@ -184,12 +208,14 @@
     dialog.addEventListener('focus', () => putDown.focus({ preventScroll: true }));
     dialog.addEventListener('close', () => {
       window.removeEventListener('blur', clearPad);
+      audio.pause();
       dialog.remove();
       pickup.focus({ preventScroll: true });
     }, { once: true });
 
     document.body.append(dialog);
     dialog.showModal();
+    playMusic();
     tune(year);
   });
 })();

@@ -7,6 +7,11 @@
   // The timeline resolves a year beyond its published scenes to its latest scene.
   const lastYear = new Date().getUTCFullYear();
   const family = 'https://lumarie.family/';
+  // Evan-Amos, public domain: https://commons.wikimedia.org/wiki/File:Game-Boy-Original.jpg
+  const faceUrl = '/glass/game-boy-dmg.jpg';
+  function warmFace() { new Image().src = faceUrl; }
+  pickup.addEventListener('pointerenter', warmFace, { once: true });
+  pickup.addEventListener('focus', warmFace, { once: true });
   pickup.addEventListener('click', event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -16,34 +21,33 @@
     dialog.className = 'gb-dialog';
     dialog.setAttribute('aria-label', 'Game Boy with the Lumarie family timeline');
     dialog.innerHTML = `
+      <svg width="0" height="0" class="gb-stencil" aria-hidden="true" focusable="false">
+        <defs><clipPath id="gb-outline" clipPathUnits="objectBoundingBox">
+          <path transform="scale(.001666667 .001041667)" d="M24 49 Q24 36 35 29 L52 18 Q62 13 85 12 L103 12 Q112 4 125 8 L138 13 L550 37 Q579 38 581 56 L580 465 L577 480 L577 635 L575 651 L577 836 C578 863 566 882 546 896 C521 925 479 948 436 947 L42 915 Q27 913 27 892 L24 83 L28 77 L24 74 Z"/>
+        </clipPath>
+        </defs>
+      </svg>
       <div class="gb-shell">
-        <div class="gb-cap" aria-hidden="true"><span>◀ OFF · ON ▶</span></div>
-        <div class="gb-bezel" aria-hidden="true">
-          <span class="gb-bezel-stripes">DOT MATRIX WITH STEREO SOUND</span>
-          <span class="gb-led">BATTERY</span>
-        </div>
+        <img class="gb-face" src="${faceUrl}" width="900" height="1440" alt="" draggable="false">
+        <span class="gb-led" aria-hidden="true"></span>
         <div class="gb-screen">
           <iframe title="Lumarie family timeline" tabindex="-1" inert></iframe>
           <button type="button" class="gb-screen-touch" aria-label="Enlarge the family timeline" title="Enlarge screen"></button>
         </div>
-        <div class="gb-brand" aria-hidden="true"><b>Nintendo</b> <i>GAME BOY</i><sup>™</sup></div>
         <div class="gb-pad" role="group" aria-label="Timeline years">
-          <span class="gb-cross" aria-hidden="true"></span>
           <button type="button" data-year="first" aria-label="First year" title="First year"></button>
           <button type="button" data-year="previous" aria-label="Previous year" title="Previous year"></button>
           <button type="button" data-year="next" aria-label="Next year" title="Next year"></button>
           <button type="button" data-year="last" aria-label="Last year" title="Last year"></button>
         </div>
         <div class="gb-ab">
-          <button type="button" class="gb-b" data-close title="Put down" aria-label="B: Put down"><span>B</span></button>
-          <button type="button" class="gb-a" data-enlarge title="Enlarge screen" aria-label="A: Enlarge screen"><span>A</span></button>
+          <button type="button" class="gb-b" data-close title="Put down" aria-label="B: Put down"></button>
+          <button type="button" class="gb-a" data-enlarge title="Enlarge screen" aria-label="A: Enlarge screen"></button>
         </div>
         <div class="gb-pills">
-          <button type="button" class="gb-select" title="Show original colors" aria-label="Show original colors" aria-pressed="false"><span>SELECT</span></button>
-          <button type="button" data-enlarge title="Enlarge screen" aria-label="Start: Enlarge screen"><span>START</span></button>
+          <button type="button" class="gb-select" title="Show original colors" aria-label="Show original colors" aria-pressed="false"></button>
+          <button type="button" data-enlarge title="Enlarge screen" aria-label="Start: Enlarge screen"></button>
         </div>
-        <div class="gb-grille" aria-hidden="true">${'<i></i>'.repeat(6)}</div>
-        <span class="gb-phones" aria-hidden="true">PHONES</span>
       </div>
       <div class="gb-actions">
         <button type="button" data-close autofocus>Put down</button>
@@ -53,6 +57,7 @@
       <span class="gb-announce" aria-live="polite"></span>`;
 
     const shell = dialog.querySelector('.gb-shell');
+    const face = dialog.querySelector('.gb-face');
     const screen = dialog.querySelector('iframe');
     const touch = dialog.querySelector('.gb-screen-touch');
     const size = dialog.querySelector('.gb-size');
@@ -113,5 +118,11 @@
     document.body.append(dialog);
     dialog.showModal();
     tune(year);
+    face.decode().then(() => { dialog.dataset.faceReady = ''; }).catch(() => {
+      if (!dialog.open) return;
+      if (!dialog.hasAttribute('data-expanded')) changeSize();
+      size.hidden = true;
+      putDown.focus({ preventScroll: true });
+    });
   });
 })();

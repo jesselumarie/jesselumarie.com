@@ -282,7 +282,8 @@ body {
 .sill-eraser::before { aspect-ratio: 272 / 96; background-image: url("sill-eraser.webp"); }
 .sill-notepad::before { aspect-ratio: 240 / 78; background-image: url("sill-notepad.webp"); }
 .sill-moogle::before { aspect-ratio: 274 / 337; background-image: url("sill-moogle.webp"); }
-.sill-gameboy::before { aspect-ratio: 480 / 135; background-image: url("sill-gameboy.webp"); }
+/* DMG-01 front texture from Evan-Amos’ public-domain Game-Boy-Original photograph. */
+.sill-gameboy::before { aspect-ratio: 554 / 204; background-image: url("sill-gameboy.webp"); }
 .sill-book::before { aspect-ratio: 600 / 116; background-image: url("sill-book.webp"); }
 body:has(#glass-book[open]) .sill-book .sill-footprint,
 body:has(.gb-dialog[open]) .sill-gameboy .sill-footprint,

@@ -51,11 +51,16 @@ async function capture(page, dir, shot) {
   for (let i = 0; i < shot.seconds * fps; i++) {
     const t = i / (shot.seconds * fps - 1);
     const minute = Math.round(shot.start + t * (shot.end - shot.start));
-    await page.evaluate(({ minute, cloudTime }) => {
+    await page.evaluate(({ minute, cloudTime, roomLevel }) => {
       const time = document.getElementById('preview-time');
       if (Number(time.value) !== minute) {
         time.value = minute;
         time.dispatchEvent(new Event('input'));
+      }
+      const dimmer = document.getElementById('room-dimmer');
+      if (Number(dimmer.value) !== roomLevel) {
+        dimmer.value = roomLevel;
+        dimmer.dispatchEvent(new Event('input'));
       }
       const report = document.getElementById('weather-report');
       if (report.textContent.startsWith('Preview · ')) report.textContent = report.textContent.slice(10);
@@ -66,6 +71,8 @@ async function capture(page, dir, shot) {
       }
     }, {
       minute,
+      // Pull the room lights down during the moon shot so the stars come through.
+      roomLevel: shot.name === 'moon' ? Math.round(100 * Math.min(1, Math.max(0, (.72 - t) / .46))) : 100,
       cloudTime: 26000 + t * (shot.start === shot.end ? shot.seconds * 1000 : 54000),
     });
     const step = Math.round((i + 1) * 1000 / fps) - Math.round(i * 1000 / fps);

@@ -193,8 +193,8 @@
     previews.set(value, { code: 2, effect: 'cloudy', clouds, report: 'Preview · ' + label });
   }
   weatherSelect.append(layerGroup);
-  let previewMinute = null;
-  let day = previewDay(Date.now());
+  let day = previewDay(daylight.nightPreview ?? Date.now());
+  let previewMinute = daylight.nightPreview == null ? null : Math.floor((daylight.nightPreview - day.start) / minute);
   let playing = false;
   let sunsetPreview;
   let frame;
@@ -338,14 +338,10 @@
     symbol.setAttribute('href', '#' + icon);
 
     slider.max = String(day.length - 1);
-    if (simulatingTime) {
-      slider.value = String(previewMinute);
-    } else {
-      const { year, month, day: date } = localParts(now);
-      const today = [year, String(month).padStart(2, '0'), String(date).padStart(2, '0')].join('-');
-      if (dateInput.value !== today) dateInput.value = today;
-      slider.value = String(Math.floor((now - day.start) / minute));
-    }
+    const { year, month, day: date } = localParts(instant);
+    const calendarDate = [year, String(month).padStart(2, '0'), String(date).padStart(2, '0')].join('-');
+    if (dateInput.value !== calendarDate) dateInput.value = calendarDate;
+    slider.value = String(previewMinute ?? Math.floor((now - day.start) / minute));
     const time = clock.format(instant);
     localTime.textContent = time;
     sliderClock.value = time;
@@ -424,8 +420,6 @@
     sunsetPreview = match;
     day = match.day;
     if (!resume) previewMinute = match.start;
-    const date = localParts(day.start);
-    dateInput.value = [date.year, String(date.month).padStart(2, '0'), String(date.day).padStart(2, '0')].join('-');
     if (!resume) weatherSelect.value = '2';
     if (menu.open) {
       menu.open = false;

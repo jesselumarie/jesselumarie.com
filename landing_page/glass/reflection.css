@@ -1,29 +1,27 @@
-/* Looking into the end pane, the adjoining casements and oak window seat
-   recede into the room. Only their reflected light adds to the outdoor view. */
+/* The lit end pane returns the opposite casement, two small lights and the
+   edge of the oak seat. Black in this exposure transmits the outdoor view. */
 .glass-surface {
   --room-exposure: url("room-reflection.webp");
-  --room-light: calc(var(--night, 0) * var(--night, 0));
+  --room-light: calc(var(--room-level, 1) * var(--night, 0));
 }
 
 .glass-surface::before, .glass-surface::after {
   content: "";
   position: absolute;
-  inset: auto 0 0;
-  height: min(100%, 120cqw);
-  background: var(--room-exposure) 78% 66% / cover no-repeat;
-  mask-image: linear-gradient(transparent, black 19%);
+  inset: 0;
+  background: var(--room-exposure) 34% 54% / cover no-repeat;
   mix-blend-mode: screen;
 }
 
 .glass-surface::before {
-  opacity: calc(.28 * var(--room-light));
-  filter: blur(1.2px);
+  opacity: calc(.78 * var(--room-light));
+  filter: blur(.8px);
 }
 
 /* The back surface returns a weaker, slightly displaced image to the eye. */
 .glass-surface::after {
   transform: translate(3.5px, -1.75px);
-  opacity: calc(.05 * var(--room-light));
+  opacity: calc(.045 * var(--room-light));
   filter: blur(1.7px);
 }
 
@@ -31,5 +29,9 @@
    displacement is a thickness of glass, independent of the size of the nib. */
 html[data-light="night"] .pane {
   --ink-reflection: var(--front-return)
-    drop-shadow(2.5px -1.25px .75px rgb(206 219 231 / calc(.32 * max(0, var(--night, 0) - .64))));
+    drop-shadow(2.5px -1.25px .75px rgb(206 219 231 / calc(.32 * var(--room-level, 1) * max(0, var(--night, 0) - .64))));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .glass-surface::before, .glass-surface::after { transition: opacity 180ms ease-out; }
 }

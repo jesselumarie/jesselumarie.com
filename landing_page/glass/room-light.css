@@ -1,0 +1,151 @@
+.window {
+  --wall-width: 42px;
+  padding-left: calc(var(--jamb) + var(--wall-width));
+}
+.window::after { left: calc(var(--jamb) + var(--wall-width)); }
+.frame-photo::before, .frame-photo::after { left: var(--wall-width); }
+
+/* Mirror a sliver of the actual plaster at the join. Its photographed corners,
+   gasket thickness and sill still use the original nine-slice dimensions. */
+.room-wall {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--wall-width);
+  transform: scaleX(-1);
+}
+.room-wall::before, .room-wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: solid transparent;
+  border-width: calc(var(--jamb) + 1px) 0 calc(var(--sill) + 2px) var(--wall-width);
+  border-image-source: var(--frame-preview-image);
+  border-image-slice: 15.527344% 0 20.898438% 2%;
+  border-image-repeat: stretch;
+}
+
+.room-wall::after {
+  border-image-source: url("window-recess.jpg");
+  opacity: 0;
+}
+.frame-ready .room-wall::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .room-wall::after { transition: opacity var(--photo-fade, 0s) ease; }
+}
+
+.room-light {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  bottom: calc(var(--sill) + 13cqh);
+  display: flex;
+  width: 88px;
+  height: 66px;
+  /* The molded plastic receives both sky bounce and light from the room. */
+  filter: brightness(calc(.97 - var(--night, 0) * (.43 - .39 * var(--room-level, 1))));
+}
+.room-light[hidden] { display: none; }
+.room-light::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 1px;
+  bottom: 1px;
+  width: 43px;
+  border: 1px solid #bcb8a9;
+  border-radius: 2px;
+  background:
+    linear-gradient(76deg, transparent 39%, #938e815e 46% 53%, transparent 61%) center 7% / 3px 3px no-repeat,
+    linear-gradient(100deg, transparent 39%, #938e8175 46% 53%, transparent 61%) center 93% / 3px 3px no-repeat,
+    radial-gradient(ellipse, #e6e1d4 30%, #aba696 58%, transparent 74%) center 7% / 4px 4px no-repeat,
+    radial-gradient(ellipse, #ddd9cd 30%, #a59f90 58%, transparent 74%) center 93% / 4px 4px no-repeat,
+    linear-gradient(112deg, #eeeade, #dcd8ca 66%, #cecabb);
+  box-shadow: inset 1px 1px 1px #fffaf0, inset -1px -1px 1px #a9a597, .8px 1.4px 2px #29281968;
+}
+#room-switch, .room-slider {
+  margin: 0;
+  position: relative;
+  width: 44px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#room-switch { appearance: none; cursor: pointer; }
+#room-switch::after {
+  content: "";
+  position: absolute;
+  top: 22%;
+  bottom: 22%;
+  right: 1px;
+  width: 18px;
+  border: 1px solid #a09b8c;
+  border-radius: 1.2px;
+  background: linear-gradient(174deg, #d4cfc0, #e3dfd2 37%, #eae7db 88%, #c5bfaf);
+  box-shadow: 0 0 0 1px #c0baaa, 0 1.2px 1.3px #686453a1, inset .5px .5px .6px #faf6eb;
+}
+#room-switch[aria-checked="false"]::after {
+  background: linear-gradient(174deg, #f2eee2, #e6e2d5 30%, #d3cebf 91%, #b7b1a2);
+  box-shadow: 0 0 0 1px #bab6a8, 0 -.8px 1.3px #5b5748b0, inset .5px 1.6px .7px #fffaf0;
+}
+.room-rail {
+  position: absolute;
+  top: 23%;
+  bottom: 23%;
+  left: 1px;
+  width: 4px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #817b6a, #aaa390 45%, #c9c3b2);
+  box-shadow: .6px 0 .5px #faf5e7;
+  pointer-events: none;
+}
+.room-rail::after {
+  content: "";
+  position: absolute;
+  left: -1.4px;
+  bottom: calc((100% - 7px) * var(--dimmer-position, 1));
+  width: 7px;
+  height: 7px;
+  border-radius: 1.3px;
+  background: linear-gradient(#f7f2e3, #d8d1c0 46%, #c5beaf 51%, #e2dccd 73%, #c8c2b2);
+  box-shadow: .2px .9px 1.4px #4e493c;
+}
+#room-dimmer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 10px 0;
+  opacity: 0;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  touch-action: none;
+  cursor: ns-resize;
+}
+#room-switch:focus-visible { outline: none; }
+#room-switch:focus-visible::after, #room-dimmer:focus-visible + .room-rail {
+  outline: 2px solid var(--marker-blue);
+  outline-offset: 3px;
+}
+
+/* A narrow wall plate uses a slide above a short paddle so their native
+   touch targets stay separate, even beside the smallest portrait pane. */
+@media (max-width: 1100px) {
+  .window { --wall-width: clamp(16px, calc(46px - var(--jamb) * .55), 28px); }
+  .room-light { flex-direction: column-reverse; height: 88px; width: 44px; }
+  .room-light::before { left: 5px; width: 30px; top: 4px; bottom: 4px; }
+  #room-switch, .room-slider { height: 44px; }
+  #room-switch::after { width: 17px; right: 15px; top: 4px; bottom: 12px; }
+  .room-rail { left: 19px; top: 13px; bottom: 2px; }
+  #room-dimmer { padding: 8px 0 0; }
+}
+@media (forced-colors: active) {
+  .room-light { filter: none; }
+  .room-light::before { border-color: ButtonText; }
+  #room-switch::after, .room-rail { border: 1px solid ButtonText; }
+  #room-switch[aria-checked="true"]::after, .room-rail::after { background: Highlight; }
+  #room-switch:focus-visible::after, #room-dimmer:focus-visible + .room-rail { outline-color: Highlight; }
+}

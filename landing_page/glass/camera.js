@@ -66,6 +66,28 @@
     return project;
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { ridgeProjector };
-  else window.GlassCamera = { ridgeProjector };
+  // The share of a circular source above the local slope of the photographed skyline.
+  function exposedDisc({ x, y }, radius, skylineY) {
+    const clearance = skylineY(x, true) - y;
+    const rise = (skylineY(x + radius, true) - skylineY(x - radius, true)) / 2;
+    const limb = Math.max(-1, Math.min(1, clearance / Math.hypot(radius, rise)));
+    return (Math.acos(-limb) + limb * Math.sqrt(1 - limb * limb)) / Math.PI;
+  }
+
+  const fullRidge = ridgeProjector({ left: 0, top: 0, width: 2000, height: 367 });
+  function sillRay(azimuth, elevation, radius = .00465) {
+    const bearing = azimuth * rad - heading;
+    const forward = Math.cos(bearing);
+    if (elevation <= 0 || forward <= 0) return { x: 0, y: 0, strength: 0 };
+    const point = fullRidge(azimuth, elevation);
+    const visible = exposedDisc(point, point.scale * radius, fullRidge.skylineY);
+    // Shadow displacement per unit of object height on the horizontal sill.
+    const reach = Math.min(4.5, 1 / Math.tan(elevation * rad));
+    return { x: -Math.sin(bearing) * reach, y: forward * reach,
+      strength: visible * Math.min(1, 2 * forward * Math.cos(elevation * rad)) };
+  }
+
+  const api = { ridgeProjector, exposedDisc, sillRay };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else window.GlassCamera = api;
 })();

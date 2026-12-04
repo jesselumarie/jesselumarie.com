@@ -1,7 +1,11 @@
 // Apply the remembered exposure before the browser can paint the window.
 (() => {
   const key = 'jl-glass-room-light';
-  let level = 100;
+  const root = document.documentElement;
+  // A quarter of the seven-dot scale lights two lenses at night.
+  const defaultLevel = () => root.dataset.light === 'night' ? 25 : 100;
+  let level = defaultLevel();
+  let hasSavedLevel = false;
   // The power paddle remembers the last nonzero brightness.
   let mode = 'on';
   try {
@@ -10,11 +14,12 @@
         ['on', 'off', 'zero'].includes(saved.mode)) {
       level = saved.level;
       mode = saved.mode;
+      hasSavedLevel = true;
     }
   } catch {}
 
   function expose() {
-    document.documentElement.style.setProperty('--room-level', String(mode === 'on' ? level / 100 : 0));
+    root.style.setProperty('--room-level', String(mode === 'on' ? level / 100 : 0));
   }
   expose();
 
@@ -25,6 +30,7 @@
     const dimmer = document.getElementById('notepad-dimmer');
     const darker = document.getElementById('room-darker');
     const brighter = document.getElementById('room-brighter');
+    let skyObserver;
 
     function update() {
       expose();
@@ -41,12 +47,14 @@
       try { localStorage.setItem(key, JSON.stringify({level, mode})); } catch {}
     }
     function toggle() {
+      skyObserver?.disconnect();
       mode = mode === 'on' ? 'off' : 'on';
       update();
       save();
     }
     rocker.addEventListener('click', toggle);
     function setBrightness(value) {
+      skyObserver?.disconnect();
       if (value > 0) level = value;
       mode = value > 0 ? 'on' : 'zero';
       update();
@@ -82,6 +90,17 @@
         weight.setAttribute('cx', tip.x);
         weight.setAttribute('cy', tip.y + 1.2);
       });
+    }
+    if (!hasSavedLevel) {
+      level = defaultLevel();
+      skyObserver = new MutationObserver(() => {
+        const next = defaultLevel();
+        if (next !== level) {
+          level = next;
+          update();
+        }
+      });
+      skyObserver.observe(root, {attributes: true, attributeFilter: ['data-light']});
     }
     update();
     panel.hidden = pull.hidden = false;

@@ -5,6 +5,7 @@
   const ephemeris = node ? require('./sky/suncalc.js') : window.SunCalc;
   const catalog = node ? require('./sky/stars.js') : window.GlassStars;
   const { latitude, longitude, smoothWeight } = node ? require('./daylight.js') : window.GlassDaylight;
+  const { exposedDisc } = node ? require('./camera.js') : window.GlassCamera;
   const rad = Math.PI / 180;
   const day = 86400000;
   const epoch = Date.UTC(2000, 0, 1, 12);
@@ -125,10 +126,7 @@
     const clearance = skyline - y;
     // The photograph clips the actual disc. Its exposed area controls the bloom
     // on the sky and the glare on the glass as the limb slips behind the rock.
-    const left = skylineY?.(x - radius, true) ?? skyline;
-    const right = skylineY?.(x + radius, true) ?? skyline;
-    const limb = Math.max(-1, Math.min(1, clearance / Math.hypot(radius, (right - left) / 2)));
-    const exposed = (Math.acos(-limb) + limb * Math.sqrt(1 - limb * limb)) / Math.PI;
+    const exposed = exposedDisc(point, radius, skylineY ?? (() => skyline));
     // The photographic clouds in front of this canvas occlude the emitter
     // locally. A gap in a broken cloud bank can still reveal the bright core.
     const direct = smoothWeight((transmission - .12) / .55);

@@ -4,6 +4,41 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { runInNewContext } = require('node:vm');
 
+test('the nib lands once per freehand stroke or traced pen path', () => {
+  const window = {}, taps = [];
+  let now = 0;
+  const param = () => ({ setValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
+  const node = () => ({ connect(next) { return next; }, disconnect() {} });
+  const ctx = {
+    sampleRate: 22050, currentTime: 0, destination: node(),
+    createBuffer(channels, length, rate) {
+      return { duration: length / rate, getChannelData: () => new Float32Array(length) };
+    },
+    createGain: () => ({ ...node(), gain: param() }),
+    createBiquadFilter: () => ({ ...node(), frequency: param(), Q: param() }),
+    createBufferSource: () => ({ ...node(), playbackRate: param(), start(t) { if (!this.loop) taps.push(t); } }),
+  };
+  runInNewContext(readFileSync(require.resolve('../landing_page/glass/marker-sound.js'), 'utf8'), {
+    window, document: { getElementById: () => null },
+  });
+  const pen = window.createGlassNib(ctx, () => now);
+  pen.stroke(0, 0);
+  now = .1;
+  pen.stroke(30, 0);
+  pen.lift();
+  now = .2;
+  pen.stroke(30, 0);
+  pen.lift();
+  const path = {};
+  now = .3;
+  pen.trace(path, 2, 1);
+  now = .4;
+  pen.trace(path, 8, 1);
+  now = .5;
+  pen.trace({}, 2, 1);
+  assert.deepEqual(taps, [0, .2, .3, .5]);
+});
+
 test('remembered mute stays silent and blocked strokes are discarded until a gesture', () => {
   const document = new EventTarget(), toggle = new EventTarget(), window = new EventTarget();
   const storage = new Map([['glass-marker-sounds', 'off']]);

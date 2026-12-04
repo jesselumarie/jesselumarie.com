@@ -3,6 +3,7 @@
 
   const node = typeof module !== 'undefined' && module.exports;
   const ephemeris = node ? require('./sky/suncalc.js') : window.SunCalc;
+  const { sillRay } = node ? require('./camera.js') : window.GlassCamera;
   // Photographed viewpoint, checked against the city's address point and
   // rounded to the nearest thousandth of a degree for the public window.
   const latitude = 39.978, longitude = -105.253;
@@ -28,10 +29,16 @@
     // Scattered sunlight keeps fading between civil and astronomical twilight.
     const deepNight = smoothWeight((-elevation - 6) / 12);
     let moonlight = 0;
+    let sill;
     if (deepNight > 0) {
-      const altitude = moon?.geometricElevation ?? ephemeris.getMoonPosition(+date, latitude, longitude).geometricAltitude;
+      const lunar = moon ?? ephemeris.getMoonPosition(+date, latitude, longitude);
+      const altitude = lunar.geometricElevation ?? lunar.geometricAltitude;
       const fraction = moon?.illuminatedFraction ?? ephemeris.getMoonIllumination(+date).fraction;
       moonlight = Math.max(0, Math.sin(altitude * radians)) * fraction ** 3;
+      sill = sillRay(lunar.azimuth, lunar.elevation ?? lunar.altitude, lunar.radius);
+      sill.strength *= .22 * moonlight * deepNight;
+    } else {
+      sill = sillRay(sun.azimuth, sun.elevation ?? sun.altitude ?? elevation, sun.radius);
     }
     const incidence = Math.max(0, faceEast * east + faceUp * up);
     const half = sun.azimuth < 180 ? 'am' : 'pm';
@@ -41,7 +48,7 @@
     return {
       light, half,
       twilight: smoothWeight(1 - elevation / 12),
-      night, sunHeight, deepNight, moonlight,
+      night, sunHeight, deepNight, moonlight, sill,
       faceSun: incidence * smoothWeight((elevation + 0.8) / 6),
       westGlow: smoothWeight(-east) * (1 - sunHeight) * (1 - night),
       lowSun: smoothWeight(1 - elevation / 34) * (1 - night),
@@ -59,6 +66,9 @@
     root.style.setProperty('--face-sun', sun.faceSun.toFixed(4));
     root.style.setProperty('--west-glow', sun.westGlow.toFixed(4));
     root.style.setProperty('--low-sun', sun.lowSun.toFixed(4));
+    root.style.setProperty('--sill-beam', sun.sill.strength.toFixed(4));
+    root.style.setProperty('--sill-shadow-x', sun.sill.x.toFixed(4));
+    root.style.setProperty('--sill-shadow-y', sun.sill.y.toFixed(4));
   }
 
   const api = { latitude, longitude, clock, boulderLight, apply, smoothWeight };

@@ -1,6 +1,15 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { ridgeProjector } = require('../landing_page/glass/camera.js');
+const { ridgeProjector, sillRay } = require('../landing_page/glass/camera.js');
+
+test('sill shadows fall away from a source above the ridge and lengthen in low light', () => {
+  const left = sillRay(245, 30), right = sillRay(285, 30);
+  assert.ok(left.x > 0 && right.x < 0 && left.y > 0 && right.y > 0);
+  assert.ok(left.strength > .9 && right.strength > .9);
+  assert.ok(sillRay(265, 15).y > sillRay(265, 55).y);
+  assert.equal(sillRay(265, 2).strength, 0, 'the local ridge blocks the beam');
+  assert.equal(sillRay(85, 30).strength, 0, 'morning sun is behind the west window');
+});
 
 test('terrain bearings land on the photographed skyline at desktop and phone crops', () => {
   for (const rect of [

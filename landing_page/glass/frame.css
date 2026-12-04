@@ -1,3 +1,9 @@
+@property --sill-flash {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 :root { --view-height: 100vh; }
 @supports (height: 100dvh) {
   :root { --view-height: 100dvh; }
@@ -18,7 +24,10 @@ body {
   --warm-reveal: calc(var(--recess-daylight) * var(--west-glow, 0) * (.5 + .5 * var(--low-sun, 0)));
   --room-spill: calc(var(--room-level, 1) * var(--twilight, 0));
   --recess-light: calc(1 - .12 * var(--twilight, 0) - .44 * var(--night, 0) + .29 * var(--room-spill));
-  --marker-light: calc(1 - .15 * var(--twilight, 0) - .36 * var(--night, 0) + .21 * var(--room-spill) - .035 * var(--cool-shade));
+  --outdoor-beam: calc(var(--sill-beam, 0) * max(0, (var(--direct-sun, .7) - .10) / .90) + .74 * var(--sill-flash, 0));
+  --lamp-beam: calc(var(--room-level, 1) * (.10 + .90 * var(--twilight, 0)) * (1 - .77 * var(--outdoor-beam)));
+  --prop-light: calc(.96 - .15 * var(--twilight, 0) - .36 * var(--night, 0) + .25 * var(--room-spill)
+    + .12 * var(--outdoor-beam) + .30 * var(--sill-flash, 0));
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
@@ -32,6 +41,13 @@ body {
     linear-gradient(135deg, rgb(156 196 235 / calc(.18 * var(--cool-shade))), transparent),
     linear-gradient(155deg, transparent 20%, rgb(255 186 99 / calc(.26 * var(--warm-reveal)))),
     color-mix(in srgb, white, #f2d3a8 calc(85% * var(--room-spill)));
+}
+
+[data-weather="storm"] .window {
+  --sill-shadow-x: var(--flash-shadow-x, 0);
+  --sill-shadow-y: 1.3;
+  /* The flash already supplies its own attack and decay. */
+  --light-fade: 0ms;
 }
 
 /* Blend the registered previews against each other before applying the room lighting. */
@@ -105,9 +121,20 @@ body {
   gap: clamp(5px, 1.15vw, 19px);
 }
 
-.sill-marker, .sill-eraser, .sill-notepad {
-  --prop-pose: rotate(var(--rest-angle, 0deg));
-  --prop-shadow: drop-shadow(0 1px 1px rgb(27 25 20 / .25));
+/* Each object supplies its silhouette and thickness. Contact stays at the sill;
+   light through the window casts forward, the ceiling lamp casts back and right. */
+.sill-prop {
+  --prop-thickness: calc(var(--sill) * .09);
+  --prop-lift: 0px;
+  --cast-height: calc(var(--prop-thickness) + var(--prop-lift));
+  --prop-pose: translateY(calc(-1 * var(--prop-lift))) rotate(calc(var(--rest-angle, 0deg) + var(--lift-angle, 0deg)));
+  --prop-shadow:
+    drop-shadow(0 calc(1px + var(--prop-lift)) calc(.7px + .35 * var(--prop-lift)) rgb(29 23 19 / .17))
+    drop-shadow(calc(.94 * var(--cast-height)) calc(var(--prop-lift) - .65 * var(--cast-height))
+      calc(1px + .28 * var(--cast-height)) rgb(27 24 22 / calc(.54 * var(--lamp-beam))))
+    drop-shadow(calc(var(--sill-shadow-x, 0) * var(--cast-height))
+      calc(var(--prop-lift) + .55 * var(--sill-shadow-y, 0) * var(--cast-height))
+      calc(.6px + .13 * var(--cast-height)) rgb(24 32 42 / calc(.53 * var(--outdoor-beam))));
   appearance: none;
   border: 0;
   background: transparent;
@@ -129,21 +156,23 @@ body {
 }
 .sill-eraser {
   --rest-angle: 1deg;
+  --prop-thickness: calc(var(--sill) * .12);
   width: clamp(53px, 6.5vw, 90px);
 }
 .sill-notepad {
   --rest-angle: -4deg;
+  --prop-thickness: calc(var(--sill) * .045);
   width: clamp(49px, 5.2vw, 73px);
 }
 .sill-notepad::-webkit-details-marker { display: none; }
 
-.sill-marker::before, .sill-marker::after, .sill-eraser::before, .sill-notepad::before {
+.sill-prop::before, .sill-marker::after {
   content: "";
   grid-area: 1 / 1;
   width: 100%;
   transform: var(--prop-pose);
   background: center / 100% 100% no-repeat;
-  filter: brightness(var(--marker-light)) sepia(calc(.26 * var(--warm-reveal))) var(--prop-shadow);
+  filter: brightness(var(--prop-light)) sepia(calc(.22 * var(--warm-reveal) + .12 * var(--room-spill))) var(--prop-shadow);
 }
 
 .sill-marker::before, .sill-marker::after {
@@ -163,8 +192,8 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .sill-marker { --pose-time: 160ms; }
-  .sill-marker::before, .sill-marker::after, .sill-eraser::before, .sill-notepad::before {
-    transition: transform 160ms ease-out, filter 160ms ease-out, opacity var(--photo-fade, 0s) ease;
+  .sill-prop::before, .sill-marker::after {
+    transition: transform 160ms ease-out, filter var(--light-fade, 160ms) ease-out, opacity var(--photo-fade, 0s) ease;
   }
 }
 
@@ -183,23 +212,24 @@ body {
 
 .frame-ready .frame-photo::after, .marker-ready .sill-marker::before {
   transition: opacity var(--photo-fade, 0s) ease, mix-blend-mode 0s var(--photo-fade, 0s) allow-discrete,
-    transform var(--pose-time, 0s) ease-out, filter var(--pose-time, 0s) ease-out;
+    transform var(--pose-time, 0s) ease-out, filter var(--light-fade, var(--pose-time, 0s)) ease-out;
 }
 
 @media (hover: hover) {
-  .sill-tools :where(.sill-marker, .sill-eraser, .sill-notepad):hover {
-    --prop-pose: translateY(-2px) rotate(calc(var(--rest-angle) - 2deg));
+  .sill-tools .sill-prop:hover {
+    --prop-lift: 2px;
+    --lift-angle: -2deg;
   }
 }
-.sill-tools :is(.sill-marker, .sill-eraser, .sill-notepad):focus-visible {
+.sill-tools .sill-prop:focus-visible {
   outline: 2px dashed var(--marker-blue);
   outline-offset: -3px;
   border-radius: 5px;
 }
 
-.sill-tools [aria-pressed="true"], .sill-tools details[open] > summary {
-  --prop-pose: translateY(-4px) rotate(calc(var(--rest-angle) - 5deg));
-  --prop-shadow: drop-shadow(1px 5px 2px rgb(27 25 20 / .31));
+.sill-tools .sill-prop[aria-pressed="true"], .sill-tools details[open] > .sill-prop {
+  --prop-lift: 4px;
+  --lift-angle: -5deg;
 }
 
 @media (forced-colors: active) {

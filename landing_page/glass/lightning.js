@@ -42,6 +42,8 @@
 
   const canvas = document.querySelector('.storm-lightning');
   if (!canvas) return;
+  const room = document.querySelector('.window');
+  const tools = document.querySelector('.sill-tools');
   const root = document.documentElement;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let timer, flash;
@@ -86,9 +88,15 @@
       for (let j = 1; j < points.length; j++) ctx.lineTo(...points[j]);
       ctx.stroke();
     });
-    flash = canvas.animate([
-      { opacity: 0 }, { opacity: .96, offset: .09 }, { opacity: .45, offset: .28 },
-      { opacity: .14, offset: .56 }, { opacity: 0 },
+    // Both the visible sky and the shadows on the ledge inherit this single pulse.
+    const pane = canvas.getBoundingClientRect();
+    const sill = tools.getBoundingClientRect();
+    const dx = sill.left + sill.width / 2 - (pane.left + x);
+    const dy = sill.top + sill.height / 2 - (pane.top + y);
+    room.style.setProperty('--flash-shadow-x', (dx / Math.hypot(dx, dy)).toFixed(3));
+    flash = room.animate([
+      { '--sill-flash': 0 }, { '--sill-flash': .96, offset: .09 }, { '--sill-flash': .45, offset: .28 },
+      { '--sill-flash': .14, offset: .56 }, { '--sill-flash': 0 },
     ], { duration: 710 + Math.random() * 300, easing: 'linear' });
   }
 

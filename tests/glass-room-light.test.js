@@ -28,6 +28,8 @@ function openRoom(saved, light = 'day') {
   const localStorage = {getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v)};
   const pull = controls['room-pull'];
   const window = new EventTarget();
+  const sounds = [];
+  window.GlassSound = {light: cue => sounds.push(cue)};
   pull.offsetWidth = 44;
   controls['pull-beads'] = {querySelectorAll: () => []};
   let slide;
@@ -41,7 +43,7 @@ function openRoom(saved, light = 'day') {
   document.dispatchEvent(new Event('readystatechange'));
   document.dispatchEvent(new Event('DOMContentLoaded'));
   const dimmer = controls['notepad-dimmer'];
-  return {beforePaint, levels, storage, controls, slide, changeSky(light) {
+  return {beforePaint, levels, storage, controls, slide, sounds, changeSky(light) {
     document.documentElement.dataset.light = light;
     onSkyChange?.();
   }, toggle: () => controls['room-switch'].dispatchEvent(new Event('click')), dim(n) {
@@ -65,6 +67,22 @@ test('a fresh nighttime pane starts with two dimmer dots and follows the sky unt
   room.changeSky('day');
   assert.equal(Number(room.levels['--room-level']), .68);
   assert.equal(openRoom(room.storage, 'night').beforePaint, .68);
+});
+
+test('power clicks and brightness ticks follow the visitor at the wall, chain and notepad', () => {
+  const room = openRoom(undefined, 'night');
+  room.changeSky('day');
+  assert.deepEqual(room.sounds, []);
+  room.controls['room-brighter'].dispatchEvent(new Event('click')); // Already at full brightness.
+  room.toggle();
+  room.controls['room-pull'].dispatchEvent(new Event('click'));
+  room.controls['room-darker'].dispatchEvent(new Event('click'));
+  room.dim(40);
+  room.slide.move(8);
+  room.slide.move(9); // Still within the same indicator band.
+  room.slide.move(30);
+  room.slide.finish(false);
+  assert.deepEqual(room.sounds, ['off', 'on', 'step', 'step', 'step', 'step']);
 });
 
 test('a manual lights-off choice keeps its remembered brightness across dawn and reload', () => {

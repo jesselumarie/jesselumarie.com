@@ -97,15 +97,52 @@
   if (!Context || !toggle) return;
   const preference = 'glass-marker-sounds';
   let enabled = true, context, pen, felt;
+  let lightRecording, playingClick, lightRequest = 0, lastTick = -Infinity;
   try { enabled = localStorage.getItem(preference) !== 'off'; } catch {}
   toggle.checked = enabled;
   toggle.parentElement.hidden = false;
 
+  // Three 120 ms slots at recorded speed, with the dimmer already mixed softer.
+  // Rocker: https://freesound.org/people/xyzr_kx/sounds/156648/ (CC0)
+  // Button: https://freesound.org/people/SirBagel/sounds/732816/ (CC0)
+  function loadLight() {
+    return lightRecording ??= (async () => {
+      const response = await fetch('/glass/light-foley.wav');
+      if (!response.ok) throw Error('Could not load light switch sounds');
+      return context.decodeAudioData(await response.arrayBuffer());
+    })().catch(error => { lightRecording = null; throw error; });
+  }
+  async function light(cue, event) {
+    if (!event?.isTrusted || !enabled || document.hidden || !context) return;
+    const now = performance.now();
+    if (cue === 'step' && now - lastTick < 90) return;
+    if (cue === 'step') lastTick = now;
+    const request = ++lightRequest;
+    try {
+      const activation = context.state === 'running' ? null : context.resume();
+      const [buffer] = await Promise.all([loadLight(), activation]);
+      // Discard an old click if a slow download or an autoplay prompt outlasts the gesture.
+      if (request !== lightRequest || performance.now() - now > 450 || context.state !== 'running') return;
+      playingClick?.stop();
+      const click = playingClick = context.createBufferSource();
+      click.buffer = buffer;
+      click.connect(context.destination);
+      click.onended = () => {
+        click.disconnect();
+        if (playingClick === click) playingClick = null;
+      };
+      const offsets = {on: 0, off: .120, step: .240};
+      click.start(0, offsets[cue], .120);
+    } catch { /* The light still works when audio is unavailable. */ }
+  }
   function wake(gesture = false) {
     if (!enabled || document.hidden) return;
     try {
       if (!context || (gesture && !decoded.has(context) && !loading.has(context))) {
-        context ??= new Context();
+        if (!context) {
+          context = new Context();
+          loadLight().catch(() => {});
+        }
         prepare(context).catch(() => {}); // The next gesture can retry a failed download.
       }
       if (gesture && context.state !== 'running') context.resume().catch(() => {});
@@ -113,6 +150,8 @@
     if (context.state === 'running' && decoded.has(context)) return context;
   }
   function rest() {
+    lightRequest++;
+    playingClick?.stop();
     pen?.stop(); felt?.stop();
     pen = felt = null;
   }
@@ -124,6 +163,7 @@
     }
   }
   window.GlassSound = {
+    light,
     stroke(x, y, pressure) { contact()?.stroke(x, y, pressure); },
     wipe(x, y, pressure) { contact(true)?.stroke(x, y, pressure); },
     trace(path, distance, scale) { contact()?.trace(path, distance, scale); },

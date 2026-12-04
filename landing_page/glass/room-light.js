@@ -49,35 +49,47 @@
     function save() {
       try { localStorage.setItem(key, JSON.stringify({level, mode})); } catch {}
     }
-    function toggle() {
+    function toggle(event) {
       skyObserver?.disconnect();
       mode = mode === 'on' ? 'off' : 'on';
       update();
       save();
+      window.GlassSound?.light?.(mode, event);
     }
     rocker.addEventListener('click', toggle);
-    function setBrightness(value) {
+    function tick(from, to, event, first) {
+      // Seven lenses across the physical dimmer. A sliding control ticks as each one changes.
+      if (from !== to && (first || Math.ceil(from * 7 / 100) !== Math.ceil(to * 7 / 100))) {
+        window.GlassSound?.light?.('step', event);
+      }
+    }
+    function setBrightness(value, event, first) {
       skyObserver?.disconnect();
+      tick(mode === 'on' ? level : 0, value, event, first);
       if (value > 0) level = value;
       mode = value > 0 ? 'on' : 'zero';
       update();
     }
-    function stepBrightness(delta) {
+    function stepBrightness(delta, event) {
       const current = mode === 'on' ? level : 0;
       const value = Math.max(0, Math.min(100, current + delta));
       if (value === current) return;
-      setBrightness(value);
+      setBrightness(value, event, true);
       save();
     }
-    darker.addEventListener('click', () => stepBrightness(-10));
-    brighter.addEventListener('click', () => stepBrightness(10));
+    darker.addEventListener('click', event => stepBrightness(-10, event));
+    brighter.addEventListener('click', event => stepBrightness(10, event));
     pull.addEventListener('keydown', event => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
-      stepBrightness(event.key === 'ArrowLeft' ? -10 : 10);
+      stepBrightness(event.key === 'ArrowLeft' ? -10 : 10, event);
     });
-    dimmer.addEventListener('input', () => setBrightness(Number(dimmer.value)));
-    dimmer.addEventListener('change', save);
+    let sliding = false;
+    dimmer.addEventListener('input', event => {
+      setBrightness(Number(dimmer.value), event, !sliding);
+      sliding = true;
+    });
+    dimmer.addEventListener('change', () => { sliding = false; save(); });
 
     // The simple button works while the homepage chain renderer is loading.
     pull.addEventListener('click', toggle);
@@ -98,7 +110,8 @@
         weight.setAttribute('cx', tip.x);
         weight.setAttribute('cy', tip.y + 1.2);
       }, {
-        move(dx) {
+        move(dx, event) {
+          const first = !pullStart;
           pullStart ??= {level, mode};
           const start = pullStart.mode === 'on' ? pullStart.level : 0;
           // Leave a little slack before changing the light. A 56px sweep spans the scale.
@@ -107,6 +120,7 @@
           const nextMode = next === start ? pullStart.mode : next > 0 ? 'on' : 'zero';
           const nextLevel = next || pullStart.level;
           if (mode === nextMode && level === nextLevel) return;
+          tick(mode === 'on' ? level : 0, next, event, first);
           mode = nextMode;
           level = nextLevel;
           update();

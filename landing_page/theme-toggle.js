@@ -438,6 +438,7 @@
         // Once the handle moves deliberately, keep its meaning even if the finger arcs.
         if (!pullAxis && Math.max(Math.abs(pullDelta.x), Math.abs(pullDelta.y)) >= 7) {
           pullAxis = Math.abs(pullDelta.x) > Math.abs(pullDelta.y) ? 'horizontal' : 'vertical';
+          control.setAttribute('data-pulling', '');
         }
         if (pullAxis === 'horizontal') dimmer.move(pullDelta.x, event);
       }
@@ -535,6 +536,7 @@
       if (dimmer && !cancelled) updateDrag(event);
       var toggled = !cancelled && (dimmer ? pullAxis === 'vertical' && pullDelta.y >= PULL_THRESHOLD :
         shouldToggleFromPull(pullDelta.x, pullDelta.y));
+      if (pullAxis) control.removeAttribute('data-pulling');
       if (pullAxis === 'horizontal') dimmer.finish(cancelled);
       if (toggled) onToggle(event);
       suppressClick = pointerMoved || toggled;

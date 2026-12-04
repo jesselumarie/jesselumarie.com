@@ -192,3 +192,29 @@ test('a sideways pull previews continuously from its starting brightness and com
   room.toggle();
   assert.equal(read(), brighter, 'cancelling also restores the brightness remembered by the switch');
 });
+
+test('the mobile chain shows its reading only while a visitor pulls it', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 390, height: 844}, reducedMotion: 'reduce'});
+  await page.goto(new URL('/glass/?night', process.env.GLASS_TEST_URL).href);
+  const pull = page.locator('#room-pull');
+  const hint = () => pull.evaluate(el => getComputedStyle(el, '::before').content);
+  assert.equal(await hint(), 'none');
+
+  const box = await pull.boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  assert.equal(await hint(), 'none', 'touching the handle is not yet a pull');
+  await page.mouse.move(x + 20, y);
+  assert.match(await hint(), /%/);
+  await page.mouse.up();
+  assert.equal(await hint(), 'none');
+
+  await pull.focus();
+  const level = await pull.getAttribute('data-brightness');
+  await page.keyboard.press('ArrowLeft');
+  assert.notEqual(await pull.getAttribute('data-brightness'), level);
+  assert.equal(await hint(), 'none', 'keyboard focus leaves the resting chain clear');
+});

@@ -39,28 +39,19 @@
     filter: brightness(calc(1 - var(--night, 0) * (.43 - .4 * var(--room-level, 1))));
   }
   #room-pull.lamp-pull--webgl .pull-fallback { display: none; }
-  #room-pull::before {
-    content: "−      +";
+  #room-pull[data-pulling]::before {
+    content: "−  " attr(data-brightness) "  +";
     position: absolute;
     top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    white-space: pre;
-    font: 13px/1 "Window Hand", sans-serif;
-    color: var(--ink);
-    opacity: .75;
-    pointer-events: none;
-  }
-  #room-pull:is(:active, :focus-visible)::before {
-    content: "−  " attr(data-brightness) "  +";
-    left: auto;
     right: 100%;
     transform: translateY(-50%);
     padding: 3px 7px;
     border-radius: 8px;
+    white-space: pre;
+    font: 13px/1 "Window Hand", sans-serif;
     color: #fff;
     background: #1d2735db;
-    opacity: 1;
+    pointer-events: none;
   }
   #room-pull:focus-visible { outline: none; }
   /* Keep the swinging handle grabbable, including just after a sideways release. */

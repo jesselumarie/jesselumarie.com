@@ -18,7 +18,7 @@ const shots = [
   { name: 'rain', code: '61', start: 16 * 60, end: 16 * 60, seconds: 6 },
   { name: 'snow', code: '71', start: 12 * 60, end: 12 * 60, seconds: 4 },
   { name: 'plush', code: '0', start: 17 * 60, end: 17 * 60, seconds: 4 },
-  { name: 'book', code: '0', start: 17 * 60, end: 17 * 60, seconds: 4 },
+  { name: 'book', code: '0', start: 17 * 60, end: 17 * 60, seconds: 6 },
 ];
 
 async function capture(page, dir, shot) {
@@ -58,6 +58,10 @@ async function capture(page, dir, shot) {
   }
   for (let i = 0; i < shot.seconds * fps; i++) {
     const t = i / (shot.seconds * fps - 1);
+    if (shot.name === 'book' && i === 2 * fps) {
+      await page.locator('#book-next').evaluate(link => link.click());
+      await page.locator('.book-verso .book-plate img').first().evaluate(img => img.decode());
+    }
     if (plush) {
       const x = plush.x + plush.width * .32, y = plush.y + plush.height * .23;
       if (i === 7) {
@@ -136,6 +140,12 @@ async function main() {
     await page.route('https://api.open-meteo.com/**', route => route.fulfill({ json: { current: {
       time: +date / 1000, weather_code: 1, wind_speed_10m: 8, temperature_2m: 55,
     } } }));
+    // Articles keep their canonical image URLs. Film the images from this edition.
+    await page.route('https://jesselumarie.com/blog/**', async route => {
+      const image = new URL(route.request().url());
+      const response = await page.request.get(new URL(image.pathname, url).href);
+      await route.fulfill({response});
+    });
     await page.goto(url.href, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
     for (const shot of shots) await capture(page, dir, shot);

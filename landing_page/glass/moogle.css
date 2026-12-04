@@ -9,12 +9,31 @@
   -webkit-touch-callout: none;
   cursor: grab;
 }
-.sill-tools .sill-moogle::before {
+.sill-tools .sill-moogle::before, .plush-fabric {
   transform-origin: 50% 64%;
   transform: translateY(calc(36% * var(--plush-squash))) rotate(var(--plush-angle))
     scale(calc(1 + .66 * var(--plush-squash)), calc(1 - var(--plush-squash)));
   transition: none;
 }
+.plush-fabric {
+  display: none;
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: center;
+  position: relative;
+  pointer-events: none;
+  filter: brightness(var(--prop-light)) sepia(calc(.22 * var(--warm-reveal) + .12 * var(--room-spill))) var(--prop-shadow);
+}
+.plush-fabric canvas {
+  position: absolute;
+  left: calc(-1 * var(--fabric-bleed));
+  top: calc(-1 * var(--fabric-bleed));
+  width: calc(100% + 2 * var(--fabric-bleed));
+  height: calc(100% + 2 * var(--fabric-bleed));
+  pointer-events: none;
+}
+.sill-moogle[data-fabric] .plush-fabric { display: block; }
+.sill-moogle[data-fabric]::before { opacity: 0; }
 .sill-tools .sill-moogle[data-placed] {
   z-index: 1;
   pointer-events: none;

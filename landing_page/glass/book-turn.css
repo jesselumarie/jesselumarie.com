@@ -1,0 +1,52 @@
+#glass-book { overflow: visible; }
+.book-spread, .book-leaf, .book-index-scroll { touch-action: pan-y pinch-zoom; }
+.book-turn-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  user-select: none;
+}
+.book-turn-single { clip-path: inset(-12% -3px -12% 0); }
+.book-stationary, .book-strip, .book-strip-face, .book-print { position: absolute; top: 0; height: var(--paper-height); }
+.book-stationary, .book-print { width: var(--paper-width); overflow: hidden; }
+#glass-book .book-turn-stage .book-print { display: flex; flex-direction: column; max-width: none; margin: 0; }
+.book-print .book-leaf, .book-print .book-index-scroll { scrollbar-width: none; }
+.book-strip {
+  left: var(--paper-spine);
+  transform-origin: 0 0;
+  overflow: hidden;
+  will-change: transform;
+}
+.book-strip-face {
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  background: #f7efdf;
+}
+.book-strip-back { background: #efe7d7; }
+.book-strip-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #6f542e;
+  opacity: var(--paper-shade);
+}
+.book-fold-shadow {
+  position: absolute; top: 0; bottom: 0; z-index: 1;
+  background: linear-gradient(90deg, transparent, #30251d 38%, transparent);
+}
+#book-close { z-index: 4; }
+.book-verso { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.book-verso[hidden] { display: none; }
+.book-plate { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.book-plate figure { width: 100%; margin: 0; }
+.book-plate img { width: auto; height: auto; max-width: 100%; max-height: min(43dvh, calc(var(--leaf-width) * .79)); display: block; margin: 0 auto; object-fit: contain; }
+.book-plate figcaption { color: var(--book-muted); font-style: italic; font-size: .92rem; margin-top: .6em; }
+.book-verso .book-running > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.book-verso-footer .book-folio { grid-column: 2; }
+.book-verso-footer::before { content: '\00a0'; visibility: hidden; padding: 8px 0; }
+@media (max-height: 500px) and (min-width: 500px) { .book-verso-footer::before { padding-block: 4px; } }
+.book-plate-number { color: var(--book-red); font: italic clamp(70px, 11vw, 148px)/1.2 "Crimson Text", Georgia, serif; letter-spacing: -.085em; }
+.book-plate-number::after { content: ''; display: block; width: .32em; margin: .13em auto 0; border-bottom: 1px solid currentColor; }
+#glass-book[data-turning] .book-spread { user-select: none; }

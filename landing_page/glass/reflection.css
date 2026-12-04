@@ -22,6 +22,9 @@
   position: absolute;
   inset: 0;
   background: var(--room-exposure) 47% -1cqh / var(--room-field) no-repeat;
+  /* The near jamb is outside the glass. Feather its edge out of both
+     room reflections so the outdoor view continues to the frame. */
+  mask-image: linear-gradient(to right, transparent 14%, black 26%);
   mix-blend-mode: screen;
 }
 

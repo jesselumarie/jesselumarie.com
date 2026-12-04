@@ -2,7 +2,7 @@
 (() => {
   const key = 'jl-glass-room-light';
   let level = 100;
-  // Switching the rocker off leaves the physical slider in place.
+  // The power paddle remembers the last nonzero brightness.
   let mode = 'on';
   try {
     const saved = JSON.parse(localStorage.getItem(key));
@@ -13,11 +13,8 @@
     }
   } catch {}
 
-  const sliderLevel = () => mode === 'zero' ? 0 : level;
   function expose() {
-    const style = document.documentElement.style;
-    style.setProperty('--room-level', String(mode === 'on' ? level / 100 : 0));
-    style.setProperty('--dimmer-position', String(sliderLevel() / 100));
+    document.documentElement.style.setProperty('--room-level', String(mode === 'on' ? level / 100 : 0));
   }
   expose();
 
@@ -25,17 +22,20 @@
     const panel = document.getElementById('room-light');
     const rocker = document.getElementById('room-switch');
     const pull = document.getElementById('room-pull');
-    const dimmers = [document.getElementById('room-dimmer'), document.getElementById('notepad-dimmer')];
+    const dimmer = document.getElementById('notepad-dimmer');
+    const darker = document.getElementById('room-darker');
+    const brighter = document.getElementById('room-brighter');
 
     function update() {
       expose();
       rocker.setAttribute('aria-checked', String(mode === 'on'));
       pull.setAttribute('aria-checked', String(mode === 'on'));
-      for (const dimmer of dimmers) {
-        dimmer.value = String(sliderLevel());
-        dimmer.setAttribute('aria-valuetext', dimmer.value + '%');
-        dimmer.title = 'Room light brightness · ' + dimmer.value + '%';
-      }
+      dimmer.value = String(mode === 'zero' ? 0 : level);
+      dimmer.setAttribute('aria-valuetext', dimmer.value + '%');
+      dimmer.title = 'Room light brightness · ' + dimmer.value + '%';
+      const status = mode === 'on' ? level + '% brightness' : 'Room lights off';
+      darker.setAttribute('aria-description', status);
+      brighter.setAttribute('aria-description', status);
     }
     function save() {
       try { localStorage.setItem(key, JSON.stringify({level, mode})); } catch {}
@@ -46,15 +46,22 @@
       save();
     }
     rocker.addEventListener('click', toggle);
-    for (const dimmer of dimmers) {
-      dimmer.addEventListener('input', () => {
-        const value = Number(dimmer.value);
-        if (value > 0) level = value;
-        mode = value > 0 ? 'on' : 'zero';
-        update();
-      });
-      dimmer.addEventListener('change', save);
+    function setBrightness(value) {
+      if (value > 0) level = value;
+      mode = value > 0 ? 'on' : 'zero';
+      update();
     }
+    function stepBrightness(delta) {
+      const current = mode === 'on' ? level : 0;
+      const value = Math.max(0, Math.min(100, current + delta));
+      if (value === current) return;
+      setBrightness(value);
+      save();
+    }
+    darker.addEventListener('click', () => stepBrightness(-10));
+    brighter.addEventListener('click', () => stepBrightness(10));
+    dimmer.addEventListener('input', () => setBrightness(Number(dimmer.value)));
+    dimmer.addEventListener('change', save);
 
     // The simple button works while the homepage chain renderer is loading.
     pull.addEventListener('click', toggle);

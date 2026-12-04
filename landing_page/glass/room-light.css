@@ -37,104 +37,103 @@
   .room-wall::after { transition: opacity var(--photo-fade, 0s) ease; }
 }
 
+/* A screwless cover surrounds the inset dimmer. The whole assembly receives
+   the same daylight and warm room spill as the plaster beside it. */
 .room-light {
   position: absolute;
   z-index: 3;
-  /* The rocker and the dimmer meet just right of the faceplate's center. */
-  left: calc(var(--wall-width) / 2 - 38px);
+  left: calc(var(--wall-width) / 2);
   bottom: calc(var(--sill) + 13cqh);
-  display: flex;
-  width: 88px;
-  height: 76px;
-  /* The molded plastic receives both sky bounce and light from the room. */
+  transform: translateX(-50%);
+  display: grid;
+  grid-template: 9px 1fr / 1fr 1fr;
+  width: 54px;
+  height: 84px;
+  padding: 14px 10px 10px;
+  border: 1px solid #cbc8c0;
+  border-radius: 2.5px;
+  background: linear-gradient(105deg, #deddd7, #e6e5df 49%, #ebeae4);
+  box-shadow: inset -1px 1px 1px #fffdf4, inset 1px -1px 1px #bbb8af, -1px 1.5px 2px #302e2355;
   filter: brightness(var(--recess-light)) sepia(calc(.48 * var(--room-spill)));
 }
 .room-light[hidden] { display: none; }
 .room-light::before {
   content: "";
   position: absolute;
-  left: 14px;
-  top: 1px;
-  bottom: 1px;
-  width: 46px;
-  border: 1px solid #bcb8a9;
-  border-radius: 2.4px;
-  background:
-    linear-gradient(76deg, transparent 39%, #938e815e 46% 53%, transparent 61%) center 7% / 3px 3px no-repeat,
-    linear-gradient(100deg, transparent 39%, #938e8175 46% 53%, transparent 61%) center 93% / 3px 3px no-repeat,
-    radial-gradient(ellipse, #e6e1d4 30%, #aba696 58%, transparent 74%) center 7% / 4px 4px no-repeat,
-    radial-gradient(ellipse, #ddd9cd 30%, #a59f90 58%, transparent 74%) center 93% / 4px 4px no-repeat,
-    linear-gradient(105deg, #d6d2c6, #e2dfd4 48%, #e6e3d8);
-  box-shadow: inset -1px 1px 1px #fffaf0, inset 1px -1px 1px #b4b0a3, -1px 1.5px 2px #29281950;
+  inset: 8px 8px 7px;
+  border: 1px solid #aaa9a1;
+  border-radius: 2.5px;
+  background: linear-gradient(90deg, #b4b2aa, #d5d4ce 7% 92%, #adaaa4);
+  box-shadow: inset 0 .7px 1px #fbfaf3, 0 .7px 1px #fffdf5;
 }
-#room-switch, .room-slider {
-  margin: 0;
+/* Seven frosted level lenses across the narrow brow of the dimmer. */
+.room-light::after {
+  content: "";
+  position: absolute;
+  top: 10.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 2px;
+  background: linear-gradient(to right, #fffef4 round(up, calc(var(--room-level, 1) * 28px), 4px), #a5a49e 0);
+  mask: radial-gradient(circle, black .72px, transparent 1.05px) left center / 4px 2px repeat-x;
+  pointer-events: none;
+}
+.room-light button {
   position: relative;
-  width: 44px;
-  height: 100%;
+  appearance: none;
   padding: 0;
+  margin: 0;
   border: 0;
-  background: none;
+  cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-#room-switch { appearance: none; cursor: pointer; }
+.room-step {
+  display: grid;
+  place-items: center;
+  color: #918f85;
+  background: linear-gradient(#faf9f2, #e8e7e0 48%, #d8d6cf);
+  box-shadow: inset 0 .6px .55px #fffef8, 0 .7px .6px #88867c;
+}
+#room-darker { border-radius: 1.2px 0 0 0; border-right: 1px solid #aaa79f; }
+#room-brighter { border-radius: 0 1.2px 0 0; }
+.room-step svg { width: 6px; height: 6px; stroke-width: 3; }
+#room-brighter svg { width: 7.5px; height: 7.5px; }
+.room-step:active { background: linear-gradient(#cbc9c2, #efeee8); }
+/* Extend each key's target into its own half of the unused upper cover. */
+.room-step::before { content: ""; position: absolute; top: -15px; bottom: 0; }
+#room-darker::before { left: -10px; right: 0; }
+#room-brighter::before { left: 0; right: -10px; }
+
+#room-switch {
+  grid-column: 1 / -1;
+  margin-top: 1px;
+  border-radius: 0 0 1.5px 1.5px;
+  background: linear-gradient(165deg, #e3e2db, #ecebe5 65%, #f4f3ed);
+  box-shadow: inset 1px 0 .6px #fffdf1, inset -.6px 0 .8px #cbc9c0, 0 1.4px .7px #85837b;
+}
 #room-switch::after {
   content: "";
   position: absolute;
-  top: 22%;
-  bottom: 22%;
-  right: 0;
-  width: 20px;
-  border: 1px solid #a09b8c;
-  border-radius: 1.2px;
-  background: linear-gradient(174deg, #d4cfc0, #e3dfd2 37%, #eae7db 88%, #c5bfaf);
-  box-shadow: 0 0 0 1px #c0baaa, 0 1.2px 1.3px #686453a1, inset .5px .5px .6px #faf6eb;
-}
-#room-switch[aria-checked="false"]::after {
-  background: linear-gradient(174deg, #f2eee2, #e6e2d5 30%, #d3cebf 91%, #b7b1a2);
-  box-shadow: 0 0 0 1px #bab6a8, 0 -.8px 1.3px #5b5748b0, inset .5px 1.6px .7px #fffaf0;
-}
-.room-rail {
-  position: absolute;
-  top: 23%;
-  bottom: 23%;
-  left: 3px;
-  width: 4px;
-  border-radius: 1px;
-  background: linear-gradient(90deg, #817b6a, #aaa390 45%, #c9c3b2);
-  box-shadow: .6px 0 .5px #faf5e7;
-  pointer-events: none;
-}
-.room-rail::after {
-  content: "";
-  position: absolute;
-  left: -1.4px;
-  bottom: calc((100% - 7px) * var(--dimmer-position, 1));
+  left: 50%;
+  bottom: 16%;
+  transform: translateX(-50%);
   width: 7px;
   height: 7px;
-  border-radius: 1.3px;
-  background: linear-gradient(#f7f2e3, #d8d1c0 46%, #c5beaf 51%, #e2dccd 73%, #c8c2b2);
-  box-shadow: .2px .9px 1.4px #4e493c;
+  border: .8px solid #fffef4;
+  border-radius: 50%;
+  box-shadow: 0 0 1px .6px #ceccc3, inset 0 .7px 1px #d6d4cc;
 }
-#room-dimmer {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 10px 0;
-  opacity: 0;
-  writing-mode: vertical-lr;
-  direction: rtl;
-  touch-action: none;
-  cursor: ns-resize;
+#room-switch[aria-checked="false"] {
+  background: linear-gradient(165deg, #f2f1e9, #e8e7df 63%, #dcdad2);
+  box-shadow: inset 0 1px .8px #efefe7, inset -.6px -1px .8px #bbb9b0, 0 .4px .6px #85837b;
 }
-#room-switch:focus-visible { outline: none; }
-#room-switch:focus-visible::after, #room-dimmer:focus-visible + .room-rail {
-  outline: 2px solid var(--marker-blue);
-  outline-offset: 3px;
+#room-switch[aria-checked="false"]::after {
+  border-color: #fffde9;
+  box-shadow: 0 0 2px 1px #fff9e5, inset 0 0 1px #fff6d9;
 }
+.room-light button:focus-visible { z-index: 1; outline: 2px solid var(--marker-blue); outline-offset: 1px; }
 
 @media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
   .window { --wall-width: 0px; }
@@ -142,8 +141,7 @@
 }
 @media (forced-colors: active) {
   .room-light { filter: none; }
-  .room-light::before { border-color: ButtonText; }
-  #room-switch::after, .room-rail { border: 1px solid ButtonText; }
-  #room-switch[aria-checked="true"]::after, .room-rail::after { background: Highlight; }
-  #room-switch:focus-visible::after, #room-dimmer:focus-visible + .room-rail { outline-color: Highlight; }
+  .room-light, .room-light::before, .room-light button, #room-switch::after { border: 1px solid ButtonText; }
+  #room-switch[aria-checked="true"]::after { background: Highlight; }
+  .room-light button:focus-visible { outline-color: Highlight; }
 }

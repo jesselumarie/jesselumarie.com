@@ -146,7 +146,11 @@ body {
   filter: brightness(var(--marker-light)) sepia(calc(.26 * var(--warm-reveal))) var(--prop-shadow);
 }
 
-.sill-marker::before, .sill-marker::after { aspect-ratio: 704 / 153; }
+.sill-marker::before, .sill-marker::after {
+  width: 86%;
+  justify-self: end;
+  aspect-ratio: 704 / 153;
+}
 .sill-marker::before {
   z-index: 1;
   background-image: url("sill-marker.png?v=barrel-white");
@@ -154,7 +158,7 @@ body {
 }
 
 .sill-marker::after { background-image: url("preview-marker.webp"); }
-.sill-eraser::before { aspect-ratio: 272 / 77; background-image: url("sill-eraser.webp"); }
+.sill-eraser::before { aspect-ratio: 272 / 96; background-image: url("sill-eraser.webp"); }
 .sill-notepad::before { aspect-ratio: 240 / 102; background-image: url("sill-notepad.webp"); }
 
 @media (prefers-reduced-motion: no-preference) {

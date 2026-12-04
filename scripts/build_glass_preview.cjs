@@ -57,7 +57,7 @@ async function capture(page, dir, shot) {
         time.value = minute;
         time.dispatchEvent(new Event('input'));
       }
-      const dimmer = document.getElementById('room-dimmer');
+      const dimmer = document.getElementById('notepad-dimmer');
       if (Number(dimmer.value) !== roomLevel) {
         dimmer.value = roomLevel;
         dimmer.dispatchEvent(new Event('input'));

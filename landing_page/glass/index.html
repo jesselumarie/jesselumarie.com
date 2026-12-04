@@ -12,18 +12,18 @@
   <meta property="og:title" content="Jesse Lumarie · A window on the Flatirons">
   <meta property="og:description" content="Watch the weather roll over the Flatirons through Jesse’s window in Boulder, Colorado.">
   <meta property="og:url" content="https://jesselumarie.com/glass/">
-  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=oblique">
+  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=paddle">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Jesse Lumarie’s name in marker on a black-framed window overlooking the Flatirons under a peach-colored sunset sky.">
-  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=oblique">
-  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=oblique">
+  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=paddle">
+  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=paddle">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1200">
   <meta property="og:video:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=oblique">
+  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=paddle">
   <meta name="twitter:image:alt" content="A handwritten window overlooking the Flatirons at sunset.">
   <link rel="icon" href="/jl_icon.png">
   <link rel="stylesheet" href="/glass/frame.css" data-inline>
@@ -299,11 +299,13 @@
       <svg class="pull-fallback" viewBox="0 0 160 140" aria-hidden="true"><use href="#pull-beads"/></svg>
     </button>
     <div id="room-light" class="room-light" role="group" aria-label="Room lighting" hidden>
+      <button id="room-darker" class="room-step" type="button" aria-label="Decrease room brightness" title="Decrease room brightness">
+        <svg aria-hidden="true" viewBox="0 0 48 48"><use href="#sun"/></svg>
+      </button>
+      <button id="room-brighter" class="room-step" type="button" aria-label="Increase room brightness" title="Increase room brightness">
+        <svg aria-hidden="true" viewBox="0 0 48 48"><use href="#sun"/></svg>
+      </button>
       <button id="room-switch" type="button" role="switch" aria-checked="true" aria-label="Room lights" title="Room lights"></button>
-      <label class="room-slider">
-        <input id="room-dimmer" type="range" min="0" max="100" step="1" value="100" aria-label="Room light brightness" aria-orientation="vertical">
-        <span class="room-rail" aria-hidden="true"></span>
-      </label>
     </div>
     <div class="sill-tools" role="group" aria-label="Window tools">
       <button id="glass-pen" class="sill-marker" type="button" aria-pressed="false" aria-label="Write on the glass" title="Pick up the marker" disabled></button>

@@ -7,7 +7,7 @@ function openRoom(saved) {
   const levels = {};
   const document = new EventTarget();
   document.documentElement = {style: {setProperty: (k, v) => levels[k] = v}};
-  const controls = Object.fromEntries(['room-switch', 'room-dimmer', 'room-light', 'room-pull', 'notepad-dimmer'].map(id => {
+  const controls = Object.fromEntries(['room-switch', 'room-darker', 'room-brighter', 'room-light', 'room-pull', 'notepad-dimmer'].map(id => {
     const el = new EventTarget();
     el.setAttribute = (key, value) => el[key] = value;
     return [id, el];
@@ -28,7 +28,7 @@ function openRoom(saved) {
   const beforePaint = Number(levels['--room-level']);
   document.dispatchEvent(new Event('readystatechange'));
   document.dispatchEvent(new Event('DOMContentLoaded'));
-  const dimmer = controls['room-dimmer'];
+  const dimmer = controls['notepad-dimmer'];
   return {beforePaint, levels, storage, controls, toggle: () => controls['room-switch'].dispatchEvent(new Event('click')), dim(n) {
     dimmer.value = String(n);
     dimmer.dispatchEvent(new Event('input'));
@@ -43,14 +43,14 @@ test('turning the room off survives a reload before paint and the rocker restore
   assert.equal(Number(room.levels['--room-level']), .45);
   room.toggle();
   assert.equal(Number(room.levels['--room-level']), 0);
-  assert.equal(room.controls['room-dimmer'].value, '45', 'the wall slider stays where it was set');
+  assert.equal(room.controls['notepad-dimmer'].value, '45', 'the notepad keeps the selected brightness when switched off');
   const reopened = openRoom(room.storage);
   assert.equal(reopened.beforePaint, 0);
   assert.equal(reopened.controls['room-switch']['aria-checked'], 'false');
-  assert.equal(reopened.controls['room-dimmer'].value, '45');
+  assert.equal(reopened.controls['notepad-dimmer'].value, '45');
   reopened.toggle();
   assert.equal(Number(reopened.levels['--room-level']), .45);
-  assert.equal(reopened.controls['room-dimmer'].value, '45');
+  assert.equal(reopened.controls['notepad-dimmer'].value, '45');
 });
 
 test('the dimmer can turn the light on, or all the way off without losing its previous setting', () => {
@@ -61,7 +61,7 @@ test('the dimmer can turn the light on, or all the way off without losing its pr
   room.dim(0);
   assert.equal(room.controls['room-switch']['aria-checked'], 'false');
   const reopened = openRoom(room.storage);
-  assert.equal(reopened.controls['room-dimmer'].value, '0');
+  assert.equal(reopened.controls['notepad-dimmer'].value, '0');
   reopened.toggle();
   assert.equal(Number(reopened.levels['--room-level']), .65);
 });
@@ -75,7 +75,6 @@ test('the mobile lamp pull and notepad share the desktop lighting and persist ac
   note.dispatchEvent(new Event('input'));
   note.dispatchEvent(new Event('change'));
   assert.equal(Number(room.levels['--room-level']), .37);
-  assert.equal(room.controls['room-dimmer'].value, '37');
   pull.dispatchEvent(new Event('click'));
   assert.equal(Number(room.levels['--room-level']), 0);
   assert.equal(pull['aria-checked'], 'false');
@@ -85,4 +84,25 @@ test('the mobile lamp pull and notepad share the desktop lighting and persist ac
   assert.equal(reopened.controls['room-pull']['aria-checked'], 'true');
   assert.equal(reopened.controls['notepad-dimmer'].value, '37');
   assert.equal(Number(reopened.levels['--room-level']), .37);
+});
+
+test('the two wall keys step actual light output, share the notepad value and remember it', () => {
+  const room = openRoom();
+  const press = id => room.controls[id].dispatchEvent(new Event('click'));
+  room.dim(95);
+  press('room-brighter');
+  assert.equal(room.controls['notepad-dimmer'].value, '100');
+  press('room-darker');
+  assert.equal(Number(room.levels['--room-level']), .9);
+  assert.equal(openRoom(room.storage).beforePaint, .9);
+  room.toggle();
+  press('room-darker');
+  room.toggle();
+  assert.equal(Number(room.levels['--room-level']), .9, 'dimming an unlit room keeps its saved level');
+  room.toggle();
+  press('room-brighter');
+  assert.equal(Number(room.levels['--room-level']), .1, 'the first step up from off is a low light');
+  press('room-darker');
+  assert.equal(room.controls['room-switch']['aria-checked'], 'false');
+  assert.equal(room.controls['notepad-dimmer'].value, '0');
 });

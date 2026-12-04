@@ -16,6 +16,7 @@ EMBED = {
     "sill-notepad.webp": "image/webp",
     "preview-ridge.webp": "image/webp",
     "room-reflection.webp": "image/webp",
+    "room-reflection-portrait.webp": "image/webp",
 }
 
 

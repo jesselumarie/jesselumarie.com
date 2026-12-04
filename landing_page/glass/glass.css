@@ -107,23 +107,18 @@ svg {
 }
 
 .monogram {
-  position: relative;
-  display: grid;
-  place-items: center;
+  flex: none;
   width: clamp(49px, 4.5vw, 65px);
-  aspect-ratio: 70 / 66;
   transform: rotate(-7deg);
 }
 
 .monogram svg {
-  position: absolute;
-  inset: 0;
   width: 100%;
   stroke-width: 2.6;
 }
 
+.monogram .initial { stroke-width: 3.1; }
 .monogram .second-stroke { stroke-width: 1.05; }
-.monogram span { font-size: clamp(30px, 2.9vw, 43px); line-height: 1; }
 
 .conditions {
   display: flex;
@@ -389,8 +384,7 @@ h1 {
   .peak-note.bear-peak[data-offscreen] > svg { width: .9em; }
   .pane { --margin-x: 12px; }
   .window-header { top: 14px; }
-  .monogram { width: 38px; flex-shrink: 0; }
-  .monogram span { font-size: 26px; }
+  .monogram { width: 38px; }
   .elsewhere { left: 6px; align-items: center; bottom: 8px; --arrow-tilt: -14deg; }
   .elsewhere-label { font-size: 16px; }
   .elsewhere-arrow { width: 1.6em; }
@@ -417,7 +411,6 @@ h1 {
   .window { --jamb: 14px; --sill: 34px; }
   .window-header { top: 12px; }
   .monogram { width: 39px; }
-  .monogram span { font-size: 26px; }
   .intro { top: 10.5%; left: 13%; }
   .preface { font-size: 21px; }
   h1 { font-size: clamp(43px, 12vh, 62px); }

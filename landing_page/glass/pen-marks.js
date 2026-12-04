@@ -165,10 +165,6 @@
       });
       const marks = [];
       while (walker.nextNode()) marks.push(walker.currentNode);
-      if (element.matches('.monogram')) {
-        // Write the initials before circling them.
-        marks.sort((a, b) => Number(a instanceof SVGSVGElement) - Number(b instanceof SVGSVGElement));
-      }
       for (const mark of marks) {
         if (mark.nodeType === Node.TEXT_NODE) writeText(mark);
         else writeIcon(mark);

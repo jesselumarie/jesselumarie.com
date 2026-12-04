@@ -1,20 +1,32 @@
-/* The lit end pane returns the opposite casement, two small lights and the
-   edge of the oak seat. Black in this exposure transmits the outdoor view. */
+/* The ceiling and oak seat recede into the same corner. The dark glazing
+   in the exposure transmits the real landscape under the screen blend. */
 .glass-surface {
   --room-exposure: url("room-reflection.webp");
-  --room-light: calc(var(--room-level, 1) * var(--night, 0));
+  --room-field: 100% max(101%, 44cqw);
+  --room-light: calc(var(--room-level, 1) * (.8 * var(--night, 0) + .2 * var(--twilight, 0)));
+}
+
+/* Keep the ceiling lights and the far end of the bench in view as the pane
+   narrows. The nearest downlight grazes the top of the glass in both views. */
+@container window (max-aspect-ratio: 1 / 1) {
+  .glass-surface {
+    --room-exposure: url("room-reflection-portrait.webp");
+    --room-field: max(100%, 49cqh) 101%;
+    /* The nearer seat fills more of a tall pane, especially behind the footer ink. */
+    --room-front-return: .66;
+  }
 }
 
 .glass-surface::before, .glass-surface::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--room-exposure) 34% 54% / cover no-repeat;
+  background: var(--room-exposure) 47% -1cqh / var(--room-field) no-repeat;
   mix-blend-mode: screen;
 }
 
 .glass-surface::before {
-  opacity: calc(.78 * var(--room-light));
+  opacity: calc(var(--room-front-return, .78) * var(--room-light));
   filter: blur(.8px);
 }
 

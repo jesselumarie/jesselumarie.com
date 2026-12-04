@@ -34,3 +34,34 @@ test('the afternoon book shadow rests on the top of the sill', {skip: !process.e
   assert.deepEqual(await capture(.22), face, 'the vertical front face should receive no flat projection');
   assert.notDeepEqual(await capture(.65), surface, 'the book should cast a visible shadow at its base');
 });
+
+test('the Game Boy rests on the cover and leaves the Howdy spine usable', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({hasTouch: true, reducedMotion: 'reduce'});
+  await page.route('https://lumarie.family/**', route => route.fulfill({contentType: 'text/html', body: 'Family timeline'}));
+  await page.goto(new URL('/glass/', process.env.GLASS_TEST_URL).href);
+
+  for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
+    await page.setViewportSize({width, height});
+    const book = await page.locator('#sill-book .sill-footprint').boundingBox();
+    const game = await page.locator('#sill-gameboy .sill-footprint').boundingBox();
+    assert.ok(game.x > book.x && game.x + game.width < book.x + book.width,
+      'the whole handheld base must fit on the cover at ' + width + 'px');
+    const drop = book.y - game.y;
+    assert.ok(drop > 0 && drop < book.width * .24, 'the cover supports the handheld above the spine');
+    assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
+
+    await page.touchscreen.tap(game.x + game.width / 2, game.y - game.width * .14);
+    await page.locator('.gb-dialog[open]').waitFor();
+    await page.locator('.gb-actions [data-close]').click();
+    await page.touchscreen.tap(book.x + book.width * .50, book.y - book.width * .035);
+    await page.locator('#glass-book[open]').waitFor();
+    await page.locator('#book-close').click();
+    await page.locator('#glass-book').waitFor({state: 'hidden'});
+    const notepad = page.locator('#sky-debug summary');
+    await notepad.tap();
+    assert.ok(await page.locator('#sky-debug').evaluate(el => el.open));
+    await notepad.tap();
+  }
+});

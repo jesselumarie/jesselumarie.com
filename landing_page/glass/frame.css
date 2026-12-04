@@ -169,7 +169,7 @@ body {
   background: radial-gradient(ellipse 52% 49% at 50% 50%, rgb(41 35 32 / var(--contact-ink)) 30%, transparent 100%);
   --height: calc(var(--prop-thickness) + var(--prop-lift));
   --sun-x: clamp(calc(-.30 * var(--sill)), calc(var(--height) * .76 * var(--sill-shadow-x, 0)), calc(.30 * var(--sill)));
-  --sun-run: clamp(2px, calc(2px + .38 * var(--height) * var(--sill-shadow-y, 0)), calc(var(--setback) - .22 * var(--sill)));
+  --sun-run: clamp(2px, calc(2px + .38 * var(--height) * var(--sill-shadow-y, 0)), var(--shadow-clearance, calc(var(--setback) - .22 * var(--sill))));
   --lamp-run: calc(2px + .31 * var(--height));
 }
 .sill-footprint::before, .sill-footprint::after {
@@ -211,13 +211,13 @@ body {
   width: min(clamp(122px, 14.25vw, 202px), calc(var(--sill) * 3.4), 37vw);
 }
 .sill-eraser {
-  --setback: calc(.54 * var(--sill));
+  --setback: calc(.46 * var(--sill));
   --foot-width: 82%;
   --rest-angle: 2deg;
   --prop-thickness: calc(var(--sill) * .10);
-  width: clamp(53px, 6.5vw, 90px);
+  width: clamp(70px, 8.7vw, 128px);
 }
-.sky-debug { --setback: calc(.49 * var(--sill)); }
+.sky-debug { --setback: calc(.42 * var(--sill)); }
 .sill-eraser, .sky-debug { margin-inline-start: clamp(4px, 1.3vw, 20px); }
 .sill-notepad {
   --lamp-skew: -42deg;
@@ -225,7 +225,7 @@ body {
   --foot-depth: 3px;
   --rest-angle: -5deg;
   --prop-thickness: calc(var(--sill) * .045);
-  width: clamp(49px, 5.2vw, 73px);
+  width: clamp(78px, 9.1vw, 136px);
 }
 .sill-notepad::-webkit-details-marker { display: none; }
 
@@ -238,22 +238,37 @@ body {
   width: clamp(54px, 6.5vw, 98px);
   padding-bottom: var(--setback);
 }
-.sill-gameboy {
-  --lamp-skew: 31deg;
-  --prop-thickness: calc(var(--sill) * .075);
-  width: clamp(70px, 10vw, 145px);
-  --setback: calc(var(--sill) * .29);
-  padding-bottom: var(--setback);
+.sill-stack {
+  --setback: calc(var(--sill) * .30);
+  position: relative;
+  container-type: inline-size;
+  width: clamp(190px, 26vw, 370px);
+  min-width: 0;
+  margin: 0 auto var(--setback);
+  pointer-events: none;
 }
+.sill-stack .sill-prop { pointer-events: auto; padding: 0; }
 .sill-book {
   --lamp-skew: 3deg;
   --prop-thickness: calc(var(--sill) * .12);
-  --rest-angle: -.65deg;
-  width: clamp(132px, 17.6vw, 250px);
-  --setback: calc(var(--sill) * .30);
   --foot-width: 96%;
-  padding-bottom: var(--setback);
-  margin-inline: auto;
+  width: 100%;
+}
+.sill-gameboy {
+  /* The front edge of the cloth cover sits 11.5% of the book width above
+     its base. Seat the console just behind it, square to the spine. */
+  position: absolute;
+  z-index: 1;
+  left: 51%;
+  bottom: 13.2cqw;
+  width: 39%;
+  --lamp-skew: 25deg;
+  --prop-thickness: 4.5cqw;
+  --shadow-clearance: 1.5cqw;
+}
+body:has(#glass-book[open]) .sill-gameboy {
+  bottom: 0;
+  --shadow-clearance: calc(var(--setback) - .22 * var(--sill));
 }
 .sill-moogle, .sill-gameboy, .sill-book { height: auto; min-height: 44px; }
 
@@ -278,7 +293,7 @@ body {
 }
 
 .sill-marker::after { background-image: url("preview-marker.webp"); }
-.sill-eraser::before, .sill-notepad::before { width: 88%; justify-self: center; }
+.sill-eraser::before, .sill-notepad::before { width: 96%; justify-self: center; }
 .sill-eraser::before { aspect-ratio: 272 / 96; background-image: url("sill-eraser.webp"); }
 .sill-notepad::before { aspect-ratio: 240 / 78; background-image: url("sill-notepad.webp"); }
 .sill-moogle::before { aspect-ratio: 274 / 337; background-image: url("sill-moogle.webp"); }
@@ -295,16 +310,36 @@ body:has(.gb-dialog[open]) .sill-gameboy::before { opacity: 0; }
     --tools-inset: clamp(14px, 5vw, 27px);
     left: clamp(5px, 1.7vw, 11px);
     display: grid;
-    grid-template-columns: minmax(44px, .8fr) minmax(48px, 1.15fr) minmax(58px, 1.85fr)
-      minmax(46px, 1.32fr) minmax(44px, .75fr) minmax(44px, .72fr);
+    grid-template-columns: minmax(44px, .75fr) minmax(0, 2.45fr) minmax(48px, 1.25fr)
+      minmax(46px, .91fr) minmax(48px, 1fr);
     gap: clamp(2px, .72vw, 4px);
   }
+  .sill-stack { width: 100%; margin-inline: 0; }
   .sill-eraser, .sky-debug { margin-inline-start: 0; }
-  .sill-tools .sill-prop { width: 100%; min-width: 0; }
-  .sill-moogle::before, .sill-gameboy::before, .sill-book::before {
+  .sill-tools > .sill-prop, .sill-notepad { width: 100%; min-width: 0; }
+  .sill-moogle::before {
     max-height: calc(var(--sill) * .90);
     background-size: contain;
     background-position: center bottom;
+  }
+}
+
+/* A narrow ledge has room for two tools side by side behind the marker.
+   Their bases stay on the horizontal surface between the gasket and lip. */
+@media (max-width: 520px) {
+  .sill-tools {
+    grid-template-columns: minmax(44px, .65fr) minmax(0, 2.24fr) minmax(44px, .90fr) minmax(46px, 1fr);
+  }
+  .sill-tools > * { grid-row: 1; }
+  .sill-moogle { grid-column: 1; }
+  .sill-stack { grid-column: 2; }
+  .sill-eraser { grid-column: 3; --setback: calc(.66 * var(--sill)); }
+  .sky-debug { grid-column: 4; --setback: calc(.63 * var(--sill)); }
+  .sill-tools > .sill-marker {
+    grid-column: 3 / 5;
+    justify-self: center;
+    width: 84%;
+    --setback: calc(.29 * var(--sill));
   }
 }
 
@@ -334,7 +369,7 @@ body:has(.gb-dialog[open]) .sill-gameboy::before { opacity: 0; }
 }
 
 @media (hover: hover) {
-  .sill-tools .sill-prop:not(.sill-moogle):hover {
+  .sill-tools .sill-prop:not(.sill-moogle, .sill-book):hover {
     --contact-ink: .23;
     --prop-lift: 2px;
     --lift-angle: -2deg;

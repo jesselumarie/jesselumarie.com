@@ -12,18 +12,18 @@
   <meta property="og:title" content="Jesse Lumarie · A window on the Flatirons">
   <meta property="og:description" content="Watch the weather roll over the Flatirons, then open the book on the sill to read Howdy. by Jesse Lumarie.">
   <meta property="og:url" content="https://jesselumarie.com/glass/">
-  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=original-game-boy">
+  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=sill-stack">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Jesse Lumarie’s handwritten window at sunset, with a plush Moogle, gray Game Boy and blue clothbound book on the sill.">
-  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=original-game-boy">
-  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=original-game-boy">
+  <meta property="og:image:alt" content="A gray Game Boy rests on the blue clothbound Howdy. beside a plush Moogle. Behind them, Jesse’s handwritten window overlooks the Flatirons at sunset.">
+  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=sill-stack">
+  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=sill-stack">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1200">
   <meta property="og:video:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=original-game-boy">
+  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=sill-stack">
   <meta name="twitter:image:alt" content="A handwritten window overlooking the Flatirons at sunset.">
   <link rel="icon" href="/jl_icon.png">
   <link rel="stylesheet" href="/glass/frame.css" data-inline>
@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="/glass/book.css" data-inline>
   <link rel="stylesheet" href="/glass/book-turn.css" data-inline>
   <link rel="preload" href="/glass/light-foley.wav" as="fetch" crossorigin>
-  <script src="/theme-toggle.js?v=room-sounds" defer></script>
+  <script src="/theme-toggle.js?v=pull-feedback" defer></script>
   <script src="/glass/sky/suncalc.js" data-inline></script>
   <script src="/glass/camera.js" data-inline></script>
   <script src="/glass/daylight.js" data-inline></script>
@@ -259,7 +259,7 @@
 
       </div>
     </div>
-    <button id="room-pull" data-handle-target type="button" role="switch" aria-checked="true" aria-label="Room lights" aria-keyshortcuts="ArrowLeft ArrowRight" title="Pull left to dim, right to brighten, or down to switch" hidden>
+    <button id="room-pull" data-handle-target type="button" role="switch" aria-checked="true" aria-label="Room lights" aria-keyshortcuts="ArrowLeft ArrowRight" hidden>
       <canvas class="lamp-pull__canvas" width="160" height="140" aria-hidden="true"></canvas>
       <svg class="pull-fallback" viewBox="0 0 160 140" aria-hidden="true"><use href="#pull-beads"/></svg>
     </button>
@@ -274,8 +274,10 @@
     </div>
     <div class="sill-tools" role="group" aria-label="On the windowsill">
       <a id="sill-moogle" class="sill-prop sill-moogle" href="/ffvii/" draggable="false" aria-label="Moogle plush. Visit the Final Fantasy VII site" title="Visit the Final Fantasy VII site"><span class="sill-footprint" aria-hidden="true"></span></a>
-      <a id="sill-gameboy" class="sill-prop sill-gameboy" href="https://lumarie.family/" aria-label="Pick up the Game Boy and visit the Lumarie family" aria-haspopup="dialog" title="Pick up the Game Boy"><span class="sill-footprint" aria-hidden="true"></span></a>
-      <a id="sill-book" class="sill-prop sill-book" href="/about/" data-book-page="about" aria-label="Open Howdy. by Jesse Lumarie — About and writing" aria-haspopup="dialog" title="Open Howdy. — About and writing"><span class="sill-footprint" aria-hidden="true"></span></a>
+      <div class="sill-stack">
+        <a id="sill-gameboy" class="sill-prop sill-gameboy" href="https://lumarie.family/" aria-label="Pick up the Game Boy and visit the Lumarie family" aria-haspopup="dialog" title="Pick up the Game Boy"><span class="sill-footprint" aria-hidden="true"></span></a>
+        <a id="sill-book" class="sill-prop sill-book" href="/about/" data-book-page="about" aria-label="Open Howdy. by Jesse Lumarie — About and writing" aria-haspopup="dialog" title="Open Howdy. — About and writing"><span class="sill-footprint" aria-hidden="true"></span></a>
+      </div>
       <button id="glass-pen" class="sill-prop sill-marker" type="button" aria-pressed="false" aria-label="Write on the glass" title="Pick up the marker" disabled><span class="sill-footprint" aria-hidden="true"></span></button>
       <button id="glass-eraser" class="sill-prop sill-eraser" type="button" aria-pressed="false" aria-label="Erase writing on the glass" title="Pick up the eraser" disabled><span class="sill-footprint" aria-hidden="true"></span></button>
     <details id="sky-debug" class="sky-debug" inert>

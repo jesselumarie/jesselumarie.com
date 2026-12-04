@@ -12,18 +12,18 @@
   <meta property="og:title" content="Jesse Lumarie · A window on the Flatirons">
   <meta property="og:description" content="Watch the weather roll over the Flatirons through Jesse’s window in Boulder, Colorado.">
   <meta property="og:url" content="https://jesselumarie.com/glass/">
-  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=storm-peaks">
+  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=room-light">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Jesse Lumarie’s name in marker on a black-framed window overlooking the Flatirons under a peach-colored sunset sky.">
-  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=storm-peaks">
-  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=storm-peaks">
+  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=room-light">
+  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=room-light">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1200">
   <meta property="og:video:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=storm-peaks">
+  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=room-light">
   <meta name="twitter:image:alt" content="A handwritten window overlooking the Flatirons at sunset.">
   <link rel="icon" href="/jl_icon.png">
   <link rel="stylesheet" href="/glass/frame.css" data-inline>
@@ -32,6 +32,8 @@
   <link rel="stylesheet" href="/glass/drawing.css" data-inline>
   <link rel="stylesheet" href="/glass/pen-marks.css" data-inline>
   <link rel="stylesheet" href="/glass/reflection.css" data-inline>
+  <link rel="stylesheet" href="/glass/room-light.css" data-inline>
+  <script src="/glass/room-light.js" data-inline></script>
   <script src="/glass/sky/suncalc.js" data-inline></script>
   <script src="/glass/daylight.js" data-inline></script>
   <script src="/glass/arrival.js" data-inline></script>
@@ -39,7 +41,7 @@
   <script src="/glass/sky/stars.js" defer></script>
   <script src="/glass/celestial.js?v=edinboro-sunset" defer></script>
   <script src="/glass/camera.js?v=edinboro-sunset" defer></script>
-  <script src="/glass/weather.js?v=peak-notes" defer></script>
+  <script src="/glass/weather.js?v=room-light" defer></script>
   <script src="/glass/rain.js?v=rain-impacts" defer></script>
   <script src="/glass/lightning.js" defer></script>
   <script src="/glass/snow.js?v=wind" defer></script>
@@ -105,7 +107,7 @@
   </svg>
 
   <main class="window">
-    <div class="frame-photo" aria-hidden="true"></div>
+    <div class="frame-photo" aria-hidden="true"><span class="room-wall"></span></div>
     <div class="pane">
       <div class="scenery" aria-hidden="true">
         <canvas class="celestial-sky" aria-hidden="true"></canvas>
@@ -142,7 +144,7 @@
           </span>
         </div>
       </header>
-      <script>document.getElementById('local-time').textContent = GlassDaylight.clock.format(Date.now());</script>
+      <script>document.getElementById('local-time').textContent = GlassDaylight.clock.format(GlassDaylight.nightPreview ?? Date.now());</script>
 
       <section class="intro" aria-labelledby="signature">
         <p class="preface">This is the website of</p>
@@ -260,6 +262,13 @@
         </div>
       </nav>
       </div>
+    </div>
+    <div id="room-light" class="room-light" role="group" aria-label="Room lighting" hidden>
+      <button id="room-switch" type="button" role="switch" aria-checked="true" aria-label="Room lights" title="Room lights"></button>
+      <label class="room-slider">
+        <input id="room-dimmer" type="range" min="0" max="100" step="1" value="100" aria-label="Room light brightness" aria-orientation="vertical">
+        <span class="room-rail" aria-hidden="true"></span>
+      </label>
     </div>
     <div class="sill-tools" role="group" aria-label="Window tools">
       <button id="glass-pen" class="sill-marker" type="button" aria-pressed="false" aria-label="Write on the glass" title="Pick up the marker" disabled></button>

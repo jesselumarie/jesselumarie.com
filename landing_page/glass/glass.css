@@ -364,8 +364,8 @@ h1 {
   .weather-note { gap: 1px; }
   .intro { top: 22%; left: 6%; max-width: 88%; }
   .preface { font-size: clamp(20px, 5.5vw, 32px); }
-  h1 { font-size: clamp(38px, 11.6vw, 75px); }
-  .main-links { margin-top: 14px; gap: 28px; font-size: 24px; }
+  h1 { font-size: clamp(29px, 12.7cqw, 75px); }
+  .main-links { margin-top: 14px; gap: min(7cqw, 28px); font-size: min(7cqw, 24px); }
   .elsewhere { bottom: 25px; }
   .elsewhere-intro { display: none; }
   .elsewhere-label { text-transform: capitalize; }
@@ -379,17 +379,27 @@ h1 {
   .main-links { margin-top: 16px; }
 }
 
-@media (max-width: 410px) {
+@container window (max-width: 370px) {
   .elsewhere { bottom: 13px; }
   .social-links { display: grid; grid-template-columns: repeat(2, 44px); }
 }
 
 @media (max-width: 360px) {
+  .peak-note.bear-peak[data-offscreen] { font-size: 13px; }
+  .peak-note.bear-peak[data-offscreen] > svg { width: .9em; }
+  .pane { --margin-x: 12px; }
+  .window-header { top: 14px; }
+  .monogram { width: 38px; flex-shrink: 0; }
+  .monogram span { font-size: 26px; }
   .elsewhere { align-items: center; bottom: 8px; --arrow-tilt: -14deg; }
   .conditions { gap: 4px; }
   .location { font-size: 17px; }
-  .clock, .weather-report { font-size: 14px; }
+  .clock, .weather-line, .weather-report { font-size: 14px; }
   .weather-icon { width: 25px; }
+}
+
+@media (min-aspect-ratio: 7/4) and (max-width: 600px) and (max-height: 340px) {
+  .peak-note.bear-peak { height: 2.1em; }
 }
 
 /* Keep the social writing below the ridge when browser chrome shortens a phone. */

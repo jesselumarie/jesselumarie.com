@@ -58,7 +58,11 @@
     window.GlassDaylight = api;
     // Set the sky and marker ink before the window is painted.
     const root = document.documentElement;
-    const sun = boulderLight(Date.now());
+    const now = Date.now();
+    // The night link opens at local solar midnight, including the first paint.
+    api.nightPreview = new URLSearchParams(location.search).has('night')
+      ? +ephemeris.getTimes(now, latitude, longitude).nadir : null;
+    const sun = boulderLight(api.nightPreview ?? now);
     apply(root, sun);
     root.dataset.ink = sun.night > .33 ? 'cream' : 'navy';
   }

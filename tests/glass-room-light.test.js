@@ -7,7 +7,7 @@ function openRoom(saved) {
   const levels = {};
   const document = new EventTarget();
   document.documentElement = {style: {setProperty: (k, v) => levels[k] = v}};
-  const controls = Object.fromEntries(['room-switch', 'room-dimmer', 'room-light'].map(id => {
+  const controls = Object.fromEntries(['room-switch', 'room-dimmer', 'room-light', 'room-pull', 'notepad-dimmer'].map(id => {
     const el = new EventTarget();
     el.setAttribute = (key, value) => el[key] = value;
     return [id, el];
@@ -16,9 +16,18 @@ function openRoom(saved) {
   const source = readFileSync(require.resolve('../landing_page/glass/room-light.js'), 'utf8');
   const storage = new Map(saved);
   const localStorage = {getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v)};
-  runInNewContext(source, {document, localStorage});
+  const pull = controls['room-pull'];
+  const window = new EventTarget();
+  pull.offsetWidth = 44;
+  controls['pull-beads'] = {querySelectorAll: () => []};
+  window.mountLampPull = (control, toggle) => {
+    assert.equal(control, pull);
+    pull.addEventListener('click', toggle);
+  };
+  runInNewContext(source, {document, localStorage, window});
   const beforePaint = Number(levels['--room-level']);
   document.dispatchEvent(new Event('readystatechange'));
+  document.dispatchEvent(new Event('DOMContentLoaded'));
   const dimmer = controls['room-dimmer'];
   return {beforePaint, levels, storage, controls, toggle: () => controls['room-switch'].dispatchEvent(new Event('click')), dim(n) {
     dimmer.value = String(n);
@@ -55,4 +64,25 @@ test('the dimmer can turn the light on, or all the way off without losing its pr
   assert.equal(reopened.controls['room-dimmer'].value, '0');
   reopened.toggle();
   assert.equal(Number(reopened.levels['--room-level']), .65);
+});
+
+
+test('the mobile lamp pull and notepad share the desktop lighting and persist across layouts', () => {
+  const room = openRoom();
+  const pull = room.controls['room-pull'];
+  const note = room.controls['notepad-dimmer'];
+  note.value = '37';
+  note.dispatchEvent(new Event('input'));
+  note.dispatchEvent(new Event('change'));
+  assert.equal(Number(room.levels['--room-level']), .37);
+  assert.equal(room.controls['room-dimmer'].value, '37');
+  pull.dispatchEvent(new Event('click'));
+  assert.equal(Number(room.levels['--room-level']), 0);
+  assert.equal(pull['aria-checked'], 'false');
+  const reopened = openRoom(room.storage);
+  assert.equal(reopened.beforePaint, 0);
+  reopened.toggle();
+  assert.equal(reopened.controls['room-pull']['aria-checked'], 'true');
+  assert.equal(reopened.controls['notepad-dimmer'].value, '37');
+  assert.equal(Number(reopened.levels['--room-level']), .37);
 });

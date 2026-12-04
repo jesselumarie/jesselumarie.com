@@ -1,0 +1,64 @@
+#room-pull, .pull-reflection, .notepad-light { display: none; }
+
+@media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
+  .window {
+    /* The cord hangs just in front of the right jamb. Its return falls inside the pane. */
+    --pull-inset: max(11px, calc(var(--jamb) * .62));
+  }
+  #room-pull:not([hidden]) {
+    position: absolute;
+    z-index: 3;
+    top: 43px;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    display: block;
+    touch-action: none;
+    user-select: none;
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: grab;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #room-pull:active { cursor: grabbing; }
+  #room-pull :is(canvas, svg), .pull-reflection {
+    position: absolute;
+    display: block;
+    width: 160px;
+    height: 140px;
+    pointer-events: none;
+  }
+  #room-pull :is(canvas, svg) {
+    top: -43px;
+    right: calc(var(--pull-inset) - 60px);
+    filter: brightness(calc(1 - var(--night, 0) * (.43 - .4 * var(--room-level, 1))));
+  }
+  #room-pull.lamp-pull--webgl .pull-fallback { display: none; }
+  #room-pull:focus-visible { outline: none; }
+  #room-pull:focus-visible::after {
+    content: "";
+    position: absolute;
+    left: calc(44px - var(--pull-inset) - 100px + var(--bob-x, 100px) - 12px);
+    top: calc(var(--bob-y, 65px) - 55px);
+    width: 22px;
+    height: 22px;
+    border: 2px solid #76a5fa;
+    border-radius: 50%;
+  }
+  .pull-reflection {
+    /* Slightly smaller and higher on the far face, behind both handwriting and weather notes. */
+    top: calc(-1 * var(--jamb) - 3px);
+    right: calc(11px - 60px);
+    transform-origin: 100px 0;
+    transform: scale(.96);
+    filter: blur(.6px);
+    opacity: calc(var(--room-level, 1) * (.12 + .46 * var(--night, 0)));
+  }
+  .notepad-light { display: block; margin-top: 12px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pull-reflection { transition: opacity 180ms ease-out; }
+  }
+}

@@ -1,27 +1,31 @@
 .window {
-  --wall-width: 42px;
+  --wall-width: clamp(136px, 11vw, 192px);
   padding-left: calc(var(--jamb) + var(--wall-width));
 }
 .window::after { left: calc(var(--jamb) + var(--wall-width)); }
 .frame-photo::before, .frame-photo::after { left: var(--wall-width); }
 
-/* Mirror a sliver of the actual plaster at the join. Its photographed corners,
-   gasket thickness and sill still use the original nine-slice dimensions. */
+/* Repeat the flat plaster along the photograph's outside edge at its native
+   proportions. The recess and sill start where this front wall ends. */
 .room-wall {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--wall-width);
   transform: scaleX(-1);
+  background: linear-gradient(155deg, #d7d4c9, #cfcec7 44%, #c9c7c2 76%, #c2c0b9);
 }
 .room-wall::before, .room-wall::after {
   content: "";
   position: absolute;
   inset: 0;
   border: solid transparent;
-  border-width: calc(var(--jamb) + 1px) 0 calc(var(--sill) + 2px) var(--wall-width);
+  border-width: calc(var(--jamb) + 1px) 0 calc(var(--sill) + 2px);
   border-image-source: var(--frame-preview-image);
-  border-image-slice: 15.527344% 0 20.898438% 2%;
-  border-image-repeat: stretch;
+  border-image-slice: 15.527344% 97.6% 20.898438% 0 fill;
+  border-image-repeat: round stretch;
+  /* Keep the plaster grain strongest at the join and let it fall into the
+     smoother paint away from the window's raking light. */
+  mask-image: linear-gradient(90deg, black, #0005 20%, #0004);
 }
 
 .room-wall::after {
@@ -36,31 +40,32 @@
 .room-light {
   position: absolute;
   z-index: 3;
-  left: 0;
+  /* The rocker and the dimmer meet just right of the faceplate's center. */
+  left: calc(var(--wall-width) / 2 - 38px);
   bottom: calc(var(--sill) + 13cqh);
   display: flex;
   width: 88px;
-  height: 66px;
+  height: 76px;
   /* The molded plastic receives both sky bounce and light from the room. */
-  filter: brightness(calc(.97 - var(--night, 0) * (.43 - .39 * var(--room-level, 1))));
+  filter: brightness(var(--recess-light)) sepia(calc(.48 * var(--room-spill)));
 }
 .room-light[hidden] { display: none; }
 .room-light::before {
   content: "";
   position: absolute;
-  left: 12px;
+  left: 14px;
   top: 1px;
   bottom: 1px;
-  width: 43px;
+  width: 46px;
   border: 1px solid #bcb8a9;
-  border-radius: 2px;
+  border-radius: 2.4px;
   background:
     linear-gradient(76deg, transparent 39%, #938e815e 46% 53%, transparent 61%) center 7% / 3px 3px no-repeat,
     linear-gradient(100deg, transparent 39%, #938e8175 46% 53%, transparent 61%) center 93% / 3px 3px no-repeat,
     radial-gradient(ellipse, #e6e1d4 30%, #aba696 58%, transparent 74%) center 7% / 4px 4px no-repeat,
     radial-gradient(ellipse, #ddd9cd 30%, #a59f90 58%, transparent 74%) center 93% / 4px 4px no-repeat,
-    linear-gradient(112deg, #eeeade, #dcd8ca 66%, #cecabb);
-  box-shadow: inset 1px 1px 1px #fffaf0, inset -1px -1px 1px #a9a597, .8px 1.4px 2px #29281968;
+    linear-gradient(105deg, #d6d2c6, #e2dfd4 48%, #e6e3d8);
+  box-shadow: inset -1px 1px 1px #fffaf0, inset 1px -1px 1px #b4b0a3, -1px 1.5px 2px #29281950;
 }
 #room-switch, .room-slider {
   margin: 0;
@@ -79,8 +84,8 @@
   position: absolute;
   top: 22%;
   bottom: 22%;
-  right: 1px;
-  width: 18px;
+  right: 0;
+  width: 20px;
   border: 1px solid #a09b8c;
   border-radius: 1.2px;
   background: linear-gradient(174deg, #d4cfc0, #e3dfd2 37%, #eae7db 88%, #c5bfaf);
@@ -94,7 +99,7 @@
   position: absolute;
   top: 23%;
   bottom: 23%;
-  left: 1px;
+  left: 3px;
   width: 4px;
   border-radius: 1px;
   background: linear-gradient(90deg, #817b6a, #aaa390 45%, #c9c3b2);
@@ -131,16 +136,9 @@
   outline-offset: 3px;
 }
 
-/* A narrow wall plate uses a slide above a short paddle so their native
-   touch targets stay separate, even beside the smallest portrait pane. */
-@media (max-width: 1100px) {
-  .window { --wall-width: clamp(16px, calc(46px - var(--jamb) * .55), 28px); }
-  .room-light { flex-direction: column-reverse; height: 88px; width: 44px; }
-  .room-light::before { left: 5px; width: 30px; top: 4px; bottom: 4px; }
-  #room-switch, .room-slider { height: 44px; }
-  #room-switch::after { width: 17px; right: 15px; top: 4px; bottom: 12px; }
-  .room-rail { left: 19px; top: 13px; bottom: 2px; }
-  #room-dimmer { padding: 8px 0 0; }
+@media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
+  .window { --wall-width: 0px; }
+  .room-wall, .room-light { display: none; }
 }
 @media (forced-colors: active) {
   .room-light { filter: none; }

@@ -1,4 +1,5 @@
-#room-pull, .pull-reflection, .notepad-light { display: none; }
+#room-pull, .pull-reflection { display: none; }
+.notepad-light { margin-top: 12px; }
 
 @media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
   .window {
@@ -57,7 +58,6 @@
     filter: blur(.6px);
     opacity: calc(var(--room-level, 1) * (.12 + .46 * var(--night, 0)));
   }
-  .notepad-light { display: block; margin-top: 12px; }
   @media (prefers-reduced-motion: no-preference) {
     .pull-reflection { transition: opacity 180ms ease-out; }
   }

@@ -55,6 +55,28 @@ test('solar weights fade continuously from a lit sky through sunset into darknes
   assert.equal(midnight.sunHeight, 0);
 });
 
+test('the western sky continues fading until the Sun is 18 degrees below the horizon', () => {
+  const at = elevation => boulderLight(0, { azimuth: 250, geometricElevation: elevation });
+  const depths = [0, -6, -10, -14, -18, -40].map(elevation => at(elevation).deepNight);
+  assert.equal(depths[0], 0);
+  assert.equal(depths[1], 0);
+  assert.ok(depths[1] < depths[2] && depths[2] < depths[3] && depths[3] < depths[4]);
+  assert.equal(depths[4], 1);
+  assert.equal(depths[5], 1);
+});
+
+test('moonlight on the first frame and during playback follows lunar altitude and phase', () => {
+  const { positions } = require('../landing_page/glass/celestial.js');
+  for (const [date, bright] of [['2026-12-09', false], ['2026-12-24', true]]) {
+    const instant = Date.parse(date + 'T07:00Z');
+    const { sun, moon } = positions(instant);
+    const first = boulderLight(instant);
+    const playback = boulderLight(instant, sun, moon);
+    assert.ok(bright ? playback.moonlight > .85 : playback.moonlight === 0);
+    assert.ok(Math.abs(first.moonlight - playback.moonlight) < .01);
+  }
+});
+
 test('the sky preview includes every real minute on Boulder clock-change days', () => {
   const cases = [
     ['2026-03-08T05:00:00Z', '2026-03-07T07:00:00Z', 1440],

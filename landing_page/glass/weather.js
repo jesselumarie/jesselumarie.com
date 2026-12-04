@@ -292,7 +292,7 @@
     if (!simulatingTime && (now < day.start || now >= day.start + day.length * minute)) day = previewDay(now);
     const instant = simulatingTime ? day.start + previewMinute * minute : now;
     const positions = astronomy.positions(instant);
-    const sun = boulderLight(instant, positions.sun);
+    const sun = boulderLight(instant, positions.sun, positions.moon);
 
     daylight.apply(root, sun);
     root.dataset.preview = String(simulatingTime || Boolean(selected) || !liveWind.checked);

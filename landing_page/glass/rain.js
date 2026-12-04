@@ -336,7 +336,7 @@
   let field, air, wind;
   const clamp = value => Math.max(0, Math.min(1, value));
   const lightProperties = ['--night', '--twilight', '--sun-height', '--face-sun', '--west-glow', '--low-sun',
-    '--high-cloud', '--mid-cloud', '--low-cloud'];
+    '--high-cloud', '--mid-cloud', '--low-cloud', '--deep-night', '--moonlight'];
   const sunlight = () => lightProperties.map(name => Number(root.style.getPropertyValue(name)));
 
   // A small optical sample of the view, including the current positions of the cloud and ridge.
@@ -394,7 +394,7 @@
     }
     if (!supportsFilters) {
       brush.globalAlpha = .78 * Number(root.style.getPropertyValue('--night'));
-      brush.fillStyle = '#0c1828';
+      brush.fillStyle = css.getPropertyValue('--sky-mid').trim();
       brush.fillRect(0, 0, sample.width, sample.height);
     }
     return brush.getImageData(0, 0, sample.width, sample.height);

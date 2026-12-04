@@ -18,13 +18,21 @@
   // and vertical components sin(dip) and cos(dip).
   const faceEast = Math.sin(55 * radians), faceUp = Math.cos(55 * radians);
 
-  function boulderLight(date, position) {
+  function boulderLight(date, position, moon) {
     const sun = position || ephemeris.getPosition(+date, latitude, longitude);
     const elevation = sun.geometricElevation ?? sun.geometricAltitude;
     const up = Math.sin(elevation * radians);
     const east = Math.cos(elevation * radians) * Math.sin(sun.azimuth * radians);
     const sunHeight = Math.max(0, up);
     const night = smoothWeight(-elevation / 10);
+    // Scattered sunlight keeps fading between civil and astronomical twilight.
+    const deepNight = smoothWeight((-elevation - 6) / 12);
+    let moonlight = 0;
+    if (deepNight > 0) {
+      const altitude = moon?.geometricElevation ?? ephemeris.getMoonPosition(+date, latitude, longitude).geometricAltitude;
+      const fraction = moon?.illuminatedFraction ?? ephemeris.getMoonIllumination(+date).fraction;
+      moonlight = Math.max(0, Math.sin(altitude * radians)) * fraction ** 3;
+    }
     const incidence = Math.max(0, faceEast * east + faceUp * up);
     const half = sun.azimuth < 180 ? 'am' : 'pm';
     let light = half === 'am' ? 'dawn' : 'dusk';
@@ -33,7 +41,7 @@
     return {
       light, half,
       twilight: smoothWeight(1 - elevation / 12),
-      night, sunHeight,
+      night, sunHeight, deepNight, moonlight,
       faceSun: incidence * smoothWeight((elevation + 0.8) / 6),
       westGlow: smoothWeight(-east) * (1 - sunHeight) * (1 - night),
       lowSun: smoothWeight(1 - elevation / 34) * (1 - night),
@@ -45,6 +53,8 @@
     root.dataset.half = sun.half;
     root.style.setProperty('--twilight', sun.twilight.toFixed(4));
     root.style.setProperty('--night', sun.night.toFixed(4));
+    root.style.setProperty('--deep-night', sun.deepNight.toFixed(4));
+    root.style.setProperty('--moonlight', sun.moonlight.toFixed(4));
     root.style.setProperty('--sun-height', sun.sunHeight.toFixed(4));
     root.style.setProperty('--face-sun', sun.faceSun.toFixed(4));
     root.style.setProperty('--west-glow', sun.westGlow.toFixed(4));

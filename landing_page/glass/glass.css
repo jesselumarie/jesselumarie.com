@@ -391,7 +391,10 @@ h1 {
   .window-header { top: 14px; }
   .monogram { width: 38px; flex-shrink: 0; }
   .monogram span { font-size: 26px; }
-  .elsewhere { align-items: center; bottom: 8px; --arrow-tilt: -14deg; }
+  .elsewhere { left: 6px; align-items: center; bottom: 8px; --arrow-tilt: -14deg; }
+  .elsewhere-label { font-size: 16px; }
+  .elsewhere-arrow { width: 1.6em; }
+  .elsewhere-arrow svg { width: 2em; }
   .conditions { gap: 4px; }
   .location { font-size: 17px; }
   .clock, .weather-line, .weather-report { font-size: 14px; }

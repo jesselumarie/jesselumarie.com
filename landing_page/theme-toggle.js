@@ -228,17 +228,11 @@
     }
   }
 
-  function init() {
-    var control = document.querySelector('.lamp-pull');
-    if (!control) return;
-
+  // The homepage and the Glass room share one chain, including its pointer physics and latch.
+  function mountLampPull(control, onToggle, isDark, paintReflection) {
     var canvas = control.querySelector('.lamp-pull__canvas');
     var render = createRenderer(canvas);
-    var root = document.documentElement;
     var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    var themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    var storedTheme = null;
-    var theme;
     var points = [];
     var segmentLength = SEGMENT_LENGTH;
     var dragTarget = null;
@@ -258,9 +252,6 @@
     var settleUntil = 0;
     var introActive = false;
 
-    try { storedTheme = localStorage.getItem(STORAGE_KEY); } catch (error) {}
-    theme = resolveTheme(storedTheme, themeQuery.matches);
-
     function resetChain() {
       points = [];
       for (var i = 0; i <= CHAIN_SEGMENTS; i++) {
@@ -276,20 +267,6 @@
       draw();
     }
 
-    function applyTheme(nextTheme, persist) {
-      theme = nextTheme;
-      root.dataset.theme = theme;
-      root.style.colorScheme = theme;
-      control.setAttribute('aria-pressed', String(theme === 'dark'));
-      control.setAttribute('aria-label', theme === 'dark' ?
-        'Pull chain to turn on the lights' : 'Pull chain to turn off the lights');
-      if (persist) {
-        storedTheme = theme;
-        try { localStorage.setItem(STORAGE_KEY, theme); } catch (error) {}
-      }
-      draw();
-    }
-
     function draw() {
       if (!points.length) return;
       var bob = points[points.length - 1];
@@ -301,7 +278,8 @@
       control.style.setProperty('--focus-x', (bob.x - 50).toFixed(2) + 'px');
       control.style.setProperty('--chain-length', Math.hypot(dx, dy).toFixed(2) + 'px');
       control.style.setProperty('--chain-angle', Math.atan2(-dx, dy) + 'rad');
-      if (render) render(points, theme === 'dark');
+      if (render) render(points, isDark());
+      if (paintReflection) paintReflection(points);
     }
 
     function solveConstraints(iterations) {
@@ -442,9 +420,9 @@
       animationFrame = window.requestAnimationFrame(lowerChain);
     }
 
-    function toggleTheme() {
+    function toggle() {
       playSwitchClick();
-      applyTheme(theme === 'dark' ? 'light' : 'dark', true);
+      onToggle();
     }
 
     function localPointer(event) {
@@ -525,7 +503,8 @@
       }
       var local = localPointer(event);
       var bob = points[points.length - 1];
-      if (Math.hypot(local.x - bob.x, local.y - bob.y) > 25) return;
+      // Glass gives just the handle a 44px target. The homepage canvas also spans empty sky.
+      if (!control.hasAttribute('data-handle-target') && Math.hypot(local.x - bob.x, local.y - bob.y) > 25) return;
 
       activePointer = event.pointerId;
       pointerStart = local;
@@ -549,7 +528,7 @@
     function finishPointer(event, cancelled) {
       if (event.pointerId !== activePointer) return;
       var toggled = !cancelled && shouldToggleFromPull(pullDelta.x, pullDelta.y);
-      if (toggled) toggleTheme();
+      if (toggled) toggle();
       suppressClick = pointerMoved || toggled;
       allowPointerClick = !pointerMoved && !cancelled;
       activePointer = null;
@@ -583,24 +562,16 @@
     control.addEventListener('click', function (event) {
       if (suppressClick || (event.detail > 0 && !allowPointerClick)) return;
       allowPointerClick = false;
-      toggleTheme();
+      toggle();
       if (!motionQuery.matches) kickChain();
     });
 
     control.addEventListener('keydown', function (event) {
       if (event.repeat || (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar')) return;
       event.preventDefault();
-      toggleTheme();
+      toggle();
       if (!motionQuery.matches) kickChain();
     });
-
-    function followSystemTheme(event) {
-      if (storedTheme !== 'light' && storedTheme !== 'dark') {
-        applyTheme(event.matches ? 'dark' : 'light', false);
-      }
-    }
-    if (themeQuery.addEventListener) themeQuery.addEventListener('change', followSystemTheme);
-    else themeQuery.addListener(followSystemTheme);
 
     function handleMotionPreference() {
       if (!motionQuery.matches) return;
@@ -622,8 +593,49 @@
 
     if (render) control.classList.add('lamp-pull--webgl');
     resetChain();
-    applyTheme(theme, false);
     dropIn();
+    return draw;
+  }
+
+  window.mountLampPull = mountLampPull;
+
+  function init() {
+    var control = document.querySelector('.lamp-pull');
+    if (!control) return;
+    var root = document.documentElement;
+    var themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    var storedTheme = null;
+    var theme;
+    var redraw;
+    try { storedTheme = localStorage.getItem(STORAGE_KEY); } catch (error) {}
+    theme = resolveTheme(storedTheme, themeQuery.matches);
+
+    function applyTheme(nextTheme, persist) {
+      theme = nextTheme;
+      root.dataset.theme = theme;
+      root.style.colorScheme = theme;
+      control.setAttribute('aria-pressed', String(theme === 'dark'));
+      control.setAttribute('aria-label', theme === 'dark' ?
+        'Pull chain to turn on the lights' : 'Pull chain to turn off the lights');
+      if (persist) {
+        storedTheme = theme;
+        try { localStorage.setItem(STORAGE_KEY, theme); } catch (error) {}
+      }
+      if (redraw) redraw();
+    }
+
+    function followSystemTheme(event) {
+      if (storedTheme !== 'light' && storedTheme !== 'dark') {
+        applyTheme(event.matches ? 'dark' : 'light', false);
+      }
+    }
+    if (themeQuery.addEventListener) themeQuery.addEventListener('change', followSystemTheme);
+    else themeQuery.addListener(followSystemTheme);
+
+    applyTheme(theme, false);
+    redraw = mountLampPull(control, function () {
+      applyTheme(theme === 'dark' ? 'light' : 'dark', true);
+    }, function () { return theme === 'dark'; });
   }
 
   if (document.readyState === 'loading') {

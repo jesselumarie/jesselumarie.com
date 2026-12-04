@@ -54,3 +54,30 @@ const samples = [
   [276.115, 10.795, 563.4, 300.5], // Green Mountain
   [276.760, 10.448, 571, 303.7],
 ];
+
+test('Mesa Lab windows follow Boulder twilight and stay on the photographed facade', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({reducedMotion: 'reduce'});
+  await page.goto(new URL('/glass/', process.env.GLASS_TEST_URL).href);
+  const windows = page.locator('.ncar-windows');
+  assert.equal(await windows.count(), 1);
+
+  const settings = page.locator('.sill-notepad');
+  await settings.click();
+  await page.locator('#preview-date').fill('2026-12-04');
+  async function opacityAt(minute) {
+    await page.locator('#preview-time').evaluate((input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input', {bubbles: true}));
+    }, String(minute));
+    return windows.evaluate(el => Number(getComputedStyle(el).opacity));
+  }
+  const noon = await opacityAt(720), dusk = await opacityAt(17 * 60), midnight = await opacityAt(0);
+  assert.equal(noon, 0);
+  assert.ok(noon < dusk && dusk < midnight && midnight < 1);
+  for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}]) {
+    await page.setViewportSize(viewport);
+    assert.deepEqual(await windows.boundingBox(), await page.locator('.ridge-photo').boundingBox());
+  }
+});

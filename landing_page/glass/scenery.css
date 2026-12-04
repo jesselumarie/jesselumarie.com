@@ -145,7 +145,7 @@
   }
 }
 
-.scenery-ridge {
+.scenery-ridge, .ncar-windows {
   position: absolute;
   left: 52%;
   bottom: 0;
@@ -155,6 +155,17 @@
   /* Seat photo row 324 at the sill, just above the first rooftops.
      The left and right edges bleed under the gasket for the optical blur. */
   transform: translate(-52%, 11.7%);
+}
+
+.ncar-windows {
+  height: auto;
+  fill: #ffe1b0;
+  stroke: none;
+  opacity: calc(.57 * var(--night, 0));
+}
+.ncar-windows g { filter: blur(.52px); }
+
+.scenery-ridge {
   /* The photographed east faces take direct morning sun, then fall into western backlight. */
   --rock-exposure: calc(.88 + .20 * var(--sun) + .27 * var(--face) + .10 * var(--warm-rock)
     - .21 * var(--west) - .13 * var(--dusk) - .52 * var(--dark));

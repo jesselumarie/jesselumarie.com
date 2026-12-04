@@ -59,3 +59,52 @@ test('the compiled window includes an accessible closed book with its controls',
   assert.match(html, /id="book-leaf"/);
   assert.doesNotMatch(html, /<!-- glass-book -->/);
 });
+
+// Run with GLASS_TEST_URL pointing to a built site and Playwright installed.
+test('turning the book preserves every word and footnote after rotation', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const origin = process.env.GLASS_TEST_URL;
+  const slug = 'solving-a-boggle-board';
+  const page = await browser.newPage({viewport: {width: 390, height: 844}, reducedMotion: 'reduce'});
+  const catalog = await (await page.request.get(new URL('/glass/book-content.json', origin).href)).json();
+  await page.goto(new URL('/glass/#book/' + slug, origin).href);
+  const book = page.locator('#glass-book[data-page="' + slug + '"]');
+  await book.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(await book.getAttribute('data-leaf'), '0');
+  await page.setViewportSize({width: 568, height: 320});
+  await page.waitForFunction(() => {
+    const a = document.querySelector('.book-index'), b = document.querySelector('.book-paper');
+    return a.clientWidth > 0 && Math.abs(a.clientWidth - b.clientWidth) <= 1;
+  });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+  const expected = await page.evaluate(html => {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    return {words: t.content.textContent.replace(/\s/g, ''), ids: [...t.content.querySelectorAll('[id]')].map(n => n.id)};
+  }, catalog.find(article => article.slug === slug).content);
+  let words = '';
+  const ids = [];
+  const total = Number(await book.getAttribute('data-page-count'));
+  assert.ok(total > 2);
+  for (let first = 0; first < total; first += first === 0 ? 1 : 2) {
+    await page.waitForFunction(index => Number(document.getElementById('glass-book').dataset.leaf) === index, first);
+    const spread = await book.evaluate(el => {
+      const text = [], ids = [];
+      for (const body of el.querySelectorAll('.book-verso .book-text, #book-text')) {
+        const copy = body.cloneNode(true);
+        copy.querySelectorAll('.book-sidenote').forEach(note => note.remove());
+        text.push(copy.textContent);
+        ids.push(...Array.from(copy.querySelectorAll('[id]'), node => node.id));
+      }
+      return {words: text.join('').replace(/\s/g, ''), ids};
+    });
+    words += spread.words;
+    ids.push(...spread.ids);
+    if (first + (first ? 2 : 1) < total) await page.locator('#book-next').click();
+  }
+  assert.equal(words, expected.words);
+  assert.deepEqual(ids, expected.ids);
+});

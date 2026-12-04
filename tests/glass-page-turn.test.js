@@ -1,0 +1,41 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { paperProfile, projectStrip } = require('../landing_page/glass/page-turn.js');
+
+test('a printed sheet keeps its width at the spine and bends before it lands', () => {
+  const width = 400, count = 8;
+  for (const [p, end] of [[0, width], [1, -width]]) {
+    const profile = paperProfile(width, count, p);
+    assert.equal(profile[0].x, 0);
+    assert.equal(profile[0].z, 0);
+    assert(Math.abs(profile.at(-1).x - end) < .001);
+    assert(Math.abs(profile.at(-1).z) < .001);
+  }
+  const mid = paperProfile(width, count, .42);
+  assert(mid.at(-1).z > 100);
+  assert(Math.abs(mid[1].angle - mid.at(-2).angle) > .35, 'a bowed leaf has different tangents along its width');
+  for (let i = 0; i < count; i++) {
+    assert(Math.abs(Math.hypot(mid[i+1].x-mid[i].x, mid[i+1].z-mid[i].z) - width/count) < .001);
+  }
+});
+
+test('adjacent printed faces share their projected top and bottom edges on either side of the fold', () => {
+  const width = 420, step = width / 8, height = 590;
+  for (const progress of [.28, .56, .78]) {
+    const curve = paperProfile(width, 8, progress);
+    curve.forEach((point,i) => { point.y = -18 * (i / 8) ** 1.6; });
+    let previous;
+    for (let i = 0; i < 8; i++) {
+      const {frontFacing, matrix: m} = projectStrip(curve[i], curve[i+1], step, width * 8, height / 2);
+      const point = (x,y) => {
+        const w = m[3] * x + m[15];
+        return [(m[0] * x + m[12]) / w, (m[1] * x + y + m[13]) / w];
+      };
+      const bound = frontFacing ? 0 : step, free = step - bound;
+      const start = [point(bound,0),point(bound,height)].flat();
+      if (previous) start.forEach((n,j) => assert(Math.abs(n - previous[j]) < .001));
+      previous = [point(free,0),point(free,height)].flat();
+      assert(point(step,0)[0] >= point(0,0)[0], 'print always reads left to right');
+    }
+  }
+});

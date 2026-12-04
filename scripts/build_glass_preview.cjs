@@ -17,6 +17,7 @@ const shots = [
   { name: 'moon', code: '0', start: 22 * 60 + 30, end: 23 * 60 + 37, seconds: 4.5 },
   { name: 'rain', code: '61', start: 16 * 60, end: 16 * 60, seconds: 6 },
   { name: 'snow', code: '71', start: 12 * 60, end: 12 * 60, seconds: 4 },
+  { name: 'book', code: '0', start: 17 * 60, end: 17 * 60, seconds: 4 },
 ];
 
 async function capture(page, dir, shot) {
@@ -39,7 +40,11 @@ async function capture(page, dir, shot) {
       document.activeElement.blur();
     }
   }, { ...shot, sampleRate });
-  await page.evaluate(() => Promise.all([...document.images].map(img => img.decode())));
+  if (shot.name === 'book') {
+    await page.locator('#sill-book').evaluate(cover => cover.click());
+    await page.locator('#glass-book[open][data-page="about"]').waitFor({ state: 'attached' });
+  }
+  await page.evaluate(() => Promise.all([...document.images].filter(img => img.getClientRects().length).map(img => img.decode())));
   // Let the pane get wet, then catch the storm's first discharge on camera.
   if (shot.name === 'rain') {
     await page.clock.runFor(18000);

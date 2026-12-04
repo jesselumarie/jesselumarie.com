@@ -43,7 +43,7 @@ Giving Boggle a Trie
 
 I stumbled upon a few pages[^5] describing a structure called a trie (prounounced 'try' or 'tree').  A trie is a type of tree[^6] whose roots are the first character of a word, with successive letters of the word becoming the branches and leaves of the trie. I[^7] think of it as looking something this:
 
-<img src="/blog/theme/images/site_content/ant_trie_final.png" style="padding-left:30%; padding-right:30%;"></img>
+<img src="/blog/theme/images/site_content/ant_trie.png" style="padding-left:30%; padding-right:30%;"></img>
 
 
 To build a trie from an array, the algorithm starts with an empty hash (h = {}), and sets the function's position at the very top of the hash.  It then looks at each character in the first word of the array – if the hash contains that letter, the position is updated to that hash value h = h[char].  If a character (char) is not currently in the hash, that character is added to the hash with an empty hash as its value e.g.
@@ -88,7 +88,7 @@ When we add the full list, we end up with a hash that looks like this:
 
 `h = {"a"=>{"n"=>{"t"=>{}, "d"=>{}}, "b"=>{"s"=>{}}}}`
 
-<img src="/blog//theme/images/site_content/ant_trie_final.png" style="padding-left:30%; padding-right:30%;"></img>
+<img src="/blog/theme/images/site_content/ant_trie.png" style="padding-left:30%; padding-right:30%;"></img>
 
 So why does this matter?
 

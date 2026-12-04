@@ -125,7 +125,7 @@
     }
 
     function writeIcon(icon) {
-      if (icon.matches('.link-underline') || !icon.clientWidth) return;
+      if (!icon.clientWidth) return;
       const use = icon.querySelector(':scope > use');
       const symbol = use && document.getElementById((use.getAttribute('href') || '').slice(1));
       const source = symbol || icon;

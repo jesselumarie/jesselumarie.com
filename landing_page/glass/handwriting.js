@@ -5,7 +5,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
   const sequence = [
     ['.preface', 2200], ['.signature-hand', 4500], ['.signature-line', 510],
-    ['.main-links', 1550], ['.monogram', 730], ['.conditions', 2300],
+    ['.monogram', 730], ['.conditions', 2300],
     ['.mountain-notes', 2950], ['.elsewhere', 2380],
   ];
   const lift = 180;

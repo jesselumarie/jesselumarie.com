@@ -261,6 +261,7 @@
   undo.addEventListener('click', () => stepHistory(-1));
   redo.addEventListener('click', () => stepHistory(1));
   document.addEventListener('keydown', event => {
+    if (event.target.closest?.('dialog[open]')) return;
     if (tool && event.key === 'Escape') choose(null);
     if (event.defaultPrevented || event.isComposing || event.altKey || !(event.metaKey || event.ctrlKey)) return;
     if (event.target.isContentEditable || event.target.closest?.('input, textarea, select')) return;

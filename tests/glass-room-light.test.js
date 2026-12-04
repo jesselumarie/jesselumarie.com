@@ -3,10 +3,20 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 
-function openRoom(saved) {
+function openRoom(saved, light = 'day') {
   const levels = {};
   const document = new EventTarget();
-  document.documentElement = {style: {setProperty: (k, v) => levels[k] = v}};
+  document.documentElement = {dataset: {light}, style: {setProperty: (k, v) => levels[k] = v}};
+  let onSkyChange;
+  class MutationObserver {
+    constructor(callback) { this.callback = callback; }
+    observe(root, options) {
+      assert.equal(root, document.documentElement);
+      assert.ok(options.attributeFilter.includes('data-light'));
+      onSkyChange = this.callback;
+    }
+    disconnect() { onSkyChange = null; }
+  }
   const controls = Object.fromEntries(['room-switch', 'room-darker', 'room-brighter', 'room-light', 'room-pull', 'notepad-dimmer'].map(id => {
     const el = new EventTarget();
     el.setAttribute = (key, value) => el[key] = value;
@@ -24,17 +34,49 @@ function openRoom(saved) {
     assert.equal(control, pull);
     pull.addEventListener('click', toggle);
   };
-  runInNewContext(source, {document, localStorage, window});
+  runInNewContext(source, {document, localStorage, window, MutationObserver});
   const beforePaint = Number(levels['--room-level']);
   document.dispatchEvent(new Event('readystatechange'));
   document.dispatchEvent(new Event('DOMContentLoaded'));
   const dimmer = controls['notepad-dimmer'];
-  return {beforePaint, levels, storage, controls, toggle: () => controls['room-switch'].dispatchEvent(new Event('click')), dim(n) {
+  return {beforePaint, levels, storage, controls, changeSky(light) {
+    document.documentElement.dataset.light = light;
+    onSkyChange?.();
+  }, toggle: () => controls['room-switch'].dispatchEvent(new Event('click')), dim(n) {
     dimmer.value = String(n);
     dimmer.dispatchEvent(new Event('input'));
     dimmer.dispatchEvent(new Event('change'));
   }};
 }
+
+test('a fresh nighttime pane starts with two dimmer dots and follows the sky until a visitor adjusts it', () => {
+  const room = openRoom(undefined, 'night');
+  assert.equal(room.beforePaint, .25);
+  assert.equal(room.controls['notepad-dimmer'].value, '25');
+  room.changeSky('day');
+  assert.equal(Number(room.levels['--room-level']), 1);
+  assert.equal(room.controls['notepad-dimmer']['aria-valuetext'], '100%');
+  room.changeSky('night');
+  assert.equal(Number(room.levels['--room-level']), .25);
+  assert.equal(room.storage.size, 0);
+  room.dim(68);
+  room.changeSky('day');
+  assert.equal(Number(room.levels['--room-level']), .68);
+  assert.equal(openRoom(room.storage, 'night').beforePaint, .68);
+});
+
+test('a manual lights-off choice keeps its remembered brightness across dawn and reload', () => {
+  const room = openRoom(undefined, 'night');
+  room.toggle();
+  room.changeSky('day');
+  assert.equal(room.controls['notepad-dimmer'].value, '25');
+  const reopened = openRoom(room.storage, 'day');
+  reopened.changeSky('night');
+  assert.equal(reopened.beforePaint, 0);
+  assert.equal(Number(reopened.levels['--room-level']), 0);
+  reopened.toggle();
+  assert.equal(Number(reopened.levels['--room-level']), .25);
+});
 
 test('turning the room off survives a reload before paint and the rocker restores the chosen brightness', () => {
   const room = openRoom();

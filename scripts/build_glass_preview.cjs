@@ -71,8 +71,8 @@ async function capture(page, dir, shot) {
       }
     }, {
       minute,
-      // Pull the room lights down during the moon shot so the stars come through.
-      roomLevel: shot.name === 'moon' ? Math.round(100 * Math.min(1, Math.max(0, (.72 - t) / .46))) : 100,
+      // Start the moon shot at the window's two-dot setting, then turn the room off.
+      roomLevel: shot.name === 'moon' ? Math.round(25 * Math.min(1, Math.max(0, (.72 - t) / .46))) : 100,
       cloudTime: 26000 + t * (shot.start === shot.end ? shot.seconds * 1000 : 54000),
     });
     const step = Math.round((i + 1) * 1000 / fps) - Math.round(i * 1000 / fps);

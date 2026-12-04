@@ -311,7 +311,7 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
 }
 
 @media (min-aspect-ratio: 7/4) and (max-height: 520px) {
-  .window { --jamb: 14px; --sill: 46px; }
+  .window { --jamb: 14px; --sill: clamp(54px, calc(var(--view-height) * .18), 74px); }
   .window-header { top: 12px; }
   .monogram { width: 39px; }
   .intro { top: 10.5%; left: 13%; }
@@ -348,7 +348,7 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   width: min(300px, calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
     - var(--tools-inset) - var(--jamb)));
   max-height: calc(var(--view-height) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
-    - max(44px, var(--sill)) - 14px);
+    - var(--setback) + var(--tool-padding) - var(--tool-height) - 14px);
   overflow-y: auto;
   overscroll-behavior-y: contain;
   padding: 18px 20px 16px;

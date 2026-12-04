@@ -47,7 +47,8 @@
   height: 100%;
   padding: 4px 5px 7px;
   border-radius: 5px 9px 9px 5px;
-  background: linear-gradient(90deg, #193c4e, #142433 48%, #13242c 52%, #294956);
+  background: repeating-linear-gradient(84deg, #c6d8d714 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(2deg, #07152440 0 1px, transparent 1px 3px), linear-gradient(90deg, #193c4e, #142433 48%, #13242c 52%, #294956);
   box-shadow: 0 2px 0 #0c1926, 0 8px 16px #091c265c, 0 24px 52px #0a101a55;
 }
 .book-spread {
@@ -57,7 +58,7 @@
   height: 100%;
   border-radius: 3px 6px 4px 3px;
   background: #eee6d6;
-  box-shadow: 0 1px #a59a85, 0 2px #f0eadd, 0 3px #b0a591, 0 4px #e8dfcf;
+  box-shadow: 0 1px #a59a85, 0 2px #f0eadd, 1px 3px #b0a591, 1px 4px #e8dfcf, 0 5px #978b77;
 }
 .book-index, .book-paper { min-height: 0; position: relative; }
 .book-index {
@@ -116,7 +117,7 @@
   font-size: .86rem;
   text-align: center;
 }
-#book-contents-link { display: none; }
+#book-contents-link, #book-card-link { display: none; }
 #book-close {
   position: absolute;
   top: -4px;
@@ -152,8 +153,90 @@
 #book-text h2, #book-text h3 { font: normal 1.55em/1.22 "Crimson Text", Georgia, serif; letter-spacing: -.025em; margin: 1.5em 0 .5em; }
 #book-text img { display: block; max-width: 100%; height: auto; margin: 1em auto; }
 #book-text img[style] { padding: 0 !important; max-width: min(82%, 360px); }
-#book-text .book-portrait { width: clamp(87px, 12vw, 145px); margin: .85em 0 1.2em; border-radius: 50%; filter: sepia(.12); }
-#book-text .book-elsewhere { display: flex; flex-wrap: wrap; gap: .25em 1em; font-size: .88em; margin-top: 1.4em; }
+#glass-book[data-page="about"] #book-byline { margin: -.35em 0 1.3em; }
+#book-text .book-portrait {
+  float: right;
+  width: clamp(84px, 9vw, 125px);
+  margin: .2em 1px .8em 1em;
+  border: 5px solid #fffdf7;
+  border-bottom-width: 10px;
+  box-shadow: 0 1px 2px #36261a48, 1px 3px 4px #49392525;
+  transform: rotate(3deg);
+}
+.book-card {
+  position: relative;
+  clear: both;
+  width: min(322px, calc(100% - 10px));
+  margin: 1.65em auto 1.1em 5px;
+  color: #011035;
+  scroll-margin-block: 20px;
+}
+.book-card-stock {
+  background: linear-gradient(115deg, #fffcf3, #fffef9 45%, #f2efdf);
+  border: 1px solid #b0a998;
+  border-bottom: 2px solid #aea48e;
+  border-radius: 2px;
+  box-shadow: 1px 2px 2px #55412d48, 3px 7px 6px -5px #463822a1;
+  transform: rotate(-2deg);
+}
+/* A slit on the flyleaf holds the bottom corner of the card. */
+.book-card::after {
+  content: "";
+  position: absolute;
+  right: -4px; bottom: -4px;
+  width: 38px; height: 32px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(140deg, transparent 47%, #8b7b5d 51%, #d5c9af 54%, #f6efdf 61%, #fbf6e9 85%);
+  pointer-events: none;
+}
+.book-card-banner { display: flex; align-items: center; height: 23px; padding-left: 15px; background: #011035; }
+#book-text .book-card-banner img { width: 29px; height: auto; margin: 0; image-rendering: pixelated; }
+#book-text .book-card-name {
+  display: flex; width: fit-content; min-height: 66px; align-items: center; gap: 12px;
+  margin: 9px auto 5px; color: #011035; text-decoration: none;
+  font: 24px/1.12 "Window Hand", "Marker Felt", cursive;
+}
+.book-card-roundel {
+  display: grid; place-content: center;
+  width: 46px; height: 46px; border: 1.5px solid #090b14;
+  border-radius: 50%; background: #011035; color: #fffef8;
+}
+.book-card-name small { display: block; font: 14px/1.3 "Crimson Text", Georgia, serif; margin-top: 3px; }
+.book-card-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 1px 15px 11px; }
+#book-text .book-card-links a {
+  display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 44px;
+  color: #202832; font: 13px/1 "Crimson Text", Georgia, serif; text-decoration: none;
+}
+#book-text .book-card-links img { width: 19px; height: 19px; margin: 0; object-fit: contain; }
+#book-text .book-card-links a:is(:hover,:focus-visible) span, .book-card-name:is(:hover,:focus-visible) small { text-decoration: underline; }
+#glass-book .book-card:focus { outline: none; }
+.book-pencil, #book-text > .calendar-figure--portrait:first-of-type > figcaption {
+  color: #41536a;
+  font: normal clamp(16px, 1.36vw, 19px)/1.36 "Window Hand", "Marker Felt", cursive;
+  letter-spacing: .008em;
+}
+.book-annotated {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, .34fr);
+  align-items: start;
+  gap: 1.2em;
+}
+#book-text .book-annotated > p { margin-block: .5em; }
+.book-sidenote {
+  position: relative; align-self: end;
+  margin-block: .3em 1.2em;
+  transform: rotate(-2deg);
+}
+.book-sidenote::before {
+  content: ""; display: block; width: 25px; height: 8px; margin-left: -12px;
+  border-bottom: 1.5px solid #4b6177; border-radius: 0 0 0 90%;
+  transform: rotate(13deg);
+}
+#book-inscription {
+  width: fit-content; max-width: min(27ch, 88%); margin: 2em 2px 1em auto;
+  transform: rotate(-2deg);
+}
+#book-inscription::before { content: ""; display: block; width: 26px; margin: 0 0 .7em; border-top: 1.5px solid #748292; transform: rotate(-6deg); }
 #book-text figure { margin: 1.3em 0; }
 #book-text figure img { margin: 0 auto .4em; }
 #book-text figcaption { color: var(--book-muted); font: italic .87em/1.4 "Crimson Text", Georgia, serif; }
@@ -189,8 +272,9 @@
   .book-spread { grid-template-columns: minmax(0, 1fr); }
   .book-index { display: none; }
   .book-paper { background: linear-gradient(90deg,#dfd6c1,#fbf6e9 4%,#fbf6e9 97%,#ece3d0); }
-  .book-running { justify-content: space-between; padding: 10px 58px 10px 25px; min-height: 46px; }
-  #book-contents-link { display: block; }
+  .book-running { justify-content: space-between; padding: 0 58px 0 25px; min-height: 46px; }
+  #book-contents-link, #glass-book[data-page="about"] #book-card-link { display: grid; align-items: center; min-height: 44px; }
+  #glass-book[data-page="about"] .book-running-title { display: none; }
   .book-index-scroll { padding: 28px 27px 15px; }
   #book-index-title { margin: 13px 0 18px; }
   #book-chapters a { font-size: 1.15rem; min-height: 42px; }
@@ -199,8 +283,17 @@
   #book-leaf { padding: 17px 25px 22px; }
   #book-title { font-size: clamp(32px, 8vw, 46px); }
   #book-text { line-height: 1.5; }
-  #book-text .book-portrait { width: 100px; }
+  #book-text .book-portrait { width: clamp(76px, 22vw, 108px); margin-left: .75em; }
   .book-turns { min-height: 44px; margin-inline: 25px; }
+}
+@media (max-width: 365px) {
+  #book-text .book-portrait { margin-top: -5.3em; }
+  .book-card-links { padding-inline: 7px; }
+  #book-text .book-card-links a { font-size: 12px; }
+}
+@media (max-width: 950px) {
+  .book-annotated { display: block; }
+  .book-sidenote { max-width: 23ch; width: fit-content; margin: .8em 3px 1.4em auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #glass-book[open] { animation: book-open .24s ease-out; }
@@ -214,7 +307,8 @@
   .book-running { min-height: 40px; }
   #glass-book[data-page="about"] #book-leaf { padding-block: 6px 15px; }
   #glass-book[data-page="about"] #book-title { font-size: 3.2rem; margin-block: .1em .2em; }
-  #book-text .book-portrait { width: 86px; margin-block: .45em .65em; }
-  #book-text .book-elsewhere { margin-top: .75em; }
+  #book-text .book-portrait { width: 86px; }
+  #glass-book[data-page="about"] #book-byline { margin-bottom: .8em; }
+  .book-card { margin-top: 1.15em; }
   .book-turns { min-height: 39px; }
 }

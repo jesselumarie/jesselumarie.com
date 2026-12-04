@@ -130,20 +130,16 @@ body {
 }
 .sill-tools > * { pointer-events: auto; }
 
-/* Each object supplies its silhouette and thickness. Contact stays at the sill;
-   light through the window casts forward, the ceiling lamp casts back and right. */
+/* Each photograph rests on its own contact patch on the horizontal sill. */
 .sill-prop {
   --prop-thickness: calc(var(--sill) * .09);
   --prop-lift: 0px;
-  --cast-height: calc(var(--prop-thickness) + var(--prop-lift));
+  --foot-width: 91%;
+  --foot-depth: clamp(3px, calc(var(--sill) * .068), 7px);
+  --foot-offset: -1px;
+  --contact-ink: .34;
+  --lamp-skew: -35deg;
   --prop-pose: translateY(calc(-1 * var(--prop-lift))) rotate(calc(var(--rest-angle, 0deg) + var(--lift-angle, 0deg)));
-  --prop-shadow:
-    drop-shadow(0 calc(1px + var(--prop-lift)) calc(.7px + .35 * var(--prop-lift)) rgb(29 23 19 / .17))
-    drop-shadow(calc(.94 * var(--cast-height)) calc(var(--prop-lift) - .65 * var(--cast-height))
-      calc(1px + .28 * var(--cast-height)) rgb(27 24 22 / calc(.54 * var(--lamp-beam))))
-    drop-shadow(calc(var(--sill-shadow-x, 0) * var(--cast-height))
-      calc(var(--prop-lift) + .55 * var(--sill-shadow-y, 0) * var(--cast-height))
-      calc(.6px + .13 * var(--cast-height)) rgb(24 32 42 / calc(.53 * var(--outdoor-beam))));
   appearance: none;
   border: 0;
   background: transparent;
@@ -159,6 +155,47 @@ body {
   touch-action: manipulation;
 }
 
+/* The base stays put. Each light spreads a separate, feathered patch away
+   from that base; the sun's reach ends at the photographed front lip. */
+.sill-footprint {
+  position: relative;
+  grid-area: 1 / 1;
+  justify-self: center;
+  z-index: -1;
+  width: var(--foot-width);
+  height: var(--foot-depth);
+  pointer-events: none;
+  transform: translateY(calc(.48 * var(--foot-depth) + var(--foot-offset))) rotate(var(--rest-angle, 0deg));
+  background: radial-gradient(ellipse 52% 49% at 50% 50%, rgb(41 35 32 / var(--contact-ink)) 30%, transparent 100%);
+  --height: calc(var(--prop-thickness) + var(--prop-lift));
+  --sun-x: clamp(calc(-.30 * var(--sill)), calc(var(--height) * .76 * var(--sill-shadow-x, 0)), calc(.30 * var(--sill)));
+  --sun-run: clamp(2px, calc(2px + .38 * var(--height) * var(--sill-shadow-y, 0)), calc(var(--setback) - .22 * var(--sill)));
+  --lamp-run: calc(2px + .31 * var(--height));
+}
+.sill-footprint::before, .sill-footprint::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  filter: blur(clamp(.6px, calc(.12 * var(--height)), 2px));
+}
+.sill-footprint::before {
+  top: 43%;
+  height: var(--sun-run);
+  transform-origin: center top;
+  transform: skewX(atan2(var(--sun-x), var(--sun-run)));
+  background: radial-gradient(ellipse 55% 100% at 50% 0%, #25313c 25%, #25313c99 58%, transparent);
+  opacity: calc(.32 * var(--outdoor-beam));
+}
+.sill-footprint::after {
+  bottom: 43%;
+  height: var(--lamp-run);
+  transform-origin: center bottom;
+  /* The nearest reflected downlight is over the middle of the shelf. */
+  transform: skewX(var(--lamp-skew));
+  background: radial-gradient(ellipse 56% 100% at 50% 100%, #302923 22%, #30292380 57%, transparent);
+  opacity: calc(.32 * var(--lamp-beam));
+}
+
 /* In the frame photograph the front lip is 22% of the bottom slice up
    from its edge, and the back rail is 77% up. Place the contact points
    within that surface; the padding under each picture is part of its hit area. */
@@ -166,12 +203,16 @@ body {
   margin-bottom: calc(var(--setback) - var(--tool-padding));
 }
 .sill-marker {
+  --lamp-skew: -23deg;
   --setback: calc(.38 * var(--sill));
+  --foot-width: 79%;
+  --foot-offset: calc(-.035 * var(--sill));
   --rest-angle: -3deg;
   width: min(clamp(122px, 14.25vw, 202px), calc(var(--sill) * 3.4), 37vw);
 }
 .sill-eraser {
   --setback: calc(.54 * var(--sill));
+  --foot-width: 82%;
   --rest-angle: 2deg;
   --prop-thickness: calc(var(--sill) * .10);
   width: clamp(53px, 6.5vw, 90px);
@@ -179,6 +220,9 @@ body {
 .sky-debug { --setback: calc(.49 * var(--sill)); }
 .sill-eraser, .sky-debug { margin-inline-start: clamp(4px, 1.3vw, 20px); }
 .sill-notepad {
+  --lamp-skew: -42deg;
+  --foot-width: 82%;
+  --foot-depth: 3px;
   --rest-angle: -5deg;
   --prop-thickness: calc(var(--sill) * .045);
   width: clamp(49px, 5.2vw, 73px);
@@ -186,20 +230,29 @@ body {
 .sill-notepad::-webkit-details-marker { display: none; }
 
 .sill-moogle {
+  --lamp-skew: 40deg;
   --prop-thickness: calc(var(--sill) * .28);
+  --setback: clamp(12px, calc(var(--sill) * .31), 31px);
+  --foot-width: min(73%, calc(var(--sill) * .53));
+  --foot-depth: clamp(5px, calc(var(--sill) * .1), 10px);
   width: clamp(54px, 6.5vw, 98px);
-  padding-bottom: clamp(12px, calc(var(--sill) * .31), 31px);
+  padding-bottom: var(--setback);
 }
 .sill-gameboy {
+  --lamp-skew: 31deg;
   --prop-thickness: calc(var(--sill) * .075);
   width: clamp(70px, 10vw, 145px);
-  padding-bottom: calc(var(--sill) * .29);
+  --setback: calc(var(--sill) * .29);
+  padding-bottom: var(--setback);
 }
 .sill-book {
+  --lamp-skew: 3deg;
   --prop-thickness: calc(var(--sill) * .12);
   --rest-angle: -.65deg;
   width: clamp(132px, 17.6vw, 250px);
-  padding-bottom: calc(var(--sill) * .30);
+  --setback: calc(var(--sill) * .30);
+  --foot-width: 96%;
+  padding-bottom: var(--setback);
   margin-inline: auto;
 }
 .sill-moogle, .sill-gameboy, .sill-book { height: auto; min-height: 44px; }
@@ -210,7 +263,7 @@ body {
   width: 100%;
   transform: var(--prop-pose);
   background: center / 100% 100% no-repeat;
-  filter: brightness(var(--prop-light)) sepia(calc(.22 * var(--warm-reveal) + .12 * var(--room-spill))) var(--prop-shadow);
+  filter: brightness(var(--prop-light)) sepia(calc(.22 * var(--warm-reveal) + .12 * var(--room-spill)));
 }
 
 .sill-marker::before, .sill-marker::after {
@@ -231,6 +284,8 @@ body {
 .sill-moogle::before { aspect-ratio: 274 / 337; background-image: url("sill-moogle.webp"); }
 .sill-gameboy::before { aspect-ratio: 480 / 135; background-image: url("sill-gameboy.webp"); }
 .sill-book::before { aspect-ratio: 600 / 116; background-image: url("sill-book.webp"); }
+body:has(#glass-book[open]) .sill-book .sill-footprint,
+body:has(.gb-dialog[open]) .sill-gameboy .sill-footprint,
 body:has(#glass-book[open]) .sill-book::before,
 body:has(.gb-dialog[open]) .sill-gameboy::before { opacity: 0; }
 
@@ -278,7 +333,8 @@ body:has(.gb-dialog[open]) .sill-gameboy::before { opacity: 0; }
 }
 
 @media (hover: hover) {
-  .sill-tools .sill-prop:hover {
+  .sill-tools .sill-prop:not(.sill-moogle):hover {
+    --contact-ink: .23;
     --prop-lift: 2px;
     --lift-angle: -2deg;
   }
@@ -290,6 +346,7 @@ body:has(.gb-dialog[open]) .sill-gameboy::before { opacity: 0; }
 }
 
 .sill-tools .sill-prop[aria-pressed="true"], .sill-tools details[open] > .sill-prop {
+  --contact-ink: .15;
   --prop-lift: 4px;
   --lift-angle: -5deg;
 }

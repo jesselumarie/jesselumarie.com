@@ -60,6 +60,8 @@
   color: inherit; font: inherit; background: transparent; text-decoration: none; border-radius: inherit;
 }
 .gb-actions :is(button, a):hover { background: #ffffff1e; }
+.gb-actions .gb-music { min-width: 34px; padding-inline: 6px; }
+.gb-music[aria-pressed="false"] span { opacity: .7; text-decoration: line-through; }
 .gb-announce { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 
 .gb-dialog[data-expanded] .gb-shell {

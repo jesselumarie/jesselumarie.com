@@ -12,7 +12,7 @@ const overlap = 0.75;
 const output = path.resolve(__dirname, '../landing_page/glass');
 // The west-facing window on March 23 has both a ridge sunset and a waxing crescent.
 const shots = [
-  { name: 'writing', code: '2', start: 18 * 60 + 13, end: 18 * 60 + 13, seconds: 8 },
+  { name: 'writing', code: '2', start: 18 * 60 + 13, end: 18 * 60 + 13, seconds: 20 },
   { name: 'sunset', code: '2', start: 18 * 60 + 13, end: 18 * 60 + 25, seconds: 5 },
   { name: 'moon', code: '0', start: 22 * 60 + 30, end: 23 * 60 + 37, seconds: 4.5 },
   { name: 'rain', code: '61', start: 16 * 60, end: 16 * 60, seconds: 6 },
@@ -20,7 +20,7 @@ const shots = [
 ];
 
 async function capture(page, dir, shot) {
-  await page.evaluate(({ name, code, start, seconds, sampleRate }) => {
+  await page.evaluate(async ({ name, code, start, seconds, sampleRate }) => {
     const weather = document.getElementById('preview-weather');
     weather.value = code;
     weather.dispatchEvent(new Event('change'));
@@ -31,6 +31,7 @@ async function capture(page, dir, shot) {
       // Schedule the actual nib contacts on the frame clock, independently of
       // how long Chromium takes to capture each still.
       const audio = new OfflineAudioContext(1, seconds * sampleRate, sampleRate);
+      await window.prepareGlassSounds(audio);
       const began = performance.now();
       window.previewAudio = { audio, live: window.GlassSound };
       window.GlassSound = window.createGlassNib(audio, () => (performance.now() - began) / 1000);
@@ -84,9 +85,11 @@ async function capture(page, dir, shot) {
   }
   if (shot.name === 'writing') {
     const pcm = await page.evaluate(async () => {
+      if (document.documentElement.classList.contains('writing')) throw new Error('Writing shot ended mid-stroke');
       const { audio, live } = window.previewAudio;
       window.GlassSound = live;
       const samples = (await audio.startRendering()).getChannelData(0);
+      if (!samples.some(value => Math.abs(value) > .001)) throw new Error('Writing soundtrack is silent');
       const pcm = Int16Array.from(samples, n => Math.round(Math.max(-1, Math.min(1, n)) * 32767));
       const bytes = new Uint8Array(pcm.buffer), chunks = [];
       for (let i = 0; i < bytes.length; i += 16384) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 16384)));

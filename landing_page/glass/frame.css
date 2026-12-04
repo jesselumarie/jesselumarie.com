@@ -4,7 +4,10 @@
   initial-value: 0;
 }
 
-:root { --view-height: 100vh; }
+:root {
+  --view-height: 100vh;
+  overscroll-behavior-x: none;
+}
 @supports (height: 100dvh) {
   :root { --view-height: 100dvh; }
 }
@@ -33,6 +36,8 @@ body {
   box-sizing: border-box;
   display: grid;
   height: 100%;
+  /* The pull needs room to swing past the jamb inside its canvas. */
+  overflow: clip;
   grid-template-rows: minmax(0, 1fr);
   container: window / size;
   padding: var(--jamb) var(--jamb) var(--sill);

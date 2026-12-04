@@ -33,12 +33,13 @@
       const filled = path.getAttribute('fill') === 'currentColor';
       record(Math.max(1, length * scale), fraction => {
         path.style.visibility = fraction ? 'visible' : 'hidden';
-        path.style.strokeDashoffset = 1 - fraction;
-        if (fraction > 0 && fraction < 1) window.GlassSound?.trace(path, length * fraction, scale);
+        const tip = fraction * (.68 + .32 * fraction * (3 - 2 * fraction));
+        path.style.strokeDashoffset = 1 - tip;
+        if (fraction > 0 && fraction < 1) window.GlassSound?.trace(path, length * tip, scale);
         else if (fraction === 1) window.GlassSound?.lift();
         if (filled) path.style.fillOpacity = fraction ** 2;
       });
-      total += Math.min(2, length * scale * .08); // The tip lifts between strokes.
+      total += Math.min(7, 2 + length * scale * .12); // Lift and reposition the nib.
     }
 
     function word(text, parent, font, transform) {
@@ -55,6 +56,7 @@
       const written = transform === 'capitalize' ? text[0].toUpperCase() + text.slice(1) : text;
       for (const ch of written) {
         const [advance, ...lifts] = window.GlassPenAlphabet[ch];
+        if (x) total += font * .15;
         for (const lift of lifts) {
           const path = svg('path');
           path.setAttribute('d', lift);
@@ -66,7 +68,7 @@
       }
       // Let the finished word settle onto its native font raster as the hand
       // leaves it, keeping the original lettering and spacing on the pane.
-      record(font * .16, fraction => {
+      record(font * .48, fraction => {
         copy.style.opacity = fraction;
         letters.style.opacity = 1 - fraction;
       });

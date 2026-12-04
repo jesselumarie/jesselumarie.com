@@ -4,39 +4,48 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-test('the nib lands once per freehand stroke or traced pen path', () => {
-  const window = {}, taps = [];
-  let now = 0;
+test('recorded contacts follow pen lifts and ignore tiny breaks within a letter', async () => {
+  const window = {}, starts = [];
+  let now = 0, fetches = 0;
   const param = () => ({ setValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
   const node = () => ({ connect(next) { return next; }, disconnect() {} });
+  const atlas = { duration: 5.339 };
   const ctx = {
-    sampleRate: 22050, currentTime: 0, destination: node(),
-    createBuffer(channels, length, rate) {
-      return { duration: length / rate, getChannelData: () => new Float32Array(length) };
-    },
+    currentTime: 0, destination: node(), decodeAudioData: async () => atlas,
     createGain: () => ({ ...node(), gain: param() }),
-    createBiquadFilter: () => ({ ...node(), frequency: param(), Q: param() }),
-    createBufferSource: () => ({ ...node(), playbackRate: param(), start(t) { if (!this.loop) taps.push(t); } }),
+    createBufferSource: () => ({
+      ...node(), stop() {}, start(at, offset) { starts.push({ at, offset, loop: !!this.loop, buffer: this.buffer }); },
+    }),
   };
   runInNewContext(readFileSync(require.resolve('../landing_page/glass/marker-sound.js'), 'utf8'), {
     window, document: { getElementById: () => null },
+    fetch: async () => { fetches++; return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) }; },
   });
+  await Promise.all([window.prepareGlassSounds(ctx), window.prepareGlassSounds(ctx)]);
+  assert.equal(fetches, 1);
   const pen = window.createGlassNib(ctx, () => now);
   pen.stroke(0, 0);
+  now = .05;
+  pen.stroke(0, 0);
+  assert.equal(starts.length, 1, 'holding the tool still only sounds the landing');
   now = .1;
   pen.stroke(30, 0);
   pen.lift();
   now = .2;
   pen.stroke(30, 0);
   pen.lift();
-  const path = {};
-  now = .3;
-  pen.trace(path, 2, 1);
-  now = .4;
-  pen.trace(path, 8, 1);
-  now = .5;
+  now = .7;
   pen.trace({}, 2, 1);
-  assert.deepEqual(taps, [0, .2, .3, .5]);
+  now = .78;
+  pen.trace({}, 2, 1);
+  now = .84;
+  pen.trace({}, 1, 1);
+  pen.lift();
+  now = 1.3;
+  pen.trace({}, 2, 1);
+  assert.deepEqual(starts.filter(s => !s.loop).map(s => s.at), [0, .2, .7, 1.3]);
+  assert(starts.some(s => s.loop));
+  assert(starts.every(s => s.buffer === atlas));
 });
 
 test('remembered mute stays silent and blocked strokes are discarded until a gesture', () => {

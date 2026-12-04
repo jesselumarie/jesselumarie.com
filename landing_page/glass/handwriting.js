@@ -4,11 +4,11 @@
   const root = document.documentElement;
   const still = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
   const sequence = [
-    ['.preface', 780], ['.signature-hand', 2040], ['.signature-line', 310],
-    ['.main-links', 660], ['.monogram', 320], ['.conditions', 920],
-    ['.mountain-notes', 1120], ['.elsewhere', 950],
+    ['.preface', 2200], ['.signature-hand', 4500], ['.signature-line', 510],
+    ['.main-links', 1550], ['.monogram', 730], ['.conditions', 2300],
+    ['.mountain-notes', 2950], ['.elsewhere', 2380],
   ];
-  const lift = 65;
+  const lift = 180;
   let frame, fallback, stage, started, active;
 
   function signature(svg) {
@@ -34,7 +34,7 @@
     let distance = 0, lastPoint;
     const strokes = Array.from(sources, source => {
       const length = source.getTotalLength(), point = source.getPointAtLength(0);
-      if (lastPoint) distance += 6 + Math.min(27, Math.hypot(point.x - lastPoint.x, point.y - lastPoint.y) * .19);
+      if (lastPoint) distance += 12 + Math.min(42, Math.hypot(point.x - lastPoint.x, point.y - lastPoint.y) * .26);
       const start = distance;
       distance += Math.max(9, length);
       lastPoint = source.getPointAtLength(length);

@@ -37,7 +37,7 @@ jobs:
           aws-region: us-east-1
 
       - name: Sync to S3
-        run: aws s3 sync s3_assets_to_deploy/ s3://jesselumarie.com --delete
+        run: aws s3 sync s3_assets_to_deploy/ s3://jesselumarie.com --delete --exclude "glass/conditions/*"
 
       # cp (not sync) re-uploads every object so all of them carry cache
       # headers; runs after the sync so nothing can overwrite the metadata

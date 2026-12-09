@@ -149,3 +149,16 @@ test('overcast softens direct sunlight even when the forecast places the whole d
   assert.equal(sunTransmission(2, highDeck), .70);
   assert.equal(sunTransmission(0, [0, 0, 0]), 1);
 });
+
+test('live ridge cover is independent of falling snow and respects preview and freshness', () => {
+  const { ridgeSnow, ridgeAppearance } = require('../landing_page/glass/weather.js');
+  const now = Date.parse('2026-12-10T03:00:00Z');
+  const reading = { source: 'boulder-flatiron-cam', cover: 'patchy', observedAt: '2026-12-09T22:00:00Z' };
+  assert.equal(ridgeAppearance('clear', reading, now, false), 'patchy');
+  assert.equal(ridgeAppearance('snow', { ...reading, cover: 'bare' }, now, false), 'bare');
+  assert.equal(ridgeAppearance('snow', reading, now, true), 'falling');
+  assert.equal(ridgeAppearance('clear', reading, now, true), 'unknown');
+  assert.equal(ridgeAppearance('snow', reading, now + 27 * 3600000, false), 'falling');
+  assert.equal(ridgeSnow({ ...reading, cover: 'unsupported' }, now), null);
+  assert.equal(ridgeSnow({ ...reading, observedAt: '2026-12-11' }, now), null);
+});

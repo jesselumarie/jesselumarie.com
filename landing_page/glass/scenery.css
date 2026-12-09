@@ -226,10 +226,12 @@
   transition: opacity var(--photo-fade, 0s) ease, mix-blend-mode 0s var(--photo-fade, 0s) allow-discrete;
 }
 
-[data-weather="snow"] .scenery-ridge::after {
+[data-ridge-snow="patchy"] .scenery { --ridge-snow-opacity: .48; }
+[data-ridge-snow="covered"] .scenery { --ridge-snow-opacity: .96; }
+:is([data-ridge-snow="patchy"], [data-ridge-snow="covered"], [data-ridge-snow="falling"]) .scenery-ridge::after {
   content: "";
   background: url("edinboro-snow.webp") center / 100% 100% no-repeat;
-  opacity: var(--snow-cover, 1);
+  opacity: var(--ridge-snow-opacity, var(--snow-cover, 1));
 }
 
 .scenery::after {

@@ -135,8 +135,21 @@
     return null;
   }
 
+  const snowCoverMaxAge = 26 * 60 * minute;
+
+  function ridgeSnow(observation, now) {
+    if (observation?.source !== 'boulder-flatiron-cam') return null;
+    const age = now - Date.parse(observation.observedAt);
+    if (!Number.isFinite(age) || age < -2 * minute || age > snowCoverMaxAge) return null;
+    return ['bare', 'patchy', 'covered'].includes(observation.cover) ? observation.cover : null;
+  }
+
+  function ridgeAppearance(effect, observation, now, preview) {
+    return (!preview && ridgeSnow(observation, now)) || (effect === 'snow' ? 'falling' : 'unknown');
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { boulderLight, previewDay, visibleSunset, weatherReading, clock, cloudRate, sunTransmission };
+    module.exports = { boulderLight, previewDay, visibleSunset, weatherReading, clock, cloudRate, sunTransmission, ridgeSnow, ridgeAppearance };
     return;
   }
 
@@ -145,6 +158,10 @@
     + '&current=temperature_2m,weather_code,wind_speed_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high'
     + '&temperature_unit=fahrenheit&wind_speed_unit=mph&timeformat=unixtime';
   const cacheKey = 'jl-glass-south-boulder-weather';
+  const ridgeCacheKey = 'jl-glass-flatirons-snow-v1';
+  let snowObservation;
+  let lastRidgeAttempt = -Infinity;
+  try { snowObservation = JSON.parse(localStorage.getItem(ridgeCacheKey)); } catch {}
   let current;
   try { current = JSON.parse(localStorage.getItem(cacheKey)); } catch {}
   const completeCache = Number.isFinite(current?.wind_speed_10m)
@@ -306,6 +323,8 @@
     root.style.setProperty('--cloud-sun', cloudSun.toFixed(4));
     root.dataset.lowCloud = clouds[0] >= .78 || reading?.code >= 45 ? 'deck' : 'cumulus';
     root.dataset.weather = reading?.effect || 'unknown';
+    root.dataset.ridgeSnow = ridgeAppearance(reading?.effect, snowObservation, now,
+      simulatingTime || Boolean(selected));
     root.dataset.ink = sun.night > (paleInkThreshold[reading?.effect] ?? .33) ? 'cream' : 'navy';
     if (reading) root.dataset.weatherCode = String(reading.code);
     else delete root.dataset.weatherCode;
@@ -447,6 +466,23 @@
     if (menu.open && !menu.contains(event.target)) menu.open = false;
   });
 
+  async function updateRidgeSnow(now) {
+    if (now - lastRidgeAttempt < 30 * minute) return;
+    lastRidgeAttempt = now;
+    try {
+      const response = await fetch('/glass/conditions/flatirons.json', { signal: AbortSignal.timeout(8000) });
+      if (!response.ok) return;
+      const reading = await response.json();
+      if (!ridgeSnow(reading, Date.now())) return;
+      if (ridgeSnow(snowObservation, now) && Date.parse(reading.observedAt) < Date.parse(snowObservation.observedAt)) return;
+      snowObservation = reading;
+      paint();
+      try { localStorage.setItem(ridgeCacheKey, JSON.stringify(reading)); } catch {}
+    } catch {
+      // Missing, blocked or expired observations don't interfere with live weather.
+    }
+  }
+
   async function update() {
     clearTimeout(refreshTimer);
     if (document.hidden) return;
@@ -456,6 +492,7 @@
     const followingSun = previewMinute === null && root.dataset.half === 'pm' && root.dataset.light !== 'night';
     refreshTimer = setTimeout(update, followingSun ? 5000 : minute);
     const now = Date.now();
+    void updateRidgeSnow(now);
     if (now - lastAttempt < 15 * minute) return;
     lastAttempt = now;
     try {

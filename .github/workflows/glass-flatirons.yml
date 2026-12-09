@@ -1,0 +1,46 @@
+name: Observe Flatirons snow
+
+on:
+  schedule:
+    # Three Boulder daylight samples, at 9/12/15 MST (10/13/16 MDT).
+    - cron: '23 16,19,22 * * *'
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/sample_flatirons.py'
+      - '.github/workflows/glass-flatirons.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glass-flatirons-observation
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Obtain decoder
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+      - name: Read public webcam
+        id: camera
+        run: |
+          python3 scripts/sample_flatirons.py "$RUNNER_TEMP/flatirons.json"
+          if [ -s "$RUNNER_TEMP/flatirons.json" ]; then echo 'observed=true' >> "$GITHUB_OUTPUT"; fi
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.camera.outputs.observed == 'true'
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+      - name: Publish derived reading only
+        if: steps.camera.outputs.observed == 'true'
+        run: |
+          aws s3 cp "$RUNNER_TEMP/flatirons.json" s3://jesselumarie.com/glass/conditions/flatirons.json \
+            --content-type application/json --cache-control "public, max-age=120, s-maxage=300"

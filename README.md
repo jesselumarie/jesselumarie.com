@@ -109,3 +109,14 @@ Actions):
   must run from inside `blog/`.
 - Because the S3 sync uses `--delete`, anything served on the live site must
   exist in this repo (under `landing_page/` or generated into `blog/output/`).
+
+### Flatirons snow in Glass
+
+The window's ridge texture is separate from the weather service's falling snow.
+The daylight sampler reads a single dated [Boulder Flatiron Cam Davidson Mesa still](https://boulderflatironcam.com/louisville/)
+three times per day and estimates bare, patchy, or covered from two fixed slopes.
+This is a visual estimate, not snow depth or trail conditions. Dark, obscured,
+stale, and ambiguous frames produce no update; the last accepted image reading
+expires after 26 hours. The site publishes only a small derived JSON record, never
+the image itself. The regular site deploy preserves that independently updated
+object. Without a fresh reading, Glass keeps its original live-weather behavior.

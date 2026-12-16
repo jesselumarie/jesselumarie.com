@@ -17,6 +17,9 @@
   transform-origin: 0 0;
   /* Clip both faces once. Nested overflow clips leave bright seams on ink. */
   clip-path: inset(0);
+  /* Force WebKit to composite ink and paper together before clipping.
+     Otherwise each edge can expose a bright hairline through dark print. */
+  opacity: .999;
   will-change: transform;
 }
 .book-strip-face {
@@ -28,14 +31,14 @@
 .book-strip-face::after {
   content: '';
   position: absolute;
-  inset: 0;
+  /* Bleed the shading across the same one-pixel overlap as the sheets. */
+  inset: 0 -1px;
   background: linear-gradient(90deg, rgb(94 67 36 / var(--shade-left)), rgb(94 67 36 / var(--shade-right)));
 }
 .book-fold-shadow {
   position: absolute; top: 0; bottom: 0; z-index: 1;
   background: linear-gradient(90deg, transparent, #30251d 38%, transparent);
 }
-#book-close { z-index: 4; }
 .book-verso { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .book-verso[hidden] { display: none; }
 .book-plate { display: flex; flex-direction: column; align-items: center; justify-content: center; }

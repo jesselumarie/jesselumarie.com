@@ -30,6 +30,7 @@
   border: 0;
   --leaf-ratio: .71;
   --book-leaves: 2;
+  --gutter: 50%;
   --book-room: calc(var(--view-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - clamp(34px, 7vh, 76px));
   --book-width: min(1160px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px), calc(var(--book-room) * var(--leaf-ratio) * var(--book-leaves)));
   --leaf-width: calc(var(--book-width) / var(--book-leaves));
@@ -140,86 +141,51 @@
 }
 .book-card-link, .book-paper[data-page="about"] .book-contents-link { display: none; }
 .book-running .book-contents-link { position: absolute; left: var(--book-margin); }
-@property --ribbon-lift { syntax: "<number>"; inherits: true; initial-value: 0; }
-@property --ribbon-tail { syntax: "<number>"; inherits: true; initial-value: 0; }
-#book-close {
-  --ribbon-lift: 0;
-  --ribbon-tail: 0;
-  --tape: 30px;
-  /* Limit the flip to the space above the binding on short screens. */
-  --arc: min(113deg, 82deg + atan2(50dvh - var(--book-height) / 2, 58px));
-  position: absolute;
-  top: -4px;
-  right: calc(clamp(15px, 2vw, 31px) - 6px);
-  width: 44px;
-  height: 52px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: #fff2ce;
-  perspective: 210px;
-  perspective-origin: 50% 0;
-  cursor: pointer;
-}
-/* The tape is sewn into the head of the book. Its notched end can bend
-   independently, leaving the button and its focus outline in place. */
-#book-close::before, .book-ribbon {
+/* The striped headband and the ribbon share the same sewing line. */
+.book-binding::before {
+  content: "";
   position: absolute;
   top: 0;
-  left: calc(50% - var(--tape) / 2);
-  width: var(--tape);
-  transform-origin: 50% 0;
+  left: var(--gutter);
+  transform: translateX(-50%);
+  width: clamp(16px, calc(var(--leaf-width) * .062), 32px);
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(#150f1380, #fff4ce61 35%, #28140cb8),
+    repeating-linear-gradient(96deg, #7f2d24 0 2px, #e1c9a0 2px 4px);
+  box-shadow: 0 1px 2px #21130994;
   pointer-events: none;
 }
-#book-close::before {
-  content: "";
-  height: 94%;
-  background: linear-gradient(#2d140e, #421b10 78%, transparent);
-  opacity: calc(.36 - .28 * var(--ribbon-lift));
-  filter: blur(calc(1.4px + 4px * var(--ribbon-tail)));
-  transform: translate(1px, 2px) skewX(calc(2deg + 13deg * var(--ribbon-lift))) scaleY(calc(1 - .87 * var(--ribbon-tail)));
-}
+/* The tape emerges at the sewn edge of the visible page block. Its last
+   few millimetres hang past the boards, as on the closed book on the sill. */
 .book-ribbon {
-  height: 52%;
-  transform-style: preserve-3d;
-  transform: rotateX(calc(var(--arc) * var(--ribbon-lift))) rotateZ(calc(8deg * var(--ribbon-lift)));
-}
-.book-ribbon::before, .book-ribbon::after {
-  content: "";
+  --tail: clamp(13px, calc((var(--view-height, 100dvh) - var(--book-height)) * .5 - 1px), calc(var(--book-height) * .055));
   position: absolute;
-  inset: 0;
-  background:
-    var(--sheen),
-    repeating-linear-gradient(0deg,#ffe2b011 0 .65px,transparent .65px 1.5px),
-    repeating-linear-gradient(87deg,#310c131a 0 .8px,transparent .8px 2px),
-    linear-gradient(90deg,#64251d,#b45442 7%,#7e2822 13%,#a34232 38%,#88291f 85%,#bb6043 94%,#60201b);
+  top: 4px;
+  left: var(--gutter);
+  width: 184px;
+  height: calc(100% - 13px + var(--tail));
+  margin-left: -92px;
+  transform-origin: center top;
+  pointer-events: none;
+  z-index: 4;
 }
-.book-ribbon::before {
-  --sheen: linear-gradient(rgb(255 210 147 / calc(.18 * var(--ribbon-lift))), transparent);
-  box-shadow: inset 0 2px 2px #370d1273, inset 0 7px 4px -4px #ffd39073;
-}
-.book-ribbon::after {
-  --sheen: linear-gradient(transparent, rgb(55 5 11 / calc(.45 * var(--ribbon-tail))));
-  top: 98%;
-  bottom: -86%;
-  clip-path: polygon(0 0,100% 0,100% 100%,48% 65%,0 100%);
-  transform-origin: 50% 0;
-  transform: rotateX(calc(6deg + (var(--arc) + 4deg) * var(--ribbon-tail) - var(--arc) * var(--ribbon-lift)));
-}
-.book-ribbon svg {
+#book-close {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 17px;
-  height: 17px;
-  stroke-width: 1.6;
-  backface-visibility: hidden;
-  transform: translateZ(.1px);
+  top: 0;
+  right: 5px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--book-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  #glass-book:not([data-turning]) #book-close:hover { --ribbon-lift: .09; --ribbon-tail: .24; }
-  #glass-book:not([data-turning], [data-carry]) #book-close { transition: --ribbon-lift .16s, --ribbon-tail .21s; }
-}
+#book-close svg { width: 22px; height: 22px; stroke-width: 1.5; }
+#book-close:hover { color: var(--book-red); }
 .book-leaf {
   flex: 1;
   min-height: 0;
@@ -348,8 +314,9 @@
 .book-folio { font-variant-numeric: oldstyle-nums; }
 .book-paper[data-page="contents"] .book-leaf { align-content: center; text-align: center; }
 @media (max-width: 499px), (max-width: 730px) and (min-height: 501px), (min-width: 731px) and (max-width: 1024px) and (orientation: portrait) {
-  #glass-book { --book-leaves: 1; --hinge: none; }
+  #glass-book { --book-leaves: 1; --hinge: none; --gutter: 6px; }
   .book-spread { grid-template-columns: minmax(0, 1fr); }
+  .book-binding::before { width: 12px; }
   .book-spread::before { display: none; }
   .book-spread::after { width: 100%; }
   .book-index { display: none; }
@@ -407,7 +374,7 @@
   #glass-book[data-carry] .book-spread::before,
   #glass-book[data-carry] .book-spread::after { content: none; }
   #glass-book[data-carry] .book-binding { animation: howdy-pages var(--flight) both; }
-  #glass-book[data-carry]:not([data-turning]) #book-close { animation: howdy-ribbon var(--flight) both; }
+  #glass-book[data-carry] .book-ribbon { animation: howdy-ribbon var(--flight) both; z-index: auto; }
   #glass-book[data-carry] :is(.book-paper, .book-index) {
     box-shadow: 0 0 0 4px #202d44, 0 7px 0 #142334, 0 22px 38px #0a101a58;
   }
@@ -425,7 +392,9 @@
     height: calc(.115 * var(--book-height));
     transform-origin: top left;
     transform: rotateZ(90deg) rotateX(-90deg);
-    background: var(--howdy-spine) left 94% / 104% auto no-repeat;
+    /* Crop at the board's edge (568 of 600px). The remaining pixels
+       include the photographed ribbon, already moving with the book. */
+    background: var(--howdy-spine) left 94% / 105.7% auto no-repeat;
     animation: howdy-spine var(--flight) both;
     pointer-events: none;
   }
@@ -487,10 +456,11 @@
   }
   @keyframes howdy-pages { 0%, 51% { opacity: 0; } 55%, to { opacity: 1; } }
   @keyframes howdy-ribbon {
-    0%, 54%, 83%, to { --ribbon-lift: 0; --ribbon-tail: 0; }
-    65% { --ribbon-lift: .44; --ribbon-tail: .28; }
-    72% { --ribbon-lift: .24; --ribbon-tail: .5; }
-    90% { --ribbon-lift: .05; --ribbon-tail: .1; }
+    0%, 69% { clip-path: inset(calc(100% - var(--tail) + 4px) 0 0); }
+    71%, to { clip-path: inset(0); }
+    0%, 51%, to { transform: rotate(0); }
+    68% { transform: rotate(-1.35deg); }
+    89% { transform: rotate(.32deg); }
   }
   @keyframes howdy-flyleaf {
     0%, 72.9% { opacity: 0; }
@@ -516,6 +486,5 @@
   .book-inscription::before { margin-bottom: .4em; }
   .book-sidenote { font-size: 14px; }
   .book-chapters a { font-size: .92rem; }
-  #book-close { --tape: 23px; height: 44px; right: 0; }
-  .book-ribbon { height: 18px; }
+  #book-close { top: -5px; right: 0; }
 }

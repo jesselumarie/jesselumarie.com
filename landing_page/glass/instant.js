@@ -51,17 +51,17 @@
     send.textContent = 'Send to Jesse';
     if (!still.matches) {
       const rear = new Image();
-      rear.src = '/glass/mesa-back.webp';
+      rear.src = '/glass/instax-mini-12-back.webp';
     }
     dialog.dataset.step = 'focus';
     if (!dialog.open) dialog.showModal();
     close.focus({preventScroll: true});
     const housing = dialog.querySelector('.instant-camera');
     dialog.style.setProperty('--pickup-x', rect.left + rect.width / 2 - innerWidth / 2 + 'px');
-    dialog.style.setProperty('--pickup-y', rect.top + .45 * rect.width - innerHeight / 2 + 'px');
+    dialog.style.setProperty('--pickup-y', rect.top + (rect.height - parseFloat(getComputedStyle(camera).paddingBottom)) / 2 - innerHeight / 2 + 'px');
     dialog.style.setProperty('--pickup-scale', rect.width / (housing.offsetWidth || 1));
     try {
-      await pause(1380);
+      await pause(1780);
       if (shot !== id) return;
       dialog.dataset.step = 'shutter';
       sound(false);
@@ -73,10 +73,17 @@
       await print.decode();
       if (shot !== id) return;
       dialog.dataset.step = 'eject';
-      // The rear slot occupies 62% of the camera body. The paper starts at
-      // that exact width before coming forward to the reader.
-      print.style.setProperty('--slot-scale', .61 * housing.offsetWidth / print.offsetWidth);
-      print.style.setProperty('--slot-y', housing.offsetTop - print.offsetTop + 'px');
+      // Register the short edge of either orientation to the slot in the rear render.
+      const review = print.parentElement;
+      const slotY = housing.offsetTop + .01062 * housing.offsetHeight;
+      const w = print.offsetWidth, h = print.offsetHeight;
+      const scale = .55 * housing.offsetWidth / Math.min(w, h);
+      review.style.setProperty('--slot-stop', review.offsetTop + review.offsetHeight - slotY + 'px');
+      print.toggleAttribute('data-wide', w > h);
+      print.style.setProperty('--slot-scale', scale);
+      print.style.setProperty('--half-sheet', Math.max(w, h) * scale / 2 + 'px');
+      print.style.setProperty('--slot-x', housing.offsetLeft - .1047 * housing.offsetWidth - print.offsetLeft - w / 2 + 'px');
+      print.style.setProperty('--slot-y', slotY - print.offsetTop - h / 2 + 'px');
       await pause(300);
       if (shot !== id) return;
       sound(true);

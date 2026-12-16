@@ -135,7 +135,7 @@ Resources:
                   return {'statusCode': 429}
 
               note = EmailMessage()
-              note['From'] = 'Mesa 60 <camera@prints.jesselumarie.com>'
+              note['From'] = 'Glass Camera <camera@prints.jesselumarie.com>'
               note['To'] = os.environ['INBOX']
               note['Subject'] = 'A print from the Flatirons window'
               note.set_content('Someone took this picture of your window at jesselumarie.com/glass/.')

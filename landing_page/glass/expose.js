@@ -21,15 +21,16 @@
 
   async function backdrop() {
     const mirror = getComputedStyle(glass, '::before');
-    const room = new Image();
+    const room = new Image(), frame = new Image();
+    frame.src = '/glass/window-recess.jpg';
     room.src = mirror.backgroundImage.match(/url\("(.+?)"\)/)?.[1] || '/glass/room-reflection.webp';
     const ridge = scene.querySelector('.ridge-photo');
     const snow = document.documentElement.dataset.ridgeSnow === 'covered';
     const slope = snow ? new Image() : ridge;
     if (snow) slope.src = '/glass/edinboro-snow.webp';
     const banks = scene.classList.contains('lit-clouds') ? [] : [...GlassBackdrop.cloudLayers()].map(([, img]) => img);
-    await Promise.all([document.fonts.ready, ...[room, slope, ...banks].map(img => img.decode().catch(() => {}))]);
-    return {room, slope};
+    await Promise.all([document.fonts.ready, ...[room, frame, slope, ...banks].map(img => img.decode().catch(() => {}))]);
+    return {room, slope, frame};
   }
 
   function expose(ctx, box, {room, slope}) {
@@ -107,26 +108,54 @@
     view.scale(w / box.width, h / box.height);
     await window.GlassPhotoInk(view);
 
-    // The white rails and handwritten caption travel with the JPEG.
-    const edge = Math.round(Math.min(w, h) * .047);
-    const print = sheet(w + 2 * edge, h + 5 * edge);
-    print.fillStyle = '#f8f6ed';
+    // Mini film is 54 × 86 mm with a 46 × 62 mm image and a wide writing margin.
+    // The same sheet leaves the slot short edge first for either orientation.
+    const mm = 24, wide = w > h;
+    const print = sheet((wide ? 86 : 54) * mm, (wide ? 54 : 86) * mm);
+    print.fillStyle = '#faf9f2';
     print.fillRect(0, 0, print.canvas.width, print.canvas.height);
-    print.drawImage(view.canvas, edge, edge);
-    print.strokeStyle = '#372c2455';
-    print.lineWidth = 1.8;
-    print.strokeRect(edge, edge, w, h);
+    const aw = (wide ? 62 : 46) * mm, ah = (wide ? 46 : 62) * mm;
+    print.save();
+    print.translate((wide ? 6 : 4) * mm, (wide ? 4 : 6) * mm);
+    print.beginPath();
+    print.roundRect(0, 0, aw, ah, 5);
+    print.clip();
+
+    // Let the jamb enter the shot on tall and panoramic screens. Register
+    // to the same photographed gasket as frame.css, keeping all the ink.
+    const scaleToFilm = Math.min(aw / w, ah / h) * .978;
+    const pw = w * scaleToFilm, ph = h * scaleToFilm;
+    const x = (aw - pw) / 2, y = (ah - ph) / 2;
+    if (images.frame.naturalWidth) {
+      const sx = pw / 1153, sy = ph / 651;
+      print.fillStyle = '#ccc9c0';
+      print.fillRect(0, 0, aw, ah);
+      print.drawImage(images.frame, x - 190 * sx, y - 159 * sy, 1536 * sx, 1024 * sy);
+      const night = Number(getComputedStyle(scene).getPropertyValue('--night'));
+      print.fillStyle = 'rgba(26, 35, 53,' + (.12 + .54 * night) + ')';
+      print.fillRect(0, 0, aw, ah);
+    }
+    print.drawImage(view.canvas, x - 1, y - 1, pw + 2, ph + 2);
+    print.strokeStyle = '#372c2477';
+    print.lineWidth = 3;
+    print.stroke();
+    print.restore();
+
+    if (wide) {
+      print.translate(0, print.canvas.height);
+      print.rotate(-Math.PI / 2);
+    }
     print.fillStyle = '#192e54';
-    print.translate(edge * 1.3, h + edge * 3.55);
-    print.rotate(-.027);
-    print.font = edge * 1.26 + 'px "Window Hand"';
-    print.fillText('The Flatirons', 0, 0, w * .54);
-    print.rotate(.027);
+    print.translate(4.8 * mm, 78.6 * mm);
+    print.rotate(-.032);
+    print.font = 5.4 * mm + 'px "Window Hand"';
+    print.fillText('The Flatirons', 0, 0, 44 * mm);
+    print.rotate(.032);
     print.textAlign = 'right';
     print.fillStyle = '#685e51';
-    print.font = edge * .68 + 'px monospace';
+    print.font = 1.65 * mm + 'px monospace';
     const stamp = new Intl.DateTimeFormat('en-US', {timeZone:'America/Denver', year:'numeric', month:'short', day:'numeric'});
-    print.fillText(stamp.format(new Date()).toUpperCase(), w - edge * .6, -edge * .13);
+    print.fillText(stamp.format(new Date()).toUpperCase(), 44.5 * mm, 4.2 * mm);
     return new Promise((resolve, reject) => print.canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('Print failed')), 'image/jpeg', .92));
   };
 })();

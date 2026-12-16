@@ -108,6 +108,107 @@
   let nibWidth = markerWidth();
   let nativeMask, beforeWipe, cursor = 0;
 
+  // One self-contained vector exposure. The opening hand finishes on
+  // camera pickup, leaving real text in the pane and only its ink in print.
+  window.GlassPhotoInk = async ctx => {
+    const state = visibleInk(edits, cursor);
+    const box = pane.getBoundingClientRect();
+    const density = Math.max(1, ctx.getTransform().a);
+    const film = svg('svg', {width: width * density, height: height * density,
+      viewBox: '0 0 ' + width + ' ' + height}, document.createDocumentFragment());
+    const resources = document.querySelector('.ink-definitions defs').cloneNode(true);
+    film.append(resources);
+    if (!state.cleared) {
+      const ink = svg('g', {fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'}, film);
+      // Rebuild the mask from the undo cursor. WebKit's live wipe mask is
+      // a named canvas that cannot travel with a serialized image.
+      if (state.wipes.length) {
+        const cut = original.cloneNode(false);
+        cut.append(base.cloneNode());
+        for (const {group} of state.wipes) svg('use', {href: '#' + group.id}, cut);
+        resources.append(cut);
+        ink.setAttribute('mask', 'url(#original-ink-mask)');
+      }
+      for (const el of authored.querySelectorAll('svg')) {
+        if (!el.getClientRects().length) continue;
+        const style = getComputedStyle(el), m = el.getScreenCTM();
+        if (!m || style.visibility === 'hidden') continue;
+        const layer = svg('g', {transform: 'matrix(' + [m.a, m.b, m.c, m.d, m.e - box.left, m.f - box.top] + ')',
+          color: style.color, 'stroke-width': style.strokeWidth}, ink);
+        const copy = el.cloneNode(true);
+        copy.setAttribute('width', el.viewBox.baseVal.width);
+        copy.setAttribute('height', el.viewBox.baseVal.height);
+        copy.setAttribute('overflow', 'visible');
+        if (!el.closest('#signature')) {
+          copy.setAttribute('filter', 'url(#fine-ink)');
+          const originals = el.querySelectorAll('path');
+          copy.querySelectorAll('path').forEach((path, i) => {
+            const line = getComputedStyle(originals[i]);
+            path.setAttribute('stroke-width', line.strokeWidth);
+            path.setAttribute('vector-effect', line.vectorEffect);
+          });
+        }
+        layer.append(copy);
+      }
+
+      // Use the same centerlines as the handwriting animation. Live glyph
+      // positions account for line breaks, rotation and phone-specific insets.
+      const range = document.createRange();
+      ctx.save();
+      for (const el of authored.querySelectorAll('.preface, .location, .clock, .weather-report, .peak-note > span')) {
+        if (!el.getClientRects().length) continue;
+        const text = el.firstChild, style = getComputedStyle(el);
+        if (!text?.data || style.visibility === 'hidden') continue;
+        const turn = el.closest('.intro, .conditions') || el;
+        const matrix = new DOMMatrix(getComputedStyle(turn).transform);
+        const angle = Math.atan2(matrix.b, matrix.a) * 180 / Math.PI;
+        const scale = parseFloat(style.fontSize) / 1000;
+        ctx.font = style.fontSize + ' ' + style.fontFamily;
+        const metrics = ctx.measureText('M');
+        const baseline = (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
+        const words = svg('g', {color: style.color, 'stroke-width': 78, filter: 'url(#fine-ink)'}, ink);
+        for (let i = 0; i < text.length; i++) {
+          const letter = window.GlassPenAlphabet[text.data[i]];
+          if (!letter) continue;
+          range.setStart(text, i);
+          range.setEnd(text, i + 1);
+          const rect = range.getBoundingClientRect();
+          const x = rect.left + rect.width / 2 - box.left, y = rect.top + rect.height / 2 - box.top;
+          const left = -letter[0] * scale / 2;
+          const glyph = (ch, shift) => svg('path', {
+            d: ch.slice(1).join(' '),
+            transform: `translate(${x} ${y}) rotate(${angle}) translate(${shift} ${baseline}) scale(${scale})`,
+          }, words);
+          glyph(letter, left);
+          if (!i && el.id === 'local-time') {
+            const dot = window.GlassPenAlphabet['·'];
+            glyph(dot, left - parseFloat(getComputedStyle(el, '::before').marginRight) - dot[0] * scale);
+          }
+        }
+      }
+      ctx.restore();
+    }
+    if (state.guest.length) {
+      const mask = guest.cloneNode(true);
+      const body = guest.querySelector('.guest-body');
+      if (body) {
+        const opacity = getComputedStyle(body).opacity;
+        for (const el of mask.querySelectorAll('.guest-body')) el.setAttribute('opacity', opacity);
+      }
+      // The wet nib's animation does not survive serialization. Keep the dry rails.
+      mask.querySelectorAll(':scope > g > path').forEach(path => path.remove());
+      resources.append(mask);
+      svg('rect', {width, height, fill: getComputedStyle(dye.firstChild).fill, mask: 'url(#guest-ink-mask)'}, film);
+    }
+    const image = new Image();
+    image.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(film)], {type: 'image/svg+xml'}));
+    try {
+      await image.decode();
+      ctx.drawImage(image, 0, 0, box.width, box.height);
+    } finally { URL.revokeObjectURL(image.src); }
+  };
+
   // WebKit paints the HTML lettering through an alpha image. Its named canvas
   // updates that image directly as the felt passes, including on Retina screens.
   function resetNativeMask() {

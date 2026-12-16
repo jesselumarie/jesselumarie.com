@@ -517,7 +517,7 @@ body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
     --tools-inset: clamp(14px, 5vw, 27px);
     left: clamp(5px, 1.7vw, 11px);
     display: grid;
-    grid-template-columns: minmax(44px, .75fr) minmax(0, 2.45fr) minmax(48px, 1.25fr)
+    grid-template-columns: minmax(44px, .75fr) minmax(52px, 1fr) minmax(0, 2.45fr) minmax(48px, 1.25fr)
       minmax(46px, .91fr) minmax(48px, 1fr);
     gap: clamp(2px, .72vw, 4px);
   }
@@ -537,15 +537,16 @@ body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
    Their bases stay on the horizontal surface between the gasket and lip. */
 @media (max-width: 520px) {
   .sill-tools {
-    grid-template-columns: minmax(44px, .65fr) minmax(0, 2.24fr) minmax(44px, .90fr) minmax(46px, 1fr);
+    grid-template-columns: minmax(44px, .65fr) minmax(50px, .96fr) minmax(0, 1.98fr) minmax(44px, .81fr) minmax(46px, .86fr);
   }
   .sill-tools > * { grid-row: 1; }
   .sill-moogle { grid-column: 1; }
-  .sill-stack { grid-column: 2; }
-  .sill-eraser { grid-column: 3; --setback: calc(.66 * var(--sill)); }
-  .sky-debug { grid-column: 4; --setback: calc(.63 * var(--sill)); }
+  #sill-camera { grid-column: 2; }
+  .sill-stack { grid-column: 3; }
+  .sill-eraser { grid-column: 4; --setback: calc(.66 * var(--sill)); }
+  .sky-debug { grid-column: 5; --setback: calc(.63 * var(--sill)); }
   .sill-tools > .sill-marker {
-    grid-column: 3 / 5;
+    grid-column: 4 / 6;
     justify-self: center;
     width: 84%;
     --setback: calc(.29 * var(--sill));

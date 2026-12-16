@@ -1,0 +1,171 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: One-way email for the Glass instant camera
+Parameters:
+  Zone:
+    Type: AWS::Route53::HostedZone::Id
+  Inbox:
+    Type: String
+    NoEcho: true
+Resources:
+  Sender:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: prints.jesselumarie.com
+  SigningKeys:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref Zone
+      RecordSets:
+        - {Name: !GetAtt Sender.DkimDNSTokenName1, Type: CNAME, TTL: '300', ResourceRecords: [!GetAtt Sender.DkimDNSTokenValue1]}
+        - {Name: !GetAtt Sender.DkimDNSTokenName2, Type: CNAME, TTL: '300', ResourceRecords: [!GetAtt Sender.DkimDNSTokenValue2]}
+        - {Name: !GetAtt Sender.DkimDNSTokenName3, Type: CNAME, TTL: '300', ResourceRecords: [!GetAtt Sender.DkimDNSTokenValue3]}
+  Limits:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: scope, AttributeType: S}]
+      KeySchema: [{AttributeName: scope, KeyType: HASH}]
+      TimeToLiveSpecification: {AttributeName: expires, Enabled: true}
+  MailRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SingleMailbox
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !GetAtt Limits.Arn
+              - Effect: Allow
+                Action: ses:SendRawEmail
+                Resource: !Sub 'arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/prints.jesselumarie.com'
+                Condition:
+                  StringEquals:
+                    ses:FromAddress: camera@prints.jesselumarie.com
+                  ForAllValues:StringEquals:
+                    ses:Recipients: [!Ref Inbox]
+  Mail:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.13
+      Handler: index.handle
+      Role: !GetAtt MailRole.Arn
+      Timeout: 12
+      MemorySize: 256
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          INBOX: !Ref Inbox
+          LIMITS: !Ref Limits
+      Code:
+        ZipFile: |
+          import base64
+          import hashlib
+          import os
+          import time
+          from email.message import EmailMessage
+          import boto3
+          from botocore.config import Config
+          from botocore.exceptions import ClientError
+
+          db = boto3.client('dynamodb')
+          mail = boto3.client('ses', config=Config(retries={'total_max_attempts': 1}))
+
+          def photo(data):
+              # The canvas produces a single bounded JPEG, in portrait or landscape.
+              if not (4096 <= len(data) <= 900000 and data.startswith(b'\xff\xd8') and data.endswith(b'\xff\xd9')):
+                  return False
+              pos = 2
+              while pos + 10 < len(data) and data[pos] == 255:
+                  marker = data[pos + 1]
+                  size = int.from_bytes(data[pos + 2:pos + 4], 'big')
+                  if size < 2 or pos + 2 + size > len(data):
+                      return False
+                  if marker in (192, 194):
+                      h = int.from_bytes(data[pos + 5:pos + 7], 'big')
+                      w = int.from_bytes(data[pos + 7:pos + 9], 'big')
+                      return 160 <= min(w, h) and max(w, h) <= 2100
+                  pos += size + 2
+              return False
+
+          def quota(scope, maximum, expires):
+              return {'Update': {
+                  'TableName': os.environ['LIMITS'], 'Key': {'scope': {'S': scope}},
+                  'UpdateExpression': 'SET #expiry = :ttl ADD #n :one',
+                  'ConditionExpression': 'attribute_not_exists(#n) OR #n < :limit',
+                  'ExpressionAttributeNames': {'#expiry': 'expires', '#n': 'attempts'},
+                  'ExpressionAttributeValues': {':ttl': {'N': str(expires)}, ':one': {'N': '1'},
+                                                ':limit': {'N': str(maximum)}}
+              }}
+
+          def handle(event, context):
+              request = event['requestContext']['http']
+              headers = event['headers']
+              if request['method'] != 'POST' or event['rawPath'] != '/print':
+                  return {'statusCode': 404}
+              if headers.get('origin') != 'https://jesselumarie.com':
+                  return {'statusCode': 403}
+              if headers.get('content-type') != 'image/jpeg' or not event.get('isBase64Encoded'):
+                  return {'statusCode': 415}
+              image = base64.b64decode(event.get('body') or '')
+              if not photo(image):
+                  return {'statusCode': 400}
+
+              # Reserve all three quotas atomically. No photos or raw addresses in the table.
+              now = int(time.time())
+              day = str(now // 86400)
+              client = hashlib.sha256((day + request['sourceIp']).encode()).hexdigest()
+              try:
+                  db.transact_write_items(TransactItems=[
+                      quota(client + ':m' + str(now // 60), 1, now + 120),
+                      quota(client + ':h' + str(now // 3600), 4, now + 7200),
+                      quota('day:' + day, 30, now + 86400)
+                  ])
+              except db.exceptions.TransactionCanceledException:
+                  return {'statusCode': 429}
+
+              note = EmailMessage()
+              note['From'] = 'Mesa 60 <camera@prints.jesselumarie.com>'
+              note['To'] = os.environ['INBOX']
+              note['Subject'] = 'A print from the Flatirons window'
+              note.set_content('Someone took this picture of your window at jesselumarie.com/glass/.')
+              note.add_attachment(image, maintype='image', subtype='jpeg', filename='flatirons.jpg')
+              try:
+                  mail.send_raw_email(RawMessage={'Data': note.as_bytes()})
+              except ClientError:
+                  return {'statusCode': 503}
+              return {'statusCode': 204}
+  Endpoint:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt Mail.Arn
+      AuthType: NONE
+      Cors:
+        AllowMethods: [POST]
+        AllowHeaders: [content-type]
+        AllowOrigins: ['https://jesselumarie.com']
+        MaxAge: 3600
+  PublicUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Mail
+      FunctionUrlAuthType: NONE
+      Action: lambda:InvokeFunctionUrl
+      Principal: '*'
+  ViaUrlOnly:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Mail
+      InvokedViaFunctionUrl: true
+      Action: lambda:InvokeFunction
+      Principal: '*'
+Outputs:
+  PhotoUrl:
+    Value: !Join ['', [!GetAtt Endpoint.FunctionUrl, print]]

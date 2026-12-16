@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="/glass/handheld.css" data-inline>
   <link rel="stylesheet" href="/glass/book.css" data-inline>
   <link rel="stylesheet" href="/glass/book-turn.css" data-inline>
+  <link rel="stylesheet" href="/glass/instant.css" data-inline>
   <link rel="preload" href="/glass/light-foley.wav" as="fetch" crossorigin>
   <script src="/theme-toggle.js?v=pull-feedback" defer></script>
   <script src="/glass/sky/suncalc.js" data-inline></script>
@@ -48,9 +49,9 @@
   <script src="/glass/handwriting.js" data-inline></script>
   <script src="/glass/sky/stars.js" defer></script>
   <script src="/glass/celestial.js?v=atmosphere" defer></script>
-  <script src="/glass/landscape.js?v=ridge-cover" defer></script>
+  <script src="/glass/landscape.js?v=instant" defer></script>
   <script src="/glass/weather.js?v=ridge-cover" defer></script>
-  <script src="/glass/rain.js?v=atmosphere" defer></script>
+  <script src="/glass/rain.js?v=instant" defer></script>
   <script src="/glass/lightning.js?v=sill-light" defer></script>
   <script src="/glass/snow.js?v=wind" defer></script>
 </head>
@@ -287,6 +288,9 @@
     <div class="sill-light" aria-hidden="true"></div>
     <div class="sill-tools" role="group" aria-label="On the windowsill">
       <a id="sill-moogle" class="sill-prop sill-moogle" href="/ffvii/" draggable="false" aria-label="Moogle plush. Visit the Final Fantasy VII site" title="Visit the Final Fantasy VII site"><span class="sill-footprint" aria-hidden="true"></span></a>
+      <button type="button" id="sill-camera" class="sill-prop" aria-label="Take an instant photo of the window" title="Photograph the window" aria-haspopup="dialog">
+        <span class="sill-footprint" aria-hidden="true"></span>
+      </button>
       <div class="sill-stack">
         <a id="sill-gameboy" class="sill-prop sill-gameboy" href="https://lumarie.family/" aria-label="Pick up the Game Boy and visit the Lumarie family" aria-haspopup="dialog" title="Pick up the Game Boy"><span class="sill-footprint" aria-hidden="true"></span>
           <span class="gb-sill-case" aria-hidden="true">
@@ -367,6 +371,22 @@
     </div>
   </main>
   <!-- glass-book -->
+  <dialog id="instant" aria-label="Instant photograph of the window">
+    <button id="instant-close" type="button" aria-label="Put camera down" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+    <div class="viewfinder" aria-hidden="true"><i></i></div>
+    <div class="instant-camera" aria-hidden="true"></div>
+    <div class="instant-review">
+      <img id="instant-print" alt="A print of the Flatirons and the writing on the glass">
+      <div class="instant-actions">
+        <button type="button" id="instant-retake">Retake</button>
+        <a id="instant-save" download="flatirons.jpg">Save</a>
+        <button type="button" id="instant-send">Send to Jesse</button>
+      </div>
+      <p role="status" id="instant-status"></p>
+    </div>
+  </dialog>
   <script src="/glass/pen-alphabet.js" data-inline></script>
   <script src="/glass/pen-marks.js" data-inline></script>
   <script src="/glass/marker-sound.js" data-inline></script>
@@ -375,5 +395,7 @@
   <script src="/glass/book-pagination.js" data-inline></script>
   <script src="/glass/page-turn.js" data-inline></script>
   <script src="/glass/book.js" data-inline></script>
+  <script src="/glass/expose.js" data-inline></script>
+  <script src="/glass/instant.js" data-inline></script>
 </body>
 </html>

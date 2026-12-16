@@ -121,3 +121,23 @@ expires after 26 hours. The site publishes only a small derived JSON record, nev
 the image itself. The regular site deploy preserves that independently updated
 object. Weather and time previews keep the latest valid terrain reading.
 Without one, Glass uses the base ridge. Snow can still fall in front of it.
+
+### Glass instant photos
+
+The camera develops a JPEG locally. Only **Send to Jesse** posts that same file
+to the photo relay. The site deploy is separate from the `glass-instant`
+CloudFormation stack in `us-east-1`. To update the relay, set `ZONE` to the
+public Route 53 zone ID for jesselumarie.com and `INBOX` to the verified SES
+recipient. Use credentials for the site's AWS account.
+
+```sh
+aws cloudformation deploy --region us-east-1 --stack-name glass-instant \
+  --template-file scripts/glass-instant.yaml --capabilities CAPABILITY_IAM \
+  --parameter-overrides Zone="$ZONE" Inbox="$INBOX"
+```
+
+After initial creation, check that SES verified `prints.jesselumarie.com` and
+that `PhotoUrl` matches the URL in `landing_page/glass/instant.js`. The endpoint
+is public. Its role restricts mail to one sender and recipient. DynamoDB holds
+expiring counters for a daily hash of the source IP (1 per minute, 4 per hour)
+and a total of 30 per UTC day. The relay keeps no copy of the photos.

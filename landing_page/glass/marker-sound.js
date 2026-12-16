@@ -196,6 +196,8 @@
   }
   window.GlassSound = {
     light,
+    // Use the unlocked window mixer and the same mute switch as the pen.
+    camera() { return enabled && !document.hidden && context?.state === 'running' ? context : null; },
     stroke(...args) { contact()?.stroke(...args); },
     wipe(...args) { contact(true)?.stroke(...args); },
     trace(path, distance, scale) { contact()?.trace(path, distance, scale); },

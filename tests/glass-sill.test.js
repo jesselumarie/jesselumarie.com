@@ -95,3 +95,42 @@ test('ridge contact cuts direct sunlight on the sill before the sky goes dark', 
   assert.ok(lit[0] - lit[2] > shaded[0] - shaded[2] + 20, 'the last direct light should be warmer than the skylight');
   assert.equal(await page.locator('html').evaluate(el => el.style.getPropertyValue('--night')), '0.0000');
 });
+
+test('a thumb can reach the marker below the two rear tools on small phones', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({hasTouch: true, reducedMotion: 'reduce'});
+  await page.goto(new URL('/glass/', process.env.GLASS_TEST_URL).href);
+  const pen = page.locator('#glass-pen');
+  for (const [width, height] of [[320, 568], [390, 844]]) {
+    await page.setViewportSize({width, height});
+    const grip = await pen.locator('.sill-footprint').boundingBox();
+    await page.touchscreen.tap(grip.x + grip.width / 2, height - 10);
+    assert.equal(await pen.getAttribute('aria-pressed'), 'true');
+    await page.locator('#glass-eraser').tap();
+    assert.equal(await pen.getAttribute('aria-pressed'), 'false');
+    await page.locator('#glass-eraser').tap();
+    await page.locator('.sill-notepad').tap();
+    assert.equal(await page.locator('#sky-debug').evaluate(el => el.open), true);
+    await page.locator('.sill-notepad').tap();
+  }
+});
+
+test('changing the light bearing moves the reflection on the resting LCD', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
+  await page.goto(new URL('/glass/?weather=0', process.env.GLASS_TEST_URL).href);
+  const screen = page.locator('.gb-sill-case .gb-screen');
+  const bounds = await screen.boundingBox();
+  const reflection = async x => {
+    await page.locator('.window').evaluate((el, x) => {
+      el.style.setProperty('--sill-beam', 1);
+      el.style.setProperty('--direct-sun', 1);
+      el.style.setProperty('--sill-shadow-x', x);
+    }, x);
+    return page.screenshot({clip: bounds});
+  };
+  assert.notDeepEqual(await reflection(-1), await reflection(1));
+  assert.deepEqual(await screen.boundingBox(), bounds);
+});

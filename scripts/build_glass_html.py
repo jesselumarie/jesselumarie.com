@@ -11,7 +11,9 @@ SOURCE = Path(__file__).resolve().parents[1] / "landing_page" / "glass"
 EMBED = {
     "window-hand.woff2": "font/woff2",
     "preview-frame.webp": "image/webp",
-    "preview-marker.webp": "image/webp",
+    "sill-marker.webp": "image/webp",
+    "tip-cursor.png": "image/png",
+    "wipe-cursor.png": "image/png",
     "sill-eraser.webp": "image/webp",
     "sill-notepad.webp": "image/webp",
     "sill-book.webp": "image/webp",

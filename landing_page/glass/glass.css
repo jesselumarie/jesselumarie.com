@@ -16,6 +16,7 @@
 
 html {
   background: #dededb;
+  --surface-grain: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="136" height="136"%3E%3Cfilter id="n"%3E%3CfeTurbulence type="fractalNoise" baseFrequency=".71" numOctaves="3" stitchTiles="stitch"/%3E%3CfeColorMatrix type="saturate" values="0"/%3E%3C/filter%3E%3Cpath fill="%23fff" filter="url(%23n)" d="M0 0h136v136H0z"/%3E%3C/svg%3E');
   --marker-blue: #021b48;
   --marker-white: #fff5dc;
   /* Light scattered by the white deposit adds in linear RGB. The room lamp
@@ -351,15 +352,37 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
     - var(--setback) + var(--tool-padding) - var(--tool-height) - 14px);
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  padding: 18px 20px 16px;
+  padding: 32px 18px 14px;
   color: color-mix(in srgb, var(--marker-blue) 83%, #fcf6e6);
   color-scheme: light;
-  background: #fcf6e6;
-  border: 1px solid #ccbea4;
-  border-radius: 3px 5px 4px 2px;
-  box-shadow: 1px 3px 5px #1e1a1c45, 0 10px 23px #1620272b;
+  background:
+    var(--surface-grain),
+    linear-gradient(#baa5804a, transparent 26px),
+    linear-gradient(116deg, #fffbf1, #f8efdc 95%, #ece0cb);
+  background-blend-mode: soft-light, normal, normal;
+  background-size: 150px, auto, auto;
+  border: 1px solid #d5c5ab;
+  border-radius: 3px 4px 12px 3px;
+  box-shadow: 0 1px #af956e, 0 3px #f3e7cd, 0 4px #907553, 0 6px #dacaad, 0 8px #73513a,
+    1px 10px 7px #301c1259, 0 16px 37px #10182840;
   font-size: 18px;
   line-height: 1.15;
+}
+
+/* Eleven double loops, spaced like the binding on the little pad. */
+.sky-controls::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 6%;
+  height: 25px;
+  --wire: #493b32, #e2c195, #86624d, #422c23;
+  background:
+    linear-gradient(90deg, transparent 28%, var(--wire) 41%, transparent 43% 52%, var(--wire) 65%, transparent 67%)
+      0 0 / calc(100% / 11) 16px repeat-x,
+    radial-gradient(ellipse 33% 15% at 48% 61%, #302019 68%, #ac9774 79%, #fffdf3 95%, transparent)
+      0 0 / calc(100% / 11) 100% repeat-x;
+  filter: drop-shadow(1px 1px 1px #55341240);
 }
 
 .date-row {
@@ -367,7 +390,9 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 6px;
-  margin: -3px 0 17px;
+  margin: -3px 0 13px;
+  border-bottom: 1px solid #7d8a9c52;
+  padding-bottom: 13px;
   font-size: 16px;
 }
 .date-row input {
@@ -377,9 +402,9 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   font: inherit;
   font-size: 14px;
   color: inherit;
-  border: 1px solid #596173;
-  border-radius: 3px;
-  background: #fffaf0;
+  border: 1px solid #22395457;
+  border-radius: 4px;
+  background: #fffcf654;
 }
 
 .sky-controls select, .sky-controls button { font: inherit; color: inherit; }
@@ -389,19 +414,19 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   margin: 6px 0 17px;
   min-height: 40px;
   padding: 3px 8px;
-  border: 1.5px solid #162746;
+  border: 1px solid #22395488;
   border-radius: 3px 5px 4px 3px;
-  background: #fffaf0;
+  background: #fffcf654;
 }
 
-.slider-label, .time-scale, .preview-actions {
+.slider-label, .time-scale {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
 }
 
 .slider-label output { font-size: 16px; }
-#boulder-wind { margin: 0 auto 0 .45em; }
+#boulder-wind { margin: 0 auto 0 .45em; font-size: 14px; }
 .live-wind { display: flex; align-items: center; gap: 4px; font-size: 16px; cursor: pointer; }
 .live-wind input { margin: 0; accent-color: #011035; }
 .time-scale { font-size: 13px; }
@@ -415,10 +440,17 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
 }
 #preview-wind { margin-bottom: 8px; }
 
-.preview-actions { align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.preview-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 0 8px;
+  margin-top: 12px;
+  border-bottom: 1px solid #7d8a9c52;
+}
+.preview-actions #reset-live { grid-column: 1 / -1; }
 .preview-actions button {
   min-height: 42px;
-  padding: 3px 9px;
+  padding: 3px;
   font-size: 16px;
   cursor: pointer;
 }
@@ -426,6 +458,7 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
 #play-day {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   background: #011035;
   border: 1px solid #011035;
@@ -443,7 +476,12 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
 
 #play-day[aria-pressed="true"]::before { clip-path: polygon(0 0, 32% 0, 32% 100%, 68% 100%, 68% 0, 100% 0, 100% 100%, 0 100%); }
 #play-day:focus-visible { outline-color: #011035; }
-#watch-sunset, #reset-live { border: none; background: transparent; text-decoration: underline; text-underline-offset: .22em; }
+#watch-sunset {
+  border: 1px solid #59392287;
+  background: linear-gradient(155deg, #f7d8bb, #efb778 70%, #e9a680);
+  border-radius: 4px 5px 3px 5px;
+}
+#reset-live { border: none; background: transparent; text-decoration: underline; text-underline-offset: .22em; }
 
 .marker-sounds:not([hidden]) {
   display: flex;
@@ -454,7 +492,13 @@ html:not([data-preview]) :is(.weather-line, .weather-icon, .celestial-sky) { vis
   font-size: 16px;
 }
 .marker-sounds input { accent-color: var(--marker-blue); }
-.writing-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+.writing-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 8px;
+  border-top: 1px solid #7d8a9c52;
+  font-size: 16px;
+}
 .writing-actions button {
   min-height: 44px;
   padding: 0;

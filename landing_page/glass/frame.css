@@ -31,8 +31,8 @@ body {
   --rake: clamp(-1, calc(var(--sill-shadow-x, 0) / 1.7), 1);
   --outdoor-beam: calc(var(--sill-beam, 0) * max(0, (var(--direct-sun, .7) - .10) / .90) + .74 * var(--sill-flash, 0));
   --lamp-beam: calc(var(--room-level, 1) * (.10 + .90 * var(--twilight, 0)) * (1 - .77 * var(--outdoor-beam)));
-  --prop-light: calc(.85 + .08 * var(--cool-shade) - .13 * var(--twilight, 0) - .31 * var(--night, 0)
-    + .34 * var(--room-spill) + .19 * var(--outdoor-beam) + .30 * var(--sill-flash, 0));
+  --prop-light: calc(.88 + .09 * var(--cool-shade) - .13 * var(--twilight, 0) - .31 * var(--night, 0)
+    + .34 * var(--room-spill) + .06 * var(--outdoor-beam) + .30 * var(--sill-flash, 0));
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
@@ -109,8 +109,7 @@ body {
   .frame-photo { transition: filter 180ms ease-out; }
 }
 
-.arriving:not(.frame-ready) .frame-photo,
-.arriving:not(.marker-ready) .sill-marker { --photo-detail: 0; }
+.arriving:not(.frame-ready) .frame-photo { --photo-detail: 0; }
 
 .frame-photo {
   --frame-preview-image: url("preview-frame.webp");
@@ -163,6 +162,12 @@ body {
 }
 
 .sill-tools {
+  /* The window is the broad cool source. Light from the low sun and the
+     inside lamp is warmer and returns at different angles on each finish. */
+  --key-x: calc(50% - 48% * var(--rake));
+  --sky-fill: calc(1 - var(--night, 0));
+  --specular: calc(.17 * var(--sky-fill) + .72 * var(--outdoor-beam) + .36 * var(--lamp-beam));
+  --sun-tint: color-mix(in srgb, #fffdf5, #ffbf72 calc(100% * var(--low-sun, 0)));
   --tools-inset: clamp(32px, 8vw, 136px);
   --tool-height: max(44px, calc(var(--sill) * .48));
   --tool-padding: 8px;
@@ -178,14 +183,14 @@ body {
 }
 .sill-tools > * { pointer-events: auto; }
 
-/* Each photograph rests on its own contact patch on the horizontal sill. */
+/* Each object rests on its own contact patch on the horizontal sill. */
 .sill-prop {
   --prop-thickness: calc(var(--sill) * .09);
   --prop-lift: 0px;
   --foot-width: 91%;
   --foot-depth: clamp(3px, calc(var(--sill) * .068), 7px);
   --foot-offset: -1px;
-  --contact-ink: .58;
+  --contact-ink: .78;
   --lamp-skew: -35deg;
   --prop-pose: translateY(calc(-1 * var(--prop-lift))) rotate(calc(var(--rest-angle, 0deg) + var(--lift-angle, 0deg)));
   appearance: none;
@@ -213,26 +218,34 @@ body {
   width: var(--foot-width);
   height: var(--foot-depth);
   pointer-events: none;
-  transform: translateY(calc(.48 * var(--foot-depth) + var(--foot-offset))) rotate(var(--rest-angle, 0deg));
-  background: radial-gradient(ellipse 52% 49% at 50% 50%, rgb(41 35 32 / var(--contact-ink)) 30%, transparent 100%);
+  --drop: calc(.48 * var(--foot-depth) + var(--foot-offset));
+  --clearance: var(--shadow-clearance, calc(var(--setback) - .22 * var(--sill)));
+  transform: translateY(var(--drop)) rotate(var(--rest-angle, 0deg));
+  /* End the penumbra at the front lip, including the blur outside the
+     projected shape. Allow for the near corner of each turned tool. */
+  clip-path: inset(-64px -64px calc(var(--drop) - var(--clearance) + var(--corner, 0px) + 1px));
+  background: linear-gradient(transparent 6%, rgb(24 19 20 / var(--contact-ink)) 54%, transparent 93%);
+  border-radius: 18% / 50%;
+  filter: blur(.85px);
   --height: calc(var(--prop-thickness) + var(--prop-lift));
   --sun-x: clamp(calc(-.30 * var(--sill)), calc(var(--height) * .76 * var(--sill-shadow-x, 0)), calc(.30 * var(--sill)));
-  --sun-run: clamp(2px, calc(2px + .38 * var(--height) * var(--sill-shadow-y, 0)), var(--shadow-clearance, calc(var(--setback) - .22 * var(--sill))));
+  --sun-run: clamp(2px, calc(2px + .38 * var(--height) * var(--sill-shadow-y, 0)), var(--clearance));
   --lamp-run: calc(2px + .31 * var(--height));
 }
 .sill-footprint::before, .sill-footprint::after {
   content: "";
   position: absolute;
   inset-inline: 0;
-  filter: blur(clamp(.6px, calc(.12 * var(--height)), 2px));
+  filter: blur(clamp(1px, calc(.15 * var(--height) + .5 * var(--prop-lift)), 3.2px));
 }
 .sill-footprint::before {
-  top: 43%;
-  height: var(--sun-run);
+  top: -20%;
+  height: calc(var(--sun-run) + .50 * var(--foot-depth));
   transform-origin: center top;
   transform: skewX(atan2(var(--sun-x), var(--sun-run)));
-  background: radial-gradient(ellipse 55% 100% at 50% 0%, #25313c 25%, #25313c99 58%, transparent);
-  opacity: calc(.65 * var(--outdoor-beam));
+  border-radius: var(--shadow-shape, 2px 2px 8% 8% / 10% 10% 35% 35%);
+  background: linear-gradient(#101421, #272435b0 52%, #34385439);
+  opacity: calc(.61 * var(--outdoor-beam));
 }
 .sill-footprint::after {
   bottom: 43%;
@@ -253,15 +266,24 @@ body {
 .sill-marker {
   --lamp-skew: -23deg;
   --setback: calc(.38 * var(--sill));
-  --foot-width: 79%;
-  --foot-offset: calc(-.035 * var(--sill));
+  --foot-width: 88%;
+  --foot-offset: -.5px;
+  --shadow-shape: 12% 10% 19% 23% / 44%;
+  --prop-thickness: calc(var(--sill) * .16);
   --rest-angle: -3deg;
+  --corner: min(5px, .86vw);
   width: min(clamp(122px, 14.25vw, 202px), calc(var(--sill) * 3.4), 37vw);
+}
+.sill-marker .sill-footprint::before {
+  height: var(--sun-run);
+  background: linear-gradient(#181522, #211d3088 45%, transparent 95%);
 }
 .sill-eraser {
   --setback: calc(.46 * var(--sill));
-  --foot-width: 82%;
+  --foot-width: 94%;
+  --foot-offset: -.5px;
   --rest-angle: 2deg;
+  --corner: 2.2px;
   --prop-thickness: calc(var(--sill) * .10);
   width: clamp(70px, 8.7vw, 128px);
 }
@@ -269,22 +291,31 @@ body {
 .sill-eraser, .sky-debug { margin-inline-start: clamp(4px, 1.3vw, 20px); }
 .sill-notepad {
   --lamp-skew: -42deg;
-  --foot-width: 82%;
+  --foot-offset: 0px;
+  --foot-width: 91%;
   --foot-depth: 3px;
   --rest-angle: -5deg;
+  --corner: 5.8px;
   --prop-thickness: calc(var(--sill) * .045);
   width: clamp(78px, 9.1vw, 136px);
 }
 .sill-notepad::-webkit-details-marker { display: none; }
 
 .sill-moogle {
+  --object: url("sill-moogle.webp");
   --lamp-skew: 40deg;
   --prop-thickness: calc(var(--sill) * .28);
   --setback: clamp(12px, calc(var(--sill) * .31), 31px);
-  --foot-width: min(73%, calc(var(--sill) * .53));
+  --foot-width: min(88%, calc(var(--sill) * .74));
   --foot-depth: clamp(5px, calc(var(--sill) * .1), 10px);
-  width: clamp(54px, 6.5vw, 98px);
+  --shadow-shape: 30% 52% 42% 25% / 40% 28% 70% 57%;
+  width: clamp(54px, 7vw, 106px);
   padding-bottom: var(--setback);
+}
+.sill-moogle .sill-footprint {
+  background:
+    radial-gradient(ellipse 26% 50% at 25% 34%, #201619de 35%, transparent),
+    radial-gradient(ellipse 31% 50% at 73% 52%, #21171bd9 34%, transparent);
 }
 .sill-stack {
   --setback: calc(var(--sill) * .30);
@@ -299,20 +330,29 @@ body {
 .sill-book {
   --lamp-skew: 3deg;
   --prop-thickness: calc(var(--sill) * .12);
-  --foot-width: 96%;
+  --foot-width: 94%;
   width: 100%;
 }
+.sill-book .sill-footprint { margin-right: 4.5%; border-radius: 6%; }
 .sill-gameboy {
   /* The front edge of the cloth cover sits 11.5% of the book width above
      its base. Seat the console just behind it, square to the spine. */
   position: absolute;
   z-index: 1;
-  left: 51%;
-  bottom: 13.2cqw;
-  width: 39%;
+  left: 47%;
+  bottom: 12.6cqw;
+  width: 42%;
   --lamp-skew: 25deg;
   --prop-thickness: 4.5cqw;
-  --shadow-clearance: 1.5cqw;
+  --shadow-clearance: 1.1cqw;
+  --foot-width: 98%;
+  --foot-depth: 1.9cqw;
+  --foot-offset: -.6cqw;
+}
+.sill-gameboy .sill-footprint {
+  border-radius: 12% / 50%;
+  box-shadow: 0 .35cqw .65cqw #060910b8, 0 -.45cqw 1.5cqw #060917a8;
+  background: #08090cd9;
 }
 body:has(#glass-book[open]) .sill-gameboy {
   bottom: 0;
@@ -320,32 +360,75 @@ body:has(#glass-book[open]) .sill-gameboy {
 }
 .sill-moogle, .sill-gameboy, .sill-book { height: auto; min-height: 44px; }
 
-.sill-prop::before, .sill-marker::after {
+/* Reuse each cutout's own alpha for its highlights, including the open
+   spaces inside the coils and between the clip and the barrel. */
+.sill-prop::before {
   content: "";
   grid-area: 1 / 1;
   width: 100%;
   transform: var(--prop-pose);
-  background: center / 100% 100% no-repeat;
-  filter: brightness(var(--prop-light)) sepia(calc(.38 * var(--warm-reveal) + .18 * var(--room-spill)))
-    drop-shadow(0 1px 1px #23191164);
+  background: var(--highlight), var(--shade), var(--object);
+  background-blend-mode: var(--finish, screen), multiply, normal;
+  background-size: 100% 100%;
+  mask: var(--object) center / 100% 100% no-repeat;
+  filter: brightness(var(--prop-light)) sepia(calc(.21 * var(--warm-reveal) + .20 * var(--room-spill)));
 }
 
-.sill-marker::before, .sill-marker::after {
-  width: 86%;
-  justify-self: center;
-  aspect-ratio: 704 / 153;
-}
 .sill-marker::before {
-  z-index: 1;
-  background-image: url("sill-marker.png?v=barrel-white");
-  opacity: var(--photo-detail, 1);
+  width: 92%;
+  justify-self: center;
+  aspect-ratio: 680 / 132;
+  --object: url("sill-marker.webp");
+  --glint-y: calc(16% + 25% * var(--sun-height, .5));
+  --highlight: radial-gradient(ellipse 61% 9% at var(--key-x) var(--glint-y),
+    rgb(255 239 203 / calc(.62 * var(--specular))), transparent);
+  --shade: linear-gradient(transparent 64%, #25203d44);
 }
-
-.sill-marker::after { background-image: url("preview-marker.webp"); }
 .sill-eraser::before, .sill-notepad::before { width: 96%; justify-self: center; }
-.sill-eraser::before { aspect-ratio: 272 / 96; background-image: url("sill-eraser.webp"); }
-.sill-notepad::before { aspect-ratio: 240 / 78; background-image: url("sill-notepad.webp"); }
-.sill-moogle::before { aspect-ratio: 274 / 337; background-image: url("sill-moogle.webp"); }
+.sill-eraser::before {
+  aspect-ratio: 460 / 151;
+  --object: url("sill-eraser.webp");
+  --highlight: radial-gradient(ellipse 60% 22% at var(--key-x) 14%,
+    rgb(238 246 255 / calc(.38 * var(--specular))), transparent);
+  --shade: linear-gradient(transparent 43%, #29304440 76%, #120e1759);
+}
+.sill-notepad::before {
+  aspect-ratio: 460 / 145;
+  --object: url("sill-notepad.webp");
+  --highlight: radial-gradient(ellipse 64% 33% at var(--key-x) 5%,
+    rgb(255 224 179 / calc(.65 * var(--specular))), transparent);
+  --shade: linear-gradient(transparent 65%, #81552932);
+}
+.sill-moogle::before, .sill-moogle::after {
+  aspect-ratio: 274 / 337;
+  --fit: 100% 100%;
+}
+.sill-moogle::before {
+  --highlight: radial-gradient(ellipse 62% 45% at var(--key-x) 3%,
+    color-mix(in srgb, var(--sun-tint) calc(42% * var(--specular)), transparent), transparent);
+  --shade: radial-gradient(ellipse 80% 85% at var(--key-x) 9%, transparent 34%, #62455714 91%, #36283634);
+}
+/* Backlit fibers transmit light at the edge facing the sun. Offset the
+   second silhouette into the plush to keep that light inside the outline. */
+.sill-moogle::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 100%;
+  background: linear-gradient(var(--sun-tint), transparent 85%);
+  opacity: calc(.56 * var(--outdoor-beam));
+  mask: var(--object) center bottom / var(--fit) no-repeat,
+    var(--object) calc(50% + 2px * var(--rake)) calc(100% + 1.4px) / var(--fit) no-repeat;
+  mask-composite: subtract;
+}
+.sill-book::before {
+  aspect-ratio: 600 / 116;
+  --object: url("sill-book.webp");
+  /* Foil catches a narrow warm highlight. The woven navy cloth absorbs it. */
+  --finish: overlay;
+  --highlight: linear-gradient(108deg, transparent calc(var(--key-x) - 17%),
+    rgb(255 227 157 / calc(.78 * var(--specular))) var(--key-x), transparent calc(var(--key-x) + 22%));
+  --shade: linear-gradient(transparent 28%, #22183217 42%, transparent 70%, #18102346);
+}
 /* On the book we see the same face from above its left edge. The molded
    side below it exposes the contrast wheel, power jack and rear grip. */
 .sill-stack .sill-gameboy { min-height: 0; }
@@ -363,7 +446,8 @@ body:has(#glass-book[open]) .sill-gameboy {
   container-type: inline-size;
   pointer-events: none;
   transform: var(--prop-pose);
-  --case-light: brightness(var(--prop-light)) sepia(calc(.22 * var(--warm-reveal) + .12 * var(--room-spill)));
+  --case-light: brightness(var(--prop-light)) sepia(calc(.24 * var(--warm-reveal) + .15 * var(--room-spill)))
+    drop-shadow(.55cqw .8cqw .95cqw #0608198f);
   filter: var(--case-light);
 }
 .gb-sill-case::before {
@@ -371,19 +455,23 @@ body:has(#glass-book[open]) .sill-gameboy {
   inset: 6% .4% 2%;
   border-radius: 5% 8% 4.5% 3.5% / 18% 24% 15% 14%;
   clip-path: polygon(4% 0, 94% 0, 100% 48%, 100% 100%, 0 100%, 0 49%);
+  background-blend-mode: soft-light, normal, normal, normal;
   background:
-    linear-gradient(95deg, #302c2636, transparent 3%, #ffffff1a 6%, transparent 13% 89%, #3e393429),
-    linear-gradient(179.7deg, #a7a49f 33%, #c5c2bd 53%, #8d8a85 55%, #bcb8b2 57%, #b6b3ad 79%, #a9a6a1 94%, #878580);
+    var(--surface-grain) 0 0 / 23cqw,
+    linear-gradient(90deg, #161a235e, #fff7dd36 2.2%, transparent 4.5% 93%, #2625312e 98%, #1a172568),
+    radial-gradient(ellipse 55% 35% at var(--key-x) 52%, rgb(255 242 204 / calc(.4 * var(--specular))), transparent),
+    linear-gradient(#afa9a4 33%, #dbd5ca 53%, #8d8780 56%, #cac5b9 58%, #b7b0a4 72%,
+      #676664 74%, #d0caba 76%, #aaa599 81%, #918e88 93%, #514f52 99%);
 }
 .gb-sill-edge {
   position: absolute; inset: 55% 1.4% 2.5%;
   border-radius: 0 0 3% 3% / 0 0 25% 22%;
-  background: repeating-linear-gradient(90deg, transparent 0 6%, #827f7b55 7% 9%,
-    #d4d1ca90 11% 12%, transparent 13%) 78% 100% / 28% 64% no-repeat;
+  background: repeating-linear-gradient(90deg, transparent 0 5%, #514e4755 7% 9%,
+    #fff6dd8c 10% 12%, transparent 13%) 78% 100% / 28% 59% no-repeat;
 }
 .gb-sill-edge::before, .gb-sill-edge::after { content: ""; position: absolute; }
 .gb-sill-edge::before {
-  left: 27%; top: 7%; width: 10.5%; height: 21%; border-radius: 16% / 37%;
+  left: 27%; top: 10%; width: 10.5%; height: 24%; border-radius: 16% / 37%;
   background: repeating-linear-gradient(90deg, #65615c 0 7%, #92908a 9% 14%, #5d5954 17%)
     center 65% / 88% 63% no-repeat, #474440;
   box-shadow: inset 0 .45cqw .4cqw #292724a8, 0 .35cqw .25cqw #d4d1cb;
@@ -408,7 +496,6 @@ body:has(#glass-book[open]) .sill-gameboy {
 @media (forced-colors: active) {
   .sill-tools .sill-gameboy:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
-.sill-book::before { aspect-ratio: 600 / 116; background-image: url("sill-book.webp"); }
 body:has(#glass-book[open]) .sill-book .sill-footprint,
 body:has(.gb-dialog[open]) .sill-gameboy .sill-footprint,
 body:has(#glass-book[open]) .sill-book::before,
@@ -426,11 +513,13 @@ body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
   .sill-stack { width: 100%; margin-inline: 0; }
   .sill-eraser, .sky-debug { margin-inline-start: 0; }
   .sill-tools > .sill-prop, .sill-notepad { width: 100%; min-width: 0; }
-  .sill-moogle::before {
+  .sill-moogle::before, .sill-moogle::after {
     max-height: calc(var(--sill) * .90);
+    --fit: contain;
     background-size: contain;
     background-position: center bottom;
   }
+  .sill-moogle::before { mask-size: contain; mask-position: center bottom; }
 }
 
 /* A narrow ledge has room for two tools side by side behind the marker.
@@ -449,32 +538,32 @@ body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
     justify-self: center;
     width: 84%;
     --setback: calc(.29 * var(--sill));
+    /* Keep the grip where it is and extend its hit area to the front lip. */
+    --tool-padding: var(--setback);
+    height: calc(var(--tool-height) + var(--setback) - 8px);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .sill-marker { --pose-time: 160ms; }
-  .sill-prop::before, .sill-marker::after, .gb-sill-case {
+  .sill-prop::before, .gb-sill-case {
     transition: transform 160ms ease-out, filter var(--light-fade, 160ms) ease-out, opacity var(--photo-fade, 0s) ease;
   }
 }
 
-/* Keep the tiny underlays available without JavaScript. Retire them once each photo settles. */
-.arriving .frame-photo::before, .arriving .sill-marker::after {
+/* Keep the embedded frame visible while its full-size photograph loads. */
+.arriving .frame-photo::before {
   opacity: calc(1 - var(--photo-detail, 1));
 }
 
-.arriving:not(.frame-ready) .frame-photo::after,
-.arriving:not(.marker-ready) .sill-marker::before { mix-blend-mode: plus-lighter; }
+.arriving:not(.frame-ready) .frame-photo::after { mix-blend-mode: plus-lighter; }
 
-.frame-ready .frame-photo::before, .marker-ready .sill-marker::after {
+.frame-ready .frame-photo::before {
   visibility: hidden;
   transition: opacity var(--photo-fade, 0s) ease, visibility 0s var(--photo-fade, 0s);
 }
 
-.frame-ready .frame-photo::after, .marker-ready .sill-marker::before {
-  transition: opacity var(--photo-fade, 0s) ease, mix-blend-mode 0s var(--photo-fade, 0s) allow-discrete,
-    transform var(--pose-time, 0s) ease-out, filter var(--light-fade, var(--pose-time, 0s)) ease-out;
+.frame-ready .frame-photo::after {
+  transition: opacity var(--photo-fade, 0s) ease, mix-blend-mode 0s var(--photo-fade, 0s) allow-discrete;
 }
 
 @media (hover: hover) {

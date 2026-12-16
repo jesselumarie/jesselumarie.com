@@ -5,6 +5,7 @@ const { sighting } = require('../landing_page/glass/holidays.js');
 test('only Halloween and the two days of Christmas have sightings', () => {
   assert.equal(sighting(10, 31, 'day'), 'witch');
   assert.equal(sighting(10, 31, 'dusk'), null);
+  assert.equal(sighting(10, 31, 'dusk', true), 'witch');
   assert.equal(sighting(10, 31, 'night'), 'visitor');
   assert.equal(sighting(11, 1, 'night'), null);
   assert.equal(sighting(12, 23, 'night'), null);
@@ -98,4 +99,35 @@ test('notepad previews play on demand, replay and respect the saved lamp', {skip
   await pad.locator('#reset-live').tap();
   assert.equal(await page.locator('.sleigh').count(), 0);
   assert.equal(await page.locator('html').getAttribute('data-preview'), 'false');
+});
+
+test('a notepad date previews distant flights and the seated figure at the chosen time', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 390, height: 745}, reducedMotion: 'reduce'});
+  page.setDefaultTimeout(2500);
+  await page.route('https://api.open-meteo.com/**', r => r.abort());
+  await page.clock.setFixedTime(new Date('2026-12-16T19:00:00Z'));
+  await page.goto(new URL('/glass/?weather=2', process.env.GLASS_TEST_URL).href);
+  await page.locator('.sill-notepad').click();
+  const date = page.locator('#preview-date');
+  const flight = async (who, fraction) => {
+    const actor = await page.waitForSelector('.scenery .' + who);
+    const pane = await page.locator('.scenery').boundingBox();
+    const box = await actor.boundingBox();
+    assert.ok(box.width < fraction * pane.width, who + ' should be distant');
+    assert.ok(box.y > pane.y + pane.height * .45, 'flight crosses the lower sky');
+  };
+  await date.fill('2026-10-31');
+  await flight('witch', .17);
+  await page.locator('#preview-time').evaluate(el => { el.value = 1320; el.dispatchEvent(new Event('input')); });
+  await page.waitForSelector('.glass-surface.visitor');
+  assert.equal(await page.locator('#room-pull').getAttribute('aria-checked'), 'false');
+  await date.fill('2026-12-25');
+  await flight('sleigh', .34);
+  assert.equal(await page.locator('#room-pull').getAttribute('aria-checked'), 'true');
+  assert.equal(await page.locator('#preview-weather').inputValue(), '2');
+  assert.equal(await page.locator('#preview-time').inputValue(), '1320');
+  await date.fill('2026-12-26');
+  assert.equal(await page.locator('.visitor, .witch, .sleigh').count(), 0);
 });

@@ -40,6 +40,7 @@ test('the camera prints this pane locally, including marker strokes, and can ret
   const [type, w, h, ink] = await take();
   assert.equal(type, 'image/jpeg');
   assert.ok(h > w && h >= 1000);
+  assert.equal(w * 86, h * 54, 'portrait Mini film');
   await mark('#glass-eraser');
   const clean = await take();
   assert.ok(clean[3] > ink + 20, 'the second print shows the cleared sky');
@@ -59,8 +60,10 @@ test('Send to Jesse shares the reviewed JPEG once, with a retry after a rate lim
   });
   await page.goto(new URL('/glass/?weather=2', process.env.GLASS_TEST_URL).href);
   await page.waitForSelector('.ridge-ready .landscape-ready');
-  await page.locator('#sill-camera').press('Enter');
+  await page.getByRole('button', {name: /Instax Mini 12/i}).press('Enter', {timeout: 2500});
   await page.waitForSelector('#instant[data-step="ready"]', {timeout: 6000});
+  const [w, h] = await page.locator('#instant-print').evaluate(el => [el.naturalWidth, el.naturalHeight]);
+  assert.equal(h * 86, w * 54, 'landscape Mini film');
   const jpeg = await page.locator('#instant-print').evaluate(async el =>
     (await (await fetch(el.src)).blob()).size);
   assert.equal(posts.length, 0);

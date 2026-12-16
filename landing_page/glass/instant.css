@@ -1,20 +1,23 @@
-/* Mesa 60. The strap lugs sit just outside the weight of the shell. */
-:root { --mesa-front: url("mesa-front.webp"); }
+/* The Mini 12 sits on the sill with the lens retracted. */
+:root {
+  --instax-off: url("instax-mini-12-off.webp");
+  --instax-body: 760 / 893;
+}
 #sill-camera {
   --setback: calc(.31 * var(--sill));
   --prop-thickness: calc(.32 * var(--sill));
   --foot-width: 85%;
   --foot-depth: calc(.11 * var(--sill));
   --lamp-skew: 34deg;
-  width: min(9.1vw, calc(1.16 * var(--sill)));
+  width: min(9.1vw, calc(1.08 * var(--sill)));
   min-width: 50px;
   padding-bottom: var(--setback);
   height: auto;
   margin-inline-start: clamp(0px, 2vw, 32px);
 }
 #sill-camera::before {
-  aspect-ratio: 1187 / 1076;
-  --object: var(--mesa-front);
+  aspect-ratio: var(--instax-body);
+  --object: var(--instax-off);
   --highlight: radial-gradient(ellipse 54% 12% at var(--key-x) 11%, rgb(255 245 222 / calc(.73 * var(--specular))), transparent);
   --shade: linear-gradient(171deg, transparent 57%, #25192a38);
 }
@@ -25,7 +28,7 @@
 body:has(#instant[open]) #sill-camera { visibility: hidden; }
 
 #instant {
-  --camera-width: min(69vw, 44dvh, 414px);
+  --camera-width: min(67vw, 39dvh, 380px);
   position: fixed;
   inset: 0;
   width: 100%; height: 100%;
@@ -72,7 +75,6 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
 }
 #instant-print {
   display: block; max-width: min(86vw, 920px); max-height: min(70dvh, 850px);
-  transform-origin: 50% 0;
   transform: rotate(-1.8deg);
   border-radius: 2px;
   box-shadow: inset 0 0 0 1px #ffffff5e, 0 1px 0 #c4bdae, 0 2px 0 #b2ad9f, 0 10px 20px #0b0d1238, 0 26px 50px #080a125e;
@@ -98,7 +100,8 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
 @media (max-width: 420px) {
   #instant button, #instant a { padding-inline: 12px; }
   #instant { font-size: 14px; }
-  #instant-print { max-height: calc(100dvh - 212px); }
+  #instant-print { max-height: min(67dvh, calc(100dvh - 212px)); }
+  .instant-review { padding-top: 24px; }
 }
 @media (max-height: 560px) {
   #instant-print { max-height: calc(100dvh - 144px); max-width: 75vw; }
@@ -108,7 +111,7 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   #instant[data-step="focus"]::backdrop {
     background: transparent;
-    animation: focus-glass 1.36s ease-out both;
+    animation: focus-glass 1.76s ease-out both;
   }
   .instant-camera {
     position: absolute; z-index: 2;
@@ -117,14 +120,19 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
   }
   #instant[data-step="focus"] .instant-camera {
     display: block; top: 50%;
-    aspect-ratio: 1187/1076;
-    background: var(--mesa-front) center / contain no-repeat;
-    animation: pick-camera .86s cubic-bezier(.32,0,.38,1) both;
+    aspect-ratio: var(--instax-body);
+    background: var(--instax-off) center / contain no-repeat;
+    animation: pick-camera 1.23s cubic-bezier(.32,0,.38,1) both;
+  }
+  #instant[data-step="focus"] .instant-camera::after {
+    content: ""; position: absolute; inset: 0;
+    background: url("instax-mini-12-front.webp") center / contain no-repeat;
+    animation: extend-lens .1s .5s both;
   }
   #instant[data-step="focus"] .viewfinder {
     display: grid; place-items: center;
     position: absolute; inset: 11% 9% 17%;
-    animation: find-frame 1.38s both;
+    animation: find-frame 1.78s both;
     border: 2px solid #fffffff2;
     border-image: linear-gradient(#fff,#fff) 1;
     clip-path: polygon(0 0, 6% 0, 6% 1%, 94% 1%, 94% 0, 100% 0, 100% 8%, 99% 8%, 99% 92%, 100% 92%, 100% 100%, 94% 100%, 94% 99%, 6% 99%, 6% 100%, 0 100%, 0 92%, 1% 92%, 1% 8%, 0 8%);
@@ -133,7 +141,7 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
     width: clamp(48px, 10vmin, 104px); aspect-ratio: 1;
     border: 2px solid currentColor; border-radius: 4px;
     box-shadow: 0 0 3px #1014186b, inset 0 0 3px #10141842;
-    animation: lock-focus 1.38s both;
+    animation: lock-focus 1.78s both;
   }
   #instant[data-step="shutter"]::after {
     content: ""; position: absolute; inset: 0;
@@ -141,16 +149,31 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
     animation: expose-film .25s ease-out both;
   }
   #instant[data-step="eject"] .instant-camera {
-    display: block; top: 56%;
-    aspect-ratio: 1264/1004;
-    background: url("mesa-back.webp") center / contain no-repeat;
+    display: block; top: 53%;
+    aspect-ratio: 760/894;
+    background: url("instax-mini-12-back.webp") center / contain no-repeat;
     animation: feed-camera 1.88s both;
   }
-  #instant[data-step="eject"] #instant-print { animation: feed-paper 1.88s both; }
+  /* Keep the mask stationary at the slot. Safari can composite a moving
+     clip and a moving sheet on different frames. */
+  #instant[data-step="eject"] .instant-review {
+    z-index: 3;
+    animation: film-guide 1.88s step-end both;
+  }
+  #instant[data-step="eject"] #instant-print {
+    --angle: 0deg;
+    animation: feed-paper 1.88s both;
+  }
+  #instant[data-step="eject"] #instant-print[data-wide] { --angle: 90deg; }
+  @keyframes film-guide {
+    from { clip-path: inset(-100vmax -100vmax var(--slot-stop)); }
+    61%, to { clip-path: none; }
+  }
+  @keyframes extend-lens { from { opacity: 0; } to { opacity: 1; } }
   @keyframes pick-camera {
     from { transform: translate(-50%, -50%) translate(var(--pickup-x),var(--pickup-y)) scale(var(--pickup-scale)); }
-    50% { transform: translate(-50%,-42%) rotate(-5deg); }
-    71% { transform: translate(-50%,-47%) rotate(-2deg); opacity: 1; }
+    36% { transform: translate(-50%,-45%) rotate(-5deg); }
+    78% { transform: translate(-50%,-48%) rotate(-2deg); opacity: 1; }
     to { transform: translate(-50%,35%) perspective(620px) rotateX(-27deg) scale(1.6); opacity: 0; }
   }
   @keyframes focus-glass {
@@ -160,8 +183,8 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
     86%, to { backdrop-filter: none; }
   }
   @keyframes find-frame {
-    0%, 54% { opacity: 0; transform: scale(1.18); }
-    72%, to { opacity: 1; transform: scale(1); }
+    0%, 63% { opacity: 0; transform: scale(1.18); }
+    78%, to { opacity: 1; transform: scale(1); }
   }
   @keyframes lock-focus {
     58% { transform: scale(1.65); }
@@ -175,9 +198,16 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
     93%, to { transform: translate(-50%, 54vh); }
   }
   @keyframes feed-paper {
-    0%, 16% { transform: translateY(var(--slot-y)) scale(var(--slot-scale)); clip-path: inset(0 0 100%); filter: brightness(1.85) saturate(0); }
-    61% { transform: translateY(calc(var(--slot-y) - 100% * var(--slot-scale))) scale(var(--slot-scale)); clip-path: inset(0); filter: brightness(1.5) saturate(.24); }
-    91% { transform: rotate(-2.7deg) scale(1.017); filter: brightness(1.05) saturate(.93); }
-    to { transform: rotate(-1.8deg); clip-path: inset(-55%); filter: none; }
+    0%, 16% {
+      transform: translate(var(--slot-x), calc(var(--slot-y) + var(--half-sheet))) rotate(var(--angle)) scale(var(--slot-scale));
+      filter: contrast(.07) saturate(.1) brightness(1.81);
+      animation-timing-function: linear;
+    }
+    61% {
+      transform: translate(var(--slot-x), calc(var(--slot-y) - var(--half-sheet))) rotate(var(--angle)) scale(var(--slot-scale));
+      filter: contrast(.69) saturate(.35) brightness(1.33);
+    }
+    91% { transform: translate(0,0) rotate(-2.7deg) scale(1.017); filter: contrast(.98) saturate(.93) brightness(1.05); }
+    to { transform: translate(0,0) rotate(-1.8deg) scale(1); filter: none; }
   }
 }

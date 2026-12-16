@@ -415,7 +415,7 @@
           '<li><a href="https://www.linkedin.com/in/jesselumarie" data-hint="Employment record and battle history."><span class="hand"></span>LinkedIn</a></li>' +
           '<li><a href="https://twitter.com/jesselumarie" data-hint="Short-form dispatches."><span class="hand"></span>Twitter</a></li>' +
           '<li><a href="https://instagram.com/jesselumarie" data-hint="Field photography."><span class="hand"></span>Instagram</a></li>' +
-          '<li><a href="mailto:jesse.lumarie@gmail.com" data-hint="PHS — send Jesse a message."><span class="hand"></span>PHS</a></li>' +
+          '<li><a href="mailto:jesse@lumarie.family" data-hint="PHS — send Jesse a message."><span class="hand"></span>PHS</a></li>' +
           '<li><a href="#/config" data-hint="Adjust windows, sound, and debug options."><span class="hand"></span>Config</a></li>' +
           '<li class="spacer" role="presentation"></li>' +
           '<li><a href="#" class="disabled" data-action="save" data-hint="You cannot save here."><span class="hand"></span>Save</a></li>' +

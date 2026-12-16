@@ -2,6 +2,34 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { paperProfile, projectStrip } = require('../landing_page/glass/page-turn.js');
 
+test('a dragged page lifts the ribbon without moving the close target or reflowing the print', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 393, height: 765}});
+  await page.goto(new URL('/glass/#book/about', process.env.GLASS_TEST_URL).href);
+  const card = page.locator('#book-leaf .book-card');
+  await card.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const top = await card.evaluate(el => el.offsetTop);
+  const spread = await page.locator('.book-spread').boundingBox();
+  const button = page.locator('#book-close');
+  const target = await button.boundingBox();
+  const x = spread.x + spread.width - 6, y = spread.y + spread.height * .75;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - spread.width * .25, y);
+  assert.deepEqual(await button.boundingBox(), target);
+  const ribbon = button.locator('.book-ribbon');
+  assert.ok(await ribbon.count() && (await ribbon.boundingBox()).y < target.y - 5, 'the fabric folds above the binding');
+  assert.equal(await page.locator('.book-strip-face .book-card').first().evaluate(el => el.offsetTop), top);
+  await page.mouse.move(x - 9, y);
+  await page.mouse.up();
+  await page.waitForSelector('#glass-book[data-page="about"]:not([data-turning])');
+  assert.equal((await ribbon.boundingBox()).y, target.y);
+  await button.click();
+  await page.waitForSelector('#glass-book', {state: 'hidden'});
+});
+
 test('a printed sheet keeps its width at the spine and bends before it lands', () => {
   const width = 400, count = 8;
   for (const [p, end] of [[0, width], [1, -width]]) {

@@ -317,6 +317,8 @@
     const two = getComputedStyle(dialog).getPropertyValue('--book-leaves').trim() !== '1';
     dialog.toggleAttribute('data-index', contents);
     dialog.dataset.page = chapter?.slug || 'contents';
+    // The outgoing sheet keeps its typography when the next chapter opens.
+    get('book-leaf').parentElement.dataset.page = dialog.dataset.page;
     const kicker = get('book-kicker'), title = get('book-title'), byline = get('book-byline');
     const head = [kicker, title, byline];
     kicker.textContent = contents ? '' : index ? 'Chapter ' + index : 'About';

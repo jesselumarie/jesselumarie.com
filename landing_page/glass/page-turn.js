@@ -5,14 +5,15 @@
     const points = [];
     const bow = Math.sin(Math.PI * progress);
     let x = 0, z = 0;
-    for (let i = 0; i < count; i++) {
-      const along = (i + .5) / count;
-      const angle = -Math.PI * progress - bow * (along - .5) * 1.58;
+    for (let i = 0; i <= count; i++) {
+      const angle = -Math.PI * progress - bow * (i / count - .5) * 1.58;
+      if (i) {
+        const tangent = (points[i - 1].angle + angle) / 2;
+        x += width / count * Math.cos(tangent);
+        z -= width / count * Math.sin(tangent);
+      }
       points.push({x, z, angle});
-      x += width / count * Math.cos(angle);
-      z -= width / count * Math.sin(angle);
     }
-    points.push({x, z});
     return points;
   }
   function projectStrip(a, b, step, distance, eyeY) {
@@ -32,19 +33,6 @@
 
   function printed(source) {
     const copy = source.cloneNode(true);
-    // The book's header and typesetting depend on which spread is open.
-    // Keep those few contextual styles on the ink while the next spread is laid out.
-    for (const selector of ['.book-contents-link', '.book-card-link', '.book-running-title', '.book-byline', '.book-leaf']) {
-      const original = source.querySelector(selector), frozen = copy.querySelector(selector);
-      if (!original) continue;
-      const style = getComputedStyle(original);
-      frozen.style.display = style.display;
-      if (selector === '.book-byline') frozen.style.margin = style.margin;
-      if (selector === '.book-leaf') {
-        frozen.style.alignContent = style.alignContent;
-        frozen.style.textAlign = style.textAlign;
-      }
-    }
     const liveScroll = source.querySelectorAll('.book-leaf, .book-index-scroll');
     copy.querySelectorAll('.book-leaf, .book-index-scroll').forEach((el, i) => {
       el.dataset.paperScroll = liveScroll[i].scrollTop;
@@ -94,10 +82,11 @@
       fixed.append(stationary);
     }
     const shadow = element('book-fold-shadow', stage);
+    const bookmark = spread.querySelector('#book-close');
     const count = 8, step = width / count, strips = [];
     for (let i = 0; i < count; i++) {
       const strip = element('book-strip', stage);
-      strip.style.width = (step + .35) + 'px';
+      strip.style.width = (step + 1) + 'px';
       for (const [page, verso] of [[front, false], [back, true]]) {
         const face = element('book-strip-face' + (verso ? ' book-strip-back' : ''), strip);
         if (page) {
@@ -115,8 +104,16 @@
       const phase = (forward ? at : 1 - at) * (next.left ? 1 : .68);
       const curve = paperProfile(width, count, phase);
       const lift = Math.sin(Math.PI * phase);
+      // The right edge pushes the ribbon up as it passes. The loose end
+      // follows the sewn end a little later. Dragging back retraces the fold.
+      const flap = t => t > 0 && t < 1 ? 1 - Math.cos(Math.PI * t) ** 4 : 0;
+      const flutter = flap((phase - .54) / .14);
+      bookmark.style.setProperty('--ribbon-lift', flap(phase / .47) + .05 * flutter);
+      bookmark.style.setProperty('--ribbon-tail', flap((phase - .046) / .49) + .16 * flutter);
       // A low grip lifts the free corner; a high grip pulls it down.
       curve.forEach((point, i) => { point.y = -grip * width * .062 * lift * (i / count) ** 1.6; });
+      // Shade the shared edges, so the light runs through each join.
+      const shade = point => .20 * lift * Math.abs(Math.sin(point.angle));
       strips.forEach(({strip, faces}, i) => {
         const a = curve[i], b = curve[i+1];
         const {frontFacing, matrix} = projectStrip(a, b, step, distance, eyeY);
@@ -124,16 +121,21 @@
         strip.style.zIndex = 2 + Math.round((a.z + b.z) / 2);
         faces[0].hidden = !frontFacing;
         faces[1].hidden = frontFacing;
-        strip.style.setProperty('--paper-shade', (.16 * lift * Math.abs(Math.sin(a.angle))).toFixed(3));
+        strip.style.setProperty('--shade-left', shade(frontFacing ? a : b));
+        strip.style.setProperty('--shade-right', shade(frontFacing ? b : a));
       });
       const tip = curve[count];
       const shadowWidth = Math.max(3, tip.z * .72);
+      const left = spine + tip.x - shadowWidth * .38;
       shadow.style.width = shadowWidth + 'px';
-      shadow.style.left = (spine + tip.x - shadowWidth * .38) + 'px';
+      shadow.style.left = left + 'px';
+      shadow.style.clipPath = `inset(0 ${Math.max(0, left + shadowWidth - spine - width)}px 0 ${Math.max(0, -left)}px)`;
       shadow.style.opacity = (.30 * lift).toFixed(3);
     }
     function remove() {
       cancelAnimationFrame(frame);
+      bookmark.style.removeProperty('--ribbon-lift');
+      bookmark.style.removeProperty('--ribbon-tail');
       stage.remove();
     }
     function settle(target, done) {

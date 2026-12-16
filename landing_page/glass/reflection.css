@@ -44,6 +44,9 @@
   from, to { opacity: 0; }
   29%, 61% { opacity: calc(.094 + .35 * var(--moonlight) * var(--direct-sun)); }
 }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .glass-surface.visitor::before { animation-play-state: paused; animation-delay: -3s; }
+}
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .glass-surface::before {
     scale: 1.03;

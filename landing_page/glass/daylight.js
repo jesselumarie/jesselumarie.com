@@ -82,13 +82,14 @@
     // Open previews in the right light even before the notepad loads.
     const query = new URLSearchParams(location.search);
     const year = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', year: 'numeric' }).format(now);
-    switch (query.get('holiday')) {
-      case 'witch': api.previewTime = Date.UTC(year, 9, 31, 17); break;
+    api.holidays = new Map([
+      ['witch', { time: Date.UTC(year, 9, 31, 17), weather: '2' }],
       // 10:30 PM in Boulder on the full Moon of Halloween 2020.
-      case 'reflection': api.previewTime = Date.UTC(2020, 10, 1, 4, 30); break;
-      case 'santa': api.previewTime = Date.UTC(year, 11, 24, 23, 32); break;
-      default: if (query.has('night')) api.previewTime = +ephemeris.getTimes(now, latitude, longitude).nadir;
-    }
+      ['reflection', { time: Date.UTC(2020, 10, 1, 4, 30), weather: '0' }],
+      ['santa', { time: Date.UTC(year, 11, 24, 23, 32), weather: '2' }],
+    ]);
+    api.previewTime = api.holidays.get(query.get('holiday'))?.time;
+    if (!api.previewTime && query.has('night')) api.previewTime = +ephemeris.getTimes(now, latitude, longitude).nadir;
     const sun = boulderLight(api.previewTime ?? now);
     apply(root, sun);
     root.dataset.ink = sun.night > .33 ? 'cream' : 'navy';

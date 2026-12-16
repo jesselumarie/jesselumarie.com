@@ -34,10 +34,10 @@
     let pullStart;
     let wasOn = mode === 'on';
 
-    function update() {
+    function update(preview = false) {
       expose();
       const on = mode === 'on';
-      if (wasOn !== on) window.GlassHolidays?.power(on);
+      if (!preview && wasOn !== on) window.GlassHolidays?.power(on);
       wasOn = on;
       rocker.setAttribute('aria-checked', String(on));
       pull.setAttribute('aria-checked', String(on));
@@ -50,6 +50,19 @@
       darker.setAttribute('aria-description', status);
       brighter.setAttribute('aria-description', status);
     }
+    // Temporarily darken the room without saving or overriding a later manual change.
+    window.GlassRoom = {
+      lightsOut() {
+        const previous = mode;
+        mode = 'off';
+        update(true);
+        return () => {
+          if (mode !== 'off') return;
+          mode = previous;
+          update(true);
+        };
+      },
+    };
     function save() {
       try { localStorage.setItem(key, JSON.stringify({level, mode})); } catch {}
     }

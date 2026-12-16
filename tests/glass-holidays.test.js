@@ -60,3 +60,42 @@ test('a sighting follows the Boulder clock, the light switch and the notepad', {
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await page.locator('.scenery .sleigh').waitFor({timeout: 8000});
 });
+
+test('notepad previews play on demand, replay and respect the saved lamp', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 390, height: 730}, hasTouch: true});
+  page.setDefaultTimeout(3500);
+  await page.route('https://api.open-meteo.com/**', r => r.abort());
+  await page.clock.setFixedTime(new Date('2026-12-16T19:00:00Z'));
+  const saved = '{"level":45,"mode":"on"}';
+  await page.addInitScript(value => localStorage.setItem('jl-glass-room-light', value), saved);
+  await page.goto(new URL('/glass/', process.env.GLASS_TEST_URL).href);
+  const pad = page.locator('#sky-debug');
+  const open = () => pad.locator('summary').tap();
+  async function preview(name) {
+    await open();
+    await pad.getByRole('button', {name}).tap();
+    assert.equal(await pad.getAttribute('open'), null);
+  }
+
+  await preview(/witch/i);
+  const first = await page.waitForSelector('.scenery .witch');
+  await preview(/witch/i);
+  await page.waitForSelector('.scenery .witch');
+  assert.equal(await first.evaluate(el => el.isConnected), false);
+  await preview(/visitor/i);
+  await page.waitForSelector('.glass-surface.visitor');
+  assert.equal(await page.locator('.witch').count(), 0);
+  assert.equal(await page.locator('#preview-date').inputValue(), '2020-10-31');
+  assert.equal(await page.locator('#room-pull').getAttribute('aria-checked'), 'false');
+  await preview(/santa/i);
+  await page.waitForSelector('.scenery .sleigh');
+  assert.equal(await page.locator('.visitor').count(), 0);
+  assert.equal(await page.locator('#room-pull').getAttribute('aria-checked'), 'true');
+  assert.equal(await page.evaluate(() => localStorage.getItem('jl-glass-room-light')), saved);
+  await open();
+  await pad.locator('#reset-live').tap();
+  assert.equal(await page.locator('.sleigh').count(), 0);
+  assert.equal(await page.locator('html').getAttribute('data-preview'), 'false');
+});

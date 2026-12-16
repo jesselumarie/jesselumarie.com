@@ -278,7 +278,7 @@
       gl.uniform1f(uniforms.dusk, sun.twilight);
       gl.uniform1f(uniforms.exposure, 1 - sun.deepNight * (.77 - .23 * sun.moonlight * direct));
       const cover = root.dataset.ridgeSnow;
-      snowpack = cover === 'patchy' ? 1 : (cover === 'covered' || cover === 'falling') ? 2 : 0;
+      snowpack = cover === 'patchy' ? 1 : cover === 'covered' ? 2 : 0;
       if (snowpack && !snowLoad) {
         snowLoad = upload(4, 'snow', 'edinboro-snow.webp').then(() => {
           snowReady = true;

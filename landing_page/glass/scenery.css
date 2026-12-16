@@ -235,7 +235,7 @@
 [data-ridge-snow="patchy"] .ridge-photo {
   filter: saturate(.66) brightness(1.12);
 }
-:is([data-ridge-snow="covered"], [data-ridge-snow="falling"]) .ridge-photo {
+[data-ridge-snow="covered"] .ridge-photo {
   content: url("edinboro-snow.webp");
 }
 

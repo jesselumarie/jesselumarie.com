@@ -45,7 +45,10 @@ Resources:
                 Resource: !GetAtt Limits.Arn
               - Effect: Allow
                 Action: ses:SendRawEmail
-                Resource: !Sub 'arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/prints.jesselumarie.com'
+                # In the SES sandbox both identities participate in authorization.
+                Resource:
+                  - !Sub 'arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/prints.jesselumarie.com'
+                  - !Sub 'arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/${Inbox}'
                 Condition:
                   StringEquals:
                     ses:FromAddress: camera@prints.jesselumarie.com

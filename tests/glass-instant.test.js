@@ -1,6 +1,17 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 
+// Check the exported JPEG itself. The print density is stored in pixels/cm.
+async function checkFilm(page, width, height) {
+  const [w, h, units, x, y] = await page.locator('#instant-print').evaluate(async img => {
+    const bytes = await (await fetch(img.src)).arrayBuffer();
+    const data = new DataView(bytes);
+    return [img.naturalWidth, img.naturalHeight, data.getUint8(13), data.getUint16(14), data.getUint16(16)];
+  });
+  assert.deepEqual([w, h], [width * 24, height * 24], 'paper size at 24 px/mm');
+  assert.deepEqual([units, x, y], [2, 240, 240], 'native print density');
+}
+
 test('the camera prints this pane locally, including marker strokes, and can retake after a wipe', {skip: !process.env.GLASS_TEST_URL}, async t => {
   const browser = await require('playwright').chromium.launch();
   t.after(() => browser.close());
@@ -11,6 +22,7 @@ test('the camera prints this pane locally, including marker strokes, and can ret
   await page.waitForSelector('.ridge-ready .landscape-ready');
   const camera = page.locator('#sill-camera');
   assert.equal(await camera.count(), 1);
+  assert.match(await camera.getAttribute('aria-label'), /Instax Mini 12/i);
   const pane = await page.locator('.pane').boundingBox();
   const mark = async selector => {
     await page.locator(selector).tap();
@@ -23,6 +35,7 @@ test('the camera prints this pane locally, including marker strokes, and can ret
   const take = async () => {
     await camera.tap();
     await page.waitForSelector('#instant[data-step="ready"]', {timeout: 6000});
+    await checkFilm(page, 54, 86);
     const response = await page.locator('#instant-save').evaluate(async a => {
       const jpeg = await (await fetch(a.href)).blob();
       const img = await createImageBitmap(jpeg);
@@ -30,20 +43,18 @@ test('the camera prints this pane locally, including marker strokes, and can ret
       ctx.drawImage(img, 0, 0, 200, 300);
       const pixels = ctx.getImageData(60, 133, 80, 38).data;
       const green = Array.from(pixels).filter((v, i) => i % 4 === 1);
-      return [jpeg.type, img.width, img.height, Math.min(...green)];
+      return [jpeg.type, Math.min(...green)];
     });
     await page.locator('#instant-close').tap();
     await page.locator('#instant').waitFor({state:'hidden'});
     return response;
   };
   await mark('#glass-pen');
-  const [type, w, h, ink] = await take();
+  const [type, ink] = await take();
   assert.equal(type, 'image/jpeg');
-  assert.ok(h > w && h >= 1000);
-  assert.equal(w * 86, h * 54, 'portrait Mini film');
   await mark('#glass-eraser');
   const clean = await take();
-  assert.ok(clean[3] > ink + 20, 'the second print shows the cleared sky');
+  assert.ok(clean[1] > ink + 20, 'the second print shows the cleared sky');
   assert.deepEqual(uploads, []);
 });
 
@@ -60,10 +71,10 @@ test('Send to Jesse shares the reviewed JPEG once, with a retry after a rate lim
   });
   await page.goto(new URL('/glass/?weather=2', process.env.GLASS_TEST_URL).href);
   await page.waitForSelector('.ridge-ready .landscape-ready');
-  await page.getByRole('button', {name: /Instax Mini 12/i}).press('Enter', {timeout: 2500});
+  await page.locator('#sill-camera').press('Enter', {timeout: 2500});
   await page.waitForSelector('#instant[data-step="ready"]', {timeout: 6000});
-  const [w, h] = await page.locator('#instant-print').evaluate(el => [el.naturalWidth, el.naturalHeight]);
-  assert.equal(h * 86, w * 54, 'landscape Mini film');
+  await checkFilm(page, 72, 86);
+  assert.match(await page.locator('#sill-camera').getAttribute('aria-label'), /Instax Square SQ1/i);
   const jpeg = await page.locator('#instant-print').evaluate(async el =>
     (await (await fetch(el.src)).blob()).size);
   assert.equal(posts.length, 0);
@@ -78,4 +89,8 @@ test('Send to Jesse shares the reviewed JPEG once, with a retry after a rate lim
   assert.deepEqual(posts[0], posts[1]);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#sill-camera:focus', {timeout: 2000});
+  await page.setViewportSize({width: 844, height: 390});
+  await page.getByRole('button', {name: /Instax Mini 12/i}).click({timeout: 2500});
+  await page.waitForSelector('#instant[data-step="ready"]', {timeout: 6000});
+  await checkFilm(page, 86, 54);
 });

@@ -1,5 +1,5 @@
-// Expose the pane only. The moving sky, reflected room, hand and guest marks
-// are all local layers. The viewfinder and sill are outside the photograph.
+// The sky, reflected room, handwriting and guest marks are local layers.
+// A wider negative can also pick up the shelf underneath the window.
 (() => {
   const pane = document.querySelector('.pane');
   const scene = pane.querySelector('.scenery');
@@ -19,18 +19,22 @@
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   }
 
-  async function backdrop() {
+  async function backdrop(square) {
     const mirror = getComputedStyle(glass, '::before');
     const room = new Image(), frame = new Image();
     frame.src = '/glass/window-recess.jpg';
+    const sill = square ? new Image() : null;
+    if (sill) sill.src = '/glass/instax-sill.webp';
     room.src = mirror.backgroundImage.match(/url\("(.+?)"\)/)?.[1] || '/glass/room-reflection.webp';
     const ridge = scene.querySelector('.ridge-photo');
     const snow = document.documentElement.dataset.ridgeSnow === 'covered';
     const slope = snow ? new Image() : ridge;
     if (snow) slope.src = '/glass/edinboro-snow.webp';
     const banks = scene.classList.contains('lit-clouds') ? [] : [...GlassBackdrop.cloudLayers()].map(([, img]) => img);
-    await Promise.all([document.fonts.ready, ...[room, frame, slope, ...banks].map(img => img.decode().catch(() => {}))]);
-    return {room, slope, frame};
+    const layers = [room, frame, slope, ...banks];
+    if (sill) layers.push(sill);
+    await Promise.all([document.fonts.ready, ...layers.map(img => img.decode().catch(() => {}))]);
+    return {room, slope, frame, sill};
   }
 
   function expose(ctx, box, {room, slope}) {
@@ -98,8 +102,8 @@
     gradient(ctx, [[0, 'rgba(238,242,244,' + (.15 * (1 - night)) + ')'], [.4, 'transparent'], [.91, 'transparent'], [1, '#09182536']]);
   }
 
-  window.GlassExposure = async () => {
-    const images = await backdrop();
+  window.GlassExposure = async square => {
+    const images = await backdrop(square);
     const box = pane.getBoundingClientRect();
     const scale = Math.min(3, 1640 / Math.max(box.width, box.height));
     const view = sheet(scale * box.width, scale * box.height);
@@ -108,30 +112,45 @@
     view.scale(w / box.width, h / box.height);
     await window.GlassPhotoInk(view);
 
-    // Mini film is 54 × 86 mm with a 46 × 62 mm image and a wide writing margin.
-    // The same sheet leaves the slot short edge first for either orientation.
-    const mm = 24, wide = w > h;
-    const print = sheet((wide ? 86 : 54) * mm, (wide ? 54 : 86) * mm);
+    // Both films are 86 mm tall. Only a Mini held sideways needs turning.
+    const mm = 24, wide = !square && w > h;
+    const paper = square ? 72 : 54, image = square ? 62 : 46;
+    const rail = (paper - image) / 2;
+    const print = sheet((wide ? 86 : paper) * mm, (wide ? paper : 86) * mm);
     print.fillStyle = '#faf9f2';
     print.fillRect(0, 0, print.canvas.width, print.canvas.height);
-    const aw = (wide ? 62 : 46) * mm, ah = (wide ? 46 : 62) * mm;
+    const aw = (wide ? 62 : image) * mm, ah = (wide ? image : 62) * mm;
     print.save();
-    print.translate((wide ? 6 : 4) * mm, (wide ? 4 : 6) * mm);
+    print.translate((wide ? 6 : rail) * mm, (wide ? rail : 6) * mm);
     print.beginPath();
     print.roundRect(0, 0, aw, ah, 5);
     print.clip();
 
     // Let the jamb enter the shot on tall and panoramic screens. Register
     // to the same photographed gasket as frame.css, keeping all the ink.
-    const scaleToFilm = Math.min(aw / w, ah / h) * .978;
+    const scaleToFilm = square ? Math.min(.946 * aw / w, .73 * ah / h) : Math.min(aw / w, ah / h) * .978;
     const pw = w * scaleToFilm, ph = h * scaleToFilm;
-    const x = (aw - pw) / 2, y = (ah - ph) / 2;
+    const x = (aw - pw) / 2;
+    const y = square ? Math.min((ah - ph) / 2, ah - ph * 1.26) : (ah - ph) / 2;
     if (images.frame.naturalWidth) {
       const sx = pw / 1153, sy = ph / 651;
+      const left = x - 190 * sx, top = y - 159 * sy;
+      const fw = 1536 * sx, fh = 1024 * sy;
+      // Continue the plaster beyond the photographed recess on wide monitors.
       print.fillStyle = '#ccc9c0';
       print.fillRect(0, 0, aw, ah);
-      print.drawImage(images.frame, x - 190 * sx, y - 159 * sy, 1536 * sx, 1024 * sy);
-      const night = Number(getComputedStyle(scene).getPropertyValue('--night'));
+      if (top > 0) print.drawImage(images.frame, 0, 0, 1536, 16, left, 0, fw, top + 1);
+      if (top + fh < ah) print.drawImage(images.frame, 0, 1016, 1536, 8, left, top + fh - 1, fw, ah - top - fh + 1);
+      print.drawImage(images.frame, left, top, fw, fh);
+      if (images.sill?.naturalWidth) {
+        // The shelf cutouts have a shared contact line 11.2% down their width.
+        const width = Math.min(pw, ph * 1.8);
+        print.drawImage(images.sill, (aw - width) / 2, y + ph + 132 * sy - width * .112, width, width / 8);
+      }
+      const css = getComputedStyle(scene);
+      const night = Number(css.getPropertyValue('--night'));
+      print.fillStyle = 'rgba(255, 154, 53,' + (.18 * Number(css.getPropertyValue('--west-glow'))) + ')';
+      print.fillRect(0, 0, aw, ah);
       print.fillStyle = 'rgba(26, 35, 53,' + (.12 + .54 * night) + ')';
       print.fillRect(0, 0, aw, ah);
     }
@@ -146,7 +165,7 @@
       print.rotate(-Math.PI / 2);
     }
     print.fillStyle = '#192e54';
-    print.translate(4.8 * mm, 78.6 * mm);
+    print.translate((rail + .8) * mm, 78.6 * mm);
     print.rotate(-.032);
     print.font = 5.4 * mm + 'px "Window Hand"';
     print.fillText('The Flatirons', 0, 0, 44 * mm);
@@ -155,7 +174,17 @@
     print.fillStyle = '#685e51';
     print.font = 1.65 * mm + 'px monospace';
     const stamp = new Intl.DateTimeFormat('en-US', {timeZone:'America/Denver', year:'numeric', month:'short', day:'numeric'});
-    print.fillText(stamp.format(new Date()).toUpperCase(), 44.5 * mm, 4.2 * mm);
-    return new Promise((resolve, reject) => print.canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('Print failed')), 'image/jpeg', .92));
+    print.fillText(stamp.format(new Date()).toUpperCase(), (image - 1.5) * mm, 4.2 * mm);
+
+    const jpeg = await new Promise(resolve => print.canvas.toBlob(resolve, 'image/jpeg', .92));
+    if (!jpeg) throw Error('Print failed');
+    // Canvas encoders leave the physical size unspecified. Set both JFIF
+    // densities in pixels per cm so Save and Send preserve the paper size.
+    const header = new DataView(await jpeg.slice(0, 18).arrayBuffer());
+    if (header.getUint16(2) !== 0xffe0 || header.getUint32(6) !== 0x4a464946) return jpeg;
+    header.setUint8(13, 2);
+    header.setUint16(14, mm * 10);
+    header.setUint16(16, mm * 10);
+    return new Blob([header, jpeg.slice(18)], {type: jpeg.type});
   };
 })();

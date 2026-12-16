@@ -22,8 +22,6 @@
   position: absolute;
   inset: 0;
   background: var(--room-exposure) 47% -1cqh / var(--room-field) no-repeat;
-  /* The near jamb is outside the glass. Feather the reflection so the outdoor view continues to the frame. */
-  mask-image: linear-gradient(to right, transparent 14%, black 26%);
   mix-blend-mode: screen;
   opacity: calc(var(--room-front-return, .78) * var(--room-light));
   filter: blur(.58px);
@@ -31,6 +29,20 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .glass-surface::before { transition: opacity 180ms ease-out, translate 380ms ease-out; }
+}
+
+/* The seated figure shares the bench's projection and reflected motion.
+   The Moon only lights the room above the horizon, through cloud gaps. */
+.glass-surface.visitor::before {
+  --room-exposure: url("visitor.webp");
+  animation: dark-adaptation 8s ease-in-out both;
+}
+@container window (max-aspect-ratio: 1 / 1) {
+  .glass-surface.visitor::before { --room-exposure: url("visitor-portrait.webp"); }
+}
+@keyframes dark-adaptation {
+  from, to { opacity: 0; }
+  29%, 61% { opacity: calc(.094 + .35 * var(--moonlight) * var(--direct-sun)); }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .glass-surface::before {

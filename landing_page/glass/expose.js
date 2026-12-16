@@ -73,6 +73,14 @@
       ctx.drawImage(slope, (rect.x - box.x) * sx, (rect.y - box.y) * sy, rect.width * sx, rect.height * sy);
       ctx.restore();
     }
+    const flight = scene.querySelector('.witch, .sleigh');
+    if (flight) {
+      const rect = flight.getBoundingClientRect();
+      ctx.save();
+      ctx.globalAlpha = Number(flight.style.opacity);
+      ctx.drawImage(flight, (rect.x - box.x) * sx, (rect.y - box.y) * sy, rect.width * sx, rect.height * sy);
+      ctx.restore();
+    }
     const night = Number(css.getPropertyValue('--night'));
     ctx.save();
     ctx.globalAlpha = Number(getComputedStyle(scene, '::after').opacity);
@@ -82,21 +90,19 @@
     layer('.falling-snow');
 
     if (room.naturalWidth) {
-      const tall = room.src.includes('portrait');
+      // The room can be an embedded first exposure or a moonlit WebP.
+      const tall = room.naturalHeight > room.naturalWidth;
       const rw = tall ? Math.max(w, h * .49) : w;
       const rh = tall ? h * 1.01 : Math.max(h * 1.01, w * .44);
-      const reflection = sheet(w, h);
-      reflection.drawImage(room, (w - rw) * .47, -h * .01, rw, rh);
-      reflection.globalCompositeOperation = 'destination-in';
-      const feather = reflection.createLinearGradient(.14 * w, 0, .26 * w, 0);
-      feather.addColorStop(0, 'transparent');
-      feather.addColorStop(1, 'black');
-      reflection.fillStyle = feather;
-      reflection.fillRect(0, 0, w, h);
+      const mirror = getComputedStyle(glass, '::before');
+      const [dx, dy] = mirror.translate.split(' ').map(parseFloat);
+      const zoom = Number(mirror.scale) || 1;
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = Number(getComputedStyle(glass, '::before').opacity);
-      ctx.drawImage(reflection.canvas, 0, 0);
+      ctx.globalAlpha = Number(mirror.opacity);
+      ctx.translate(w * .5 * (1 - zoom) + (dx || 0) * sx, h * .5 * (1 - zoom) + (dy || 0) * sy);
+      ctx.scale(zoom, zoom);
+      ctx.drawImage(room, (w - rw) * .47, -h * .01, rw, rh);
       ctx.restore();
     }
     gradient(ctx, [[0, 'rgba(238,242,244,' + (.15 * (1 - night)) + ')'], [.4, 'transparent'], [.91, 'transparent'], [1, '#09182536']]);

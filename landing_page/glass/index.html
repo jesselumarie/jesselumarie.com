@@ -50,7 +50,7 @@
   <script src="/glass/sky/stars.js" defer></script>
   <script src="/glass/celestial.js?v=atmosphere" defer></script>
   <script src="/glass/landscape.js?v=alpha" defer></script>
-  <script src="/glass/weather.js?v=ridge-cover" defer></script>
+  <script src="/glass/weather.js?v=sightings" defer></script>
   <script src="/glass/rain.js?v=instant" defer></script>
   <script src="/glass/lightning.js?v=sill-light" defer></script>
   <script src="/glass/snow.js?v=wind" defer></script>
@@ -175,7 +175,7 @@
           </span>
         </div>
       </header>
-      <script>document.getElementById('local-time').textContent = GlassDaylight.clock.format(GlassDaylight.nightPreview ?? Date.now());</script>
+      <script>document.getElementById('local-time').textContent = GlassDaylight.clock.format(GlassDaylight.previewTime ?? Date.now());</script>
 
       <section class="intro" aria-labelledby="signature">
         <p class="preface">This is the website of</p>
@@ -407,6 +407,7 @@
   <script src="/glass/book-pagination.js" data-inline></script>
   <script src="/glass/page-turn.js" data-inline></script>
   <script src="/glass/book.js" data-inline></script>
+  <script src="/glass/holidays.js" data-inline></script>
   <script src="/glass/expose.js" data-inline></script>
   <script src="/glass/instant.js" data-inline></script>
 </body>

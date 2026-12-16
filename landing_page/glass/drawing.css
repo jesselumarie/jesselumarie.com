@@ -8,7 +8,6 @@
   pointer-events: none;
   stroke: none;
 }
-.guest-writing { filter: var(--ink-reflection); }
 .guest-writing rect { fill: var(--ink); }
 .guest-body { opacity: .52; }
 html[data-ink="cream"] .guest-body { opacity: .61; }

@@ -30,14 +30,15 @@
   border: 0;
   --leaf-ratio: .71;
   --book-leaves: 2;
-  --book-room: calc(var(--view-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 34px);
+  --book-room: calc(var(--view-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - clamp(34px, 7vh, 76px));
   --book-width: min(1160px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px), calc(var(--book-room) * var(--leaf-ratio) * var(--book-leaves)));
   --leaf-width: calc(var(--book-width) / var(--book-leaves));
+  --book-height: calc(var(--leaf-width) / var(--leaf-ratio));
   --book-margin: clamp(18px, calc(var(--leaf-width) * .087), 53px);
   --picture-height: min(260px, calc(var(--leaf-width) * .51));
   padding: 0;
   width: var(--book-width);
-  height: calc(var(--leaf-width) / var(--leaf-ratio));
+  height: var(--book-height);
   max-width: none;
   max-height: none;
   color: var(--book-ink);
@@ -46,7 +47,10 @@
   color-scheme: light;
 }
 #glass-book:not([open]), #glass-book [hidden] { display: none; }
-#glass-book::backdrop { background: rgb(14 20 23 / .57); backdrop-filter: blur(4px); }
+#glass-book::backdrop {
+  background: radial-gradient(ellipse, #15203554, #0c121ac4);
+  backdrop-filter: blur(4px);
+}
 #glass-book :focus-visible { outline: 2px solid var(--book-red); outline-offset: 3px; }
 #glass-book :is(h2, .book-leaf):focus { outline: none; }
 .book-binding {
@@ -55,8 +59,8 @@
   padding: 4px 6px 9px;
   border-radius: 5px 9px 9px 5px;
   background: repeating-linear-gradient(84deg, #c6d8d714 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(2deg, #07152440 0 1px, transparent 1px 3px), linear-gradient(90deg, #193c4e, #142433 48%, #13242c 52%, #294956);
-  box-shadow: 0 2px 0 #0c1926, 0 8px 16px #091c265c, 0 24px 52px #0a101a55;
+    repeating-linear-gradient(2deg, #07152440 0 1px, transparent 1px 3px), linear-gradient(90deg, #314465, #121b30 48%, #0b1525 52%, #334364);
+  box-shadow: 0 2px 0 #0c1926, 0 8px 16px #091c265c, 0 30px 58px #0a101a85;
 }
 .book-spread {
   position: relative;
@@ -83,17 +87,26 @@
   display: flex;
   flex-direction: column;
   border-radius: 3px 0 0 3px;
-  background: linear-gradient(90deg, #dbd4c4, #f4eee0 2%, #f5efdf 72%, #eee7d6 94%, #ddd4be 99%, #c9bda4);
+  background: linear-gradient(90deg, #dbd4c4, #f4eee0 2%, #f7f2e6 60%, #f9f4e9 87%, #eee7d6 95%, #d1c3ab 99%, #9b896c);
 }
 .book-paper {
   overflow: hidden;
   display: flex;
   flex-direction: column;
   border-radius: 0 5px 3px 0;
-  background: linear-gradient(90deg, #e0d6bf, #f3eedf 3%, #fbf6e9 12%, #fbf6e9 93%, #f5efdf 99%, #e3d9c5);
+  background: linear-gradient(90deg, #b09d7e, #e6dbc6 1.8%, #f8f1df 6%, #fffbed 14%, #fbf6e9 64%, #f6f0e3 98%, #e3d9c5);
 }
 .book-index-scroll, .book-leaf { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c7bda7 transparent; }
 .book-index-scroll { flex: 1; padding: clamp(14px, calc(var(--leaf-width) * .1), 52px) var(--book-margin) 18px; }
+.book-index-scroll:not([hidden]) { display: flex; flex-direction: column; }
+.book-colophon {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 40%;
+  margin: auto auto 0;
+  color: #897552;
+  stroke-width: 1.5;
+}
 .book-imprint, .book-running, .book-turns { color: var(--book-muted); }
 .book-imprint, .book-running { font: small-caps 1rem/1.2 "Crimson Text", Georgia, serif; letter-spacing: .085em; }
 .book-imprint { margin: 0; }
@@ -140,7 +153,8 @@
   border-radius: 0;
   clip-path: polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
   color: #fff5df;
-  background: linear-gradient(90deg,#642820,#853d34 16%,#913d33 74%,#6a2d29);
+  background: repeating-linear-gradient(4deg,#fff4df12 0 1px,transparent 1px 3px),
+    linear-gradient(90deg,#56241e,#923c32 16%,#a14c41 54%,#863931 91%,#5a201d);
   cursor: pointer;
 }
 #book-close:focus-visible { outline: none; background: #4c2320; }
@@ -273,7 +287,7 @@
 .book-folio { font-variant-numeric: oldstyle-nums; }
 #glass-book[data-index] .book-paper .book-leaf { align-content: center; text-align: center; }
 @media (max-width: 499px), (max-width: 730px) and (min-height: 501px), (min-width: 731px) and (max-width: 1024px) and (orientation: portrait) {
-  #glass-book { --book-leaves: 1; }
+  #glass-book { --book-leaves: 1; --hinge: none; }
   .book-spread { grid-template-columns: minmax(0, 1fr); }
   .book-spread::before { display: none; }
   .book-spread::after { width: 100%; }
@@ -305,9 +319,116 @@
   .book-annotated { display: block; }
   .book-sidenote { max-width: 23ch; width: fit-content; margin: .8em 3px 1.4em auto; }
 }
+/* Give the contact card a full page on a narrow portrait screen. */
+@media (max-width: 499px) and (orientation: portrait) {
+  #glass-book { --leaf-ratio: .61; }
+  #glass-book[data-page="about"] .book-leaf { padding-block: 5px; }
+}
+@media (max-width: 365px) and (orientation: portrait) {
+  #glass-book { --leaf-ratio: .56; --book-margin: 17px; }
+  #glass-book[data-page="about"] .book-kicker { display: none; }
+}
+
+.book-cover { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  #glass-book[open] { animation: book-open .24s ease-out; }
-  @keyframes book-open { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+  #glass-book[data-carry] {
+    transform-origin: calc(100% - var(--leaf-width) * .5) center;
+    transform-style: preserve-3d;
+    animation: howdy-lift var(--flight) both;
+  }
+  #glass-book[data-carry]::backdrop { animation: howdy-shade var(--flight) both; }
+  /* Until the boards lie flat, the two halves have independent silhouettes.
+     Turn the contents page as the back face of the front board. */
+  #glass-book[data-carry] :is(.book-binding, .book-spread) {
+    background: transparent;
+    box-shadow: none;
+  }
+  #glass-book[data-carry] .book-spread::before,
+  #glass-book[data-carry] .book-spread::after { content: none; }
+  #glass-book[data-carry] .book-binding { animation: howdy-pages var(--flight) both; }
+  #glass-book[data-carry] :is(.book-paper, .book-index) {
+    box-shadow: 0 0 0 4px #202d44, 0 7px 0 #142334, 0 22px 38px #0a101a58;
+  }
+  #glass-book[data-carry] .book-index {
+    transform-origin: right center;
+    animation: var(--hinge, howdy-flyleaf) var(--flight) both;
+  }
+  /* The same foiled spine is visible edge-on until the book faces us. */
+  #glass-book[data-carry]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(100% - var(--leaf-width));
+    width: var(--book-height);
+    height: calc(.115 * var(--book-height));
+    transform-origin: top left;
+    transform: rotateZ(90deg) rotateX(-90deg);
+    background: var(--howdy-spine) left 94% / 104% auto no-repeat;
+    animation: howdy-spine var(--flight) both;
+    pointer-events: none;
+  }
+  #glass-book[data-carry] .book-cover {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 1;
+    width: var(--leaf-width);
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: calc(var(--leaf-width) * .09);
+    color: #e6c387;
+    text-shadow: 0 1px #4c3325, 0 -1px #080f20;
+    border-radius: 4px 9px 8px 3px;
+    background: linear-gradient(90deg,#080f22a8,transparent 2%,#070c2173 3.5%,#839ab337 4%,transparent 6%),
+      repeating-linear-gradient(87deg,#bbd5fa0d 0 1px,transparent 1px 3px),
+      repeating-linear-gradient(3deg,#02122b42 0 1px,transparent 1px 3px),
+      linear-gradient(146deg,#354865,#202e48 46%,#111d35);
+    box-shadow: inset 1px 2px 3px #b9c2ca80, inset -1px -2px 3px #070c1a, 1px 6px 16px #08102370;
+    transform-origin: left center;
+    backface-visibility: hidden;
+    pointer-events: none;
+    animation: howdy-cover var(--flight) both;
+  }
+  .book-cover::before {
+    content: "";
+    position: absolute;
+    inset: 5% 6% 5% 8%;
+    border: 1px solid #c9ad7896;
+    outline: 1px solid #d6ab6247;
+    outline-offset: 4px;
+  }
+  .book-cover strong {
+    font-size: calc(.2 * var(--leaf-width));
+    letter-spacing: -.045em;
+    background: linear-gradient(108deg,#ab7d44,#edca8c 30%,#fff1c9 48%,#d6a75f 75%,#efce91);
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 1px 1px #070e1b);
+  }
+  .book-cover svg { width: 64%; stroke: currentColor; stroke-width: 1.2; }
+  .book-cover em { font-size: calc(.069 * var(--leaf-width)); }
+  @keyframes howdy-lift {
+    0% { transform: translate(var(--from-x),var(--from-y)) scale(var(--on-sill)) rotateZ(-90deg) rotateY(83deg); }
+    13% { transform: translate(calc(var(--from-x) * .82),calc(var(--from-y) * .72)) scale(var(--on-sill)) rotateZ(-84deg) rotateY(67deg); }
+    31% { transform: translate(calc(var(--from-x) * .28),calc(var(--from-y) * .21)) scale(.55) rotateZ(-23deg) rotateY(25deg); }
+    51% { transform: translate(calc(var(--leaf-width) * -.39 * (var(--book-leaves) - 1)),0) scale(.8) rotateZ(-3deg) rotateY(0deg); }
+    73% { transform: translate(0,0) scale(.82) rotateZ(-.5deg) rotateY(0deg); }
+    90% { transform: translate(0,1px) scale(1.003) rotateZ(.15deg) rotateY(0); }
+    to { transform: none; }
+  }
+  @keyframes howdy-spine { 0%, 38% { opacity: 1; } 51%, to { opacity: 0; } }
+  @keyframes howdy-shade { from { opacity: 0; } 65%, to { opacity: 1; } }
+  @keyframes howdy-cover {
+    0%, 51% { transform: perspective(calc(6 * var(--leaf-width))) rotateY(0); animation-timing-function: ease-in; }
+    73%, to { transform: perspective(calc(6 * var(--leaf-width))) rotateY(-91deg); }
+  }
+  @keyframes howdy-pages { 0%, 51% { opacity: 0; } 55%, to { opacity: 1; } }
+  @keyframes howdy-flyleaf {
+    0%, 72.9% { opacity: 0; }
+    73% { opacity: 1; transform: perspective(calc(6 * var(--leaf-width))) rotateY(90deg); animation-timing-function: ease-out; }
+    96%, to { opacity: 1; transform: perspective(calc(6 * var(--leaf-width))) rotateY(0); }
+  }
 }
 @media (max-height: 680px) and (min-width: 500px) {
   #glass-book { --book-room: calc(var(--view-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 18px); }

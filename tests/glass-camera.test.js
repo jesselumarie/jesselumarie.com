@@ -110,3 +110,49 @@ test('the sky uses the same lens for atmospheric scattering, even with the sun b
   assert.ok(morning[2] < 0);
   assert.ok(Math.abs(Math.hypot(...morning) - 1) < 1e-8);
 });
+
+test('patchy snow brightens the slopes without doubling the rock edges', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
+  const date = new Date('2026-03-23T18:00:00Z');
+  await page.clock.setFixedTime(date);
+  await page.route('https://**/*', route => route.fulfill({json: {
+    current: {time: +date / 1000, temperature_2m: 36, wind_speed_10m: 4, weather_code: 0},
+  }}));
+  await page.route('**/conditions/flatirons.json', route => route.fulfill({json: {
+    source: 'boulder-flatiron-cam', observedAt: date.toISOString(), cover: 'patchy',
+  }}));
+  await page.goto(new URL('/glass/', process.env.GLASS_TEST_URL).href);
+  await page.waitForSelector('[data-ridge-snow="patchy"] .landscape-ready .landscape');
+  const slope = async () => {
+    const png = await page.screenshot({clip: {x: 730, y: 680, width: 330, height: 60}});
+    return page.evaluate(async bytes => {
+      const image = await createImageBitmap(new Blob([new Uint8Array(bytes)], {type: 'image/png'}));
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      return Array.from(ctx.getImageData(0, 0, image.width, image.height).data).filter((v, i) => i % 4 === 1);
+    }, [...png]);
+  };
+  const snow = await slope();
+  await page.locator('#preview-weather').evaluate(input => {
+    input.value = '0';
+    input.dispatchEvent(new Event('change'));
+  });
+  await page.waitForSelector('[data-ridge-snow="unknown"] .landscape-ready .landscape');
+  const bare = await slope();
+  // Corresponding edges have aligned gradients even as the light changes.
+  let dot = 0, a = 0, b = 0;
+  for (let i = 331; i < snow.length - 331; i++) {
+    if (i % 330 === 0 || i % 330 === 329) continue;
+    for (const d of [1, 330]) {
+      const x = snow[i + d] - snow[i - d], y = bare[i + d] - bare[i - d];
+      dot += x * y;
+      a += x * x;
+      b += y * y;
+    }
+  }
+  assert.ok(snow.some((v, i) => v > bare[i] + 12), 'snow is visible');
+  const alignment = dot / Math.sqrt(a * b);
+  assert.ok(alignment > .92, 'edge alignment was ' + alignment);
+});

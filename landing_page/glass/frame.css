@@ -6,6 +6,7 @@
 
 :root {
   --view-height: 100vh;
+  --howdy-spine: url("sill-book.webp");
   overscroll-behavior-x: none;
 }
 @supports (height: 100dvh) {
@@ -354,9 +355,19 @@ body {
   box-shadow: 0 .35cqw .65cqw #060910b8, 0 -.45cqw 1.5cqw #060917a8;
   background: #08090cd9;
 }
-body:has(#glass-book[open]) .sill-gameboy {
+body:has(#glass-book[open]) .sill-book { visibility: hidden; }
+body:has(#glass-book[open]:not([data-carry="down"])) .sill-gameboy {
   bottom: 0;
   --shadow-clearance: calc(var(--setback) - .22 * var(--sill));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sill-gameboy { transition: bottom .18s ease-out; }
+  body:has(#glass-book[data-carry="up"]) .sill-gameboy {
+    transition: bottom .23s cubic-bezier(.45,0,.69,1.24) .06s;
+  }
+  body:has(#glass-book[data-carry="down"]) .sill-gameboy {
+    transition: bottom .18s ease-out .31s;
+  }
 }
 .sill-moogle, .sill-gameboy, .sill-book { height: auto; min-height: 44px; }
 
@@ -422,7 +433,7 @@ body:has(#glass-book[open]) .sill-gameboy {
 }
 .sill-book::before {
   aspect-ratio: 600 / 116;
-  --object: url("sill-book.webp");
+  --object: var(--howdy-spine);
   /* Foil catches a narrow warm highlight. The woven navy cloth absorbs it. */
   --finish: overlay;
   --highlight: linear-gradient(108deg, transparent calc(var(--key-x) - 17%),
@@ -496,9 +507,7 @@ body:has(#glass-book[open]) .sill-gameboy {
 @media (forced-colors: active) {
   .sill-tools .sill-gameboy:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
-body:has(#glass-book[open]) .sill-book .sill-footprint,
 body:has(.gb-dialog[open]) .sill-gameboy .sill-footprint,
-body:has(#glass-book[open]) .sill-book::before,
 body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
 
 @media (max-width: 640px) {
@@ -567,6 +576,9 @@ body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
 }
 
 @media (hover: hover) {
+  .sill-book:is(:hover, :focus-visible)::before {
+    --highlight: linear-gradient(107deg,transparent 4%,#ffdaa97a 36%,transparent 71%);
+  }
   .sill-tools .sill-prop:not(.sill-moogle, .sill-book):hover {
     --contact-ink: .23;
     --prop-lift: 2px;

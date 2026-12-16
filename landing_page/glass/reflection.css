@@ -17,41 +17,23 @@
   }
 }
 
-.glass-surface::before, .glass-surface::after {
+.glass-surface::before {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--room-exposure) 47% -1cqh / var(--room-field) no-repeat;
-  /* The near jamb is outside the glass. Feather its edge out of both
-     room reflections so the outdoor view continues to the frame. */
+  /* The near jamb is outside the glass. Feather the reflection so the outdoor view continues to the frame. */
   mask-image: linear-gradient(to right, transparent 14%, black 26%);
   mix-blend-mode: screen;
-}
-
-.glass-surface::before {
   opacity: calc(var(--room-front-return, .78) * var(--room-light));
   filter: blur(.58px);
 }
 
-/* The back surface returns a weaker, slightly displaced image to the eye. */
-.glass-surface::after {
-  transform: translate(3.5px, -1.75px);
-  opacity: calc(.045 * var(--room-light));
-  filter: blur(1.7px);
-}
-
-/* The milkier night ink also catches a little light on the back face. The
-   displacement is a thickness of glass, independent of the size of the nib. */
-html[data-light="night"] .pane {
-  --ink-reflection: var(--front-return)
-    drop-shadow(2.5px -1.25px .75px rgb(206 219 231 / calc(.32 * var(--room-level, 1) * max(0, var(--night, 0) - .64))));
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .glass-surface::before, .glass-surface::after { transition: opacity 180ms ease-out, translate 380ms ease-out; }
+  .glass-surface::before { transition: opacity 180ms ease-out, translate 380ms ease-out; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .glass-surface::before, .glass-surface::after {
+  .glass-surface::before {
     scale: 1.03;
     translate: var(--lean-x, 0px) var(--lean-y, 0px);
   }

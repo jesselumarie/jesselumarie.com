@@ -1,4 +1,4 @@
-#room-pull, .pull-reflection { display: none; }
+#room-pull { display: none; }
 .notepad-light { margin-top: 12px; }
 
 @media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
@@ -26,14 +26,12 @@
     -webkit-tap-highlight-color: transparent;
   }
   #room-pull:active { cursor: grabbing; }
-  #room-pull :is(canvas, svg), .pull-reflection {
+  #room-pull :is(canvas, svg) {
     position: absolute;
     display: block;
     width: 160px;
     height: 140px;
     pointer-events: none;
-  }
-  #room-pull :is(canvas, svg) {
     top: -43px;
     right: -38px;
     filter: brightness(calc(1 - var(--night, 0) * (.43 - .4 * var(--room-level, 1))));
@@ -66,17 +64,5 @@
   }
   #room-pull:focus-visible::after {
     background: radial-gradient(circle, transparent 10px, #76a5fa 11px 12px, transparent 13px);
-  }
-  .pull-reflection {
-    /* A smaller, slightly offset return on the far face of the pane. */
-    top: calc(var(--pull-tip) - 65px - var(--jamb) + 5px);
-    right: calc(var(--pull-inset) - var(--jamb) - 60px + 7px);
-    transform-origin: 100px 0;
-    transform: scale(.96);
-    filter: blur(.6px);
-    opacity: calc(var(--room-level, 1) * (.12 + .46 * var(--night, 0)));
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .pull-reflection { transition: opacity 180ms ease-out; }
   }
 }

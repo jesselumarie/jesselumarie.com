@@ -23,7 +23,8 @@
     uniform vec2 size;
     uniform vec4 photo;
     uniform vec3 cover, drift, sun, lens;
-    uniform float beam, lowSun, face, west, night, dusk, exposure, direct, snowpack, glare;
+    uniform float beam, lowSun, face, west, night, dusk, exposure, direct, glare;
+    uniform int snowpack;
 
     // Texture samples and output are premultiplied, including the fine foliage.
     vec4 over(vec4 front, vec4 back) {
@@ -70,10 +71,13 @@
     vec4 terrain(vec2 st, float scatter) {
       // Sample before the alpha branch. Implicit mip selection needs all
       // four neighboring fragments, including the sky above a peak.
-      vec4 land = texture(ridge, st);
-      vec4 frost = snowpack > 0. ? texture(snow, st) : vec4(0.);
-      vec4 above = texture(ridge, st - vec2(0., 2./367.));
-      vec4 below = texture(ridge, st + vec2(0., 2./367.));
+      // The two seasonal photographs have different viewpoints. Only one
+      // exposure can supply the skyline, trees and fine rock detail.
+      bool winter = snowpack == 2;
+      vec2 dy = vec2(0., 2./367.);
+      vec4 land = winter ? texture(snow, st) : texture(ridge, st);
+      vec4 above = winter ? texture(snow, st - dy) : texture(ridge, st - dy);
+      vec4 below = winter ? texture(snow, st + dy) : texture(ridge, st + dy);
       if (land.a < .001) return vec4(0.);
       vec3 color = land.rgb / land.a;
       // At the skyline, suppress the bright fringe of the original exposure.
@@ -95,9 +99,21 @@
       rock += grass * vec3(.07,.09,-.03) * light;
       rock *= (1. - .38 * shadow) * (1. - .50 * west) * (1. - .36 * dusk);
       rock *= .77 + .23 * smoothstep(.08, .45, direct);
-      vec3 snowLight = mix(vec3(.82,.85,.91), vec3(1.1,1.,.92), morning);
-      snowLight *= 1. - .34 * west - .35 * dusk;
-      rock = mix(rock, snowLight * frost.rgb / max(.001, frost.a), snowpack * frost.a);
+      if (snowpack != 0) {
+        vec3 snowLight = mix(vec3(.82,.85,.91), vec3(1.1,1.,.92), morning);
+        snowLight *= (1. - .34 * west - .35 * dusk) * (1. - .30 * shadow);
+        if (winter) {
+          rock = snowLight * color;
+        } else {
+          // For patchy cover, take only a broad accumulation map from winter.
+          // Preserve the local contrast of the exposed slabs and pines.
+          vec4 field = textureLod(snow, st, 4.);
+          float depth = smoothstep(.35, .83, field.g / max(field.a, .001));
+          float ledge = smoothstep(.18, .55, color.g);
+          float deposit = depth * (.16 + .68 * ledge) * (1. - .62 * slab);
+          rock = mix(rock, snowLight * (.40 + .86 * color.g), deposit);
+        }
+      }
       // Aerial perspective separates the slabs from the much nearer trees.
       rock += far * vec3(.045,.059,.097) * (1. - morning);
       rock += scatter * lowSun * (.14 + .86 * far) * vec3(.41,.17,.064);
@@ -261,19 +277,15 @@
       gl.uniform1f(uniforms.night, sun.night);
       gl.uniform1f(uniforms.dusk, sun.twilight);
       gl.uniform1f(uniforms.exposure, 1 - sun.deepNight * (.77 - .23 * sun.moonlight * direct));
-      const snow = ['covered', 'patchy', 'falling'].includes(root.dataset.ridgeSnow);
-      if (snow && !snowLoad) {
+      const cover = root.dataset.ridgeSnow;
+      snowpack = cover === 'patchy' ? 1 : (cover === 'covered' || cover === 'falling') ? 2 : 0;
+      if (snowpack && !snowLoad) {
         snowLoad = upload(4, 'snow', 'edinboro-snow.webp').then(() => {
           snowReady = true;
           refresh();
         }).catch(() => {});
       }
-      snowpack = 0;
-      if (snow) {
-        const css = getComputedStyle(scene);
-        snowpack = Number(css.getPropertyValue('--ridge-snow-opacity') || css.getPropertyValue('--snow-cover') || 1);
-      }
-      gl.uniform1f(uniforms.snowpack, snowpack);
+      gl.uniform1i(uniforms.snowpack, snowpack);
       refresh();
     },
   };

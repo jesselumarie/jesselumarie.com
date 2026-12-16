@@ -220,8 +220,8 @@
     previews.set(value, { code: 2, effect: 'cloudy', clouds, report: 'Preview · ' + label });
   }
   weatherSelect.append(layerGroup);
-  let day = previewDay(daylight.nightPreview ?? Date.now());
-  let previewMinute = daylight.nightPreview == null ? null : Math.floor((daylight.nightPreview - day.start) / minute);
+  let day = previewDay(daylight.previewTime ?? Date.now());
+  let previewMinute = daylight.previewTime == null ? null : Math.floor((daylight.previewTime - day.start) / minute);
   let playing = false;
   let sunsetPreview;
   let frame;
@@ -371,6 +371,7 @@
 
     slider.max = String(day.length - 1);
     const { year, month, day: date } = localParts(instant);
+    window.GlassHolidays?.update(month, date, sun, cloudSun, simulatingTime);
     const calendarDate = [year, String(month).padStart(2, '0'), String(date).padStart(2, '0')].join('-');
     if (dateInput.value !== calendarDate) dateInput.value = calendarDate;
     slider.value = String(previewMinute ?? Math.floor((now - day.start) / minute));
@@ -532,6 +533,7 @@
   menu.inert = false;
   const query = new URLSearchParams(location.search);
   if (query.has('debug')) menu.open = true;
+  if (daylight.previewTime && query.has('holiday')) weatherSelect.value = query.get('holiday') === 'reflection' ? '0' : '2';
   if (previews.has(query.get('weather'))) weatherSelect.value = query.get('weather');
   update();
   if (query.has('sunset')) watchSunset(!matchMedia('(prefers-reduced-motion: reduce)').matches);

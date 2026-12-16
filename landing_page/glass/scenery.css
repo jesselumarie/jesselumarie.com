@@ -80,6 +80,12 @@
 .landscape-ready .landscape { visibility: visible; }
 .landscape-ready .scenery-ridge, .lit-clouds .scenery-clouds { visibility: hidden; }
 
+.scenery .witch, .scenery .sleigh {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
 .scenery-clouds {
   position: absolute;
   inset: 0 0 16%;

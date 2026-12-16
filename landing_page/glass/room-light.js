@@ -32,11 +32,15 @@
     const brighter = document.getElementById('room-brighter');
     let skyObserver;
     let pullStart;
+    let wasOn = mode === 'on';
 
     function update() {
       expose();
-      rocker.setAttribute('aria-checked', String(mode === 'on'));
-      pull.setAttribute('aria-checked', String(mode === 'on'));
+      const on = mode === 'on';
+      if (wasOn !== on) window.GlassHolidays?.power(on);
+      wasOn = on;
+      rocker.setAttribute('aria-checked', String(on));
+      pull.setAttribute('aria-checked', String(on));
       dimmer.value = String(mode === 'zero' ? 0 : level);
       dimmer.setAttribute('aria-valuetext', dimmer.value + '%');
       dimmer.title = 'Room light brightness · ' + dimmer.value + '%';

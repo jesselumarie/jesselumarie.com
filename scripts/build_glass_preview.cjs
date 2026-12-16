@@ -40,10 +40,6 @@ async function capture(page, dir, shot) {
       document.activeElement.blur();
     }
   }, { ...shot, sampleRate });
-  if (shot.name === 'book') {
-    await page.locator('#sill-book').evaluate(cover => cover.click());
-    await page.locator('#glass-book[open][data-page="about"]').waitFor({ state: 'attached' });
-  }
   await page.evaluate(() => Promise.all([...document.images].filter(img => img.getClientRects().length).map(img => img.decode())));
   // Let the pane get wet, then catch the storm's first discharge on camera.
   if (shot.name === 'rain') {
@@ -56,12 +52,19 @@ async function capture(page, dir, shot) {
   }
   for (let i = 0; i < shot.seconds * fps; i++) {
     const t = i / (shot.seconds * fps - 1);
-    if (shot.name === 'book' && i === 2 * fps) {
+    if (shot.name === 'book' && i === overlap * fps) {
+      // Let the previous shot dissolve before lifting Howdy. Sample the
+      // cover on the film clock, independent of screenshot encoding time.
+      await page.locator('#sill-book').evaluate(cover => cover.click());
+      await page.locator('#glass-book[open][data-page="about"]').waitFor({ state: 'attached' });
+      await page.evaluate(() => document.fonts.ready);
+    }
+    if (shot.name === 'book' && i === 3 * fps) {
       await page.locator('#book-next').evaluate(link => link.click());
       await page.locator('.book-verso .book-plate img').first().evaluate(img => img.decode());
     }
     const minute = Math.round(shot.start + t * (shot.end - shot.start));
-    await page.evaluate(({ minute, cloudTime, roomLevel }) => {
+    await page.evaluate(({ minute, cloudTime, roomLevel, bookTime }) => {
       const time = document.getElementById('preview-time');
       if (Number(time.value) !== minute) {
         time.value = minute;
@@ -75,12 +78,18 @@ async function capture(page, dir, shot) {
       const report = document.getElementById('weather-report');
       if (report.textContent.startsWith('Preview · ')) report.textContent = report.textContent.slice(10);
       for (const a of document.getAnimations()) {
+        if (a.animationName?.startsWith('howdy-')) {
+          a.pause();
+          a.currentTime = bookTime;
+          if (bookTime >= a.effect.getTiming().duration) a.finish();
+        }
         if (a.animationName !== 'sky-drift') continue;
         a.pause();
         a.currentTime = cloudTime;
       }
     }, {
       minute,
+      bookTime: (i / fps - overlap) * 1000,
       // Start the moon shot at the window's two-dot setting, then turn the room off.
       roomLevel: shot.name === 'moon' ? Math.round(25 * Math.min(1, Math.max(0, (.72 - t) / .46))) : 100,
       cloudTime: 26000 + t * (shot.start === shot.end ? shot.seconds * 1000 : 54000),

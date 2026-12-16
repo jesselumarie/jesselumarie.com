@@ -57,6 +57,13 @@ test('the Game Boy rests on the cover and leaves the Howdy spine usable', {skip:
     await page.locator('.gb-actions [data-close]').click();
     await page.touchscreen.tap(book.x + book.width * .50, book.y - book.width * .035);
     await page.locator('#glass-book[open]').waitFor();
+    if (width === 390) {
+      await page.waitForSelector('#glass-book[data-page="about"]');
+      await page.evaluate(() => document.fonts.ready);
+      const links = await page.locator('#glass-book .book-card-links').boundingBox();
+      const paper = await page.locator('#book-leaf').boundingBox();
+      assert.ok(links.y + links.height <= paper.y + paper.height, 'all contact links fit on the phone page');
+    }
     await page.locator('#book-close').click();
     await page.locator('#glass-book').waitFor({state: 'hidden'});
     const notepad = page.locator('#sky-debug summary');
@@ -133,4 +140,26 @@ test('changing the light bearing moves the reflection on the resting LCD', {skip
   };
   assert.notDeepEqual(await reflection(-1), await reflection(1));
   assert.deepEqual(await screen.boundingBox(), bounds);
+});
+
+test('Howdy leaves the sill on pickup and returns on Back', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 1280, height: 800}, reducedMotion: 'no-preference'});
+  await page.goto(new URL('/glass/?weather=0', process.env.GLASS_TEST_URL).href);
+  const book = page.locator('#sill-book'), reader = page.locator('#glass-book');
+  const game = page.locator('#sill-gameboy');
+  const height = (await game.boundingBox()).y;
+  await book.click({position: {x: 24, y: 40}});
+  await reader.waitFor();
+  assert.equal(await book.isVisible(), false, 'no copy or shadow on the sill');
+  await page.waitForSelector('#glass-book[data-page="about"]:not([data-carry])');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'book-title');
+  await page.waitForFunction(y => document.getElementById('sill-gameboy').getBoundingClientRect().y > y + 30, height);
+  await page.goBack();
+  await page.waitForSelector('#glass-book[open][data-carry="down"]', {state: 'attached'});
+  await reader.waitFor({state: 'hidden'});
+  assert.equal(await book.isVisible(), true);
+  assert.equal(await book.evaluate(el => document.activeElement === el), true);
+  await page.waitForFunction(y => Math.abs(document.getElementById('sill-gameboy').getBoundingClientRect().y - y) < 1, height);
 });

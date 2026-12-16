@@ -124,6 +124,7 @@
   }
 
   function closeBook() {
+    if (dialog.dataset.carry === 'down' || !readLocation()) return;
     const depth = history.state?.bookDepth || 0;
     if (depth) {
       closeDeepLink = !history.state?.bookFromWindow;
@@ -417,7 +418,7 @@
 
   function beginDrag(event) {
     suppressClick = false;
-    if (!view || !event.isPrimary || event.button !== 0 || event.target.closest('a,button,input,select,textarea,pre,table')) return;
+    if (!view || dialog.dataset.carry || !event.isPrimary || event.button !== 0 || event.target.closest('a,button,input,select,textarea,pre,table')) return;
     const box = spread().getBoundingClientRect();
     const edge = Math.max(23, Math.min(52, box.width * .09));
     const x = event.clientX - box.left;
@@ -471,6 +472,34 @@
     drag = null;
     if (turnMotion && preview) settle(false);
   }
+
+  // The closed book rests sideways. Its long edge becomes the height of
+  // the right leaf as the binding turns toward the reader.
+  function carry(direction) {
+    const book = get('sill-book');
+    if (reduced.matches || !book) return;
+    if (dialog.dataset.carry) {
+      // Escape or browser Forward during pickup/return reverses in place.
+      for (const motion of dialog.getAnimations({subtree: true})) {
+        if (motion.animationName?.startsWith('howdy-')) motion.reverse();
+      }
+    } else {
+      const box = book.getBoundingClientRect(), reader = dialog.getBoundingClientRect();
+      const leaf = reader.width / Number(getComputedStyle(dialog).getPropertyValue('--book-leaves'));
+      dialog.style.setProperty('--from-x', box.left + box.width * .48 - (reader.right - leaf / 2) + 'px');
+      dialog.style.setProperty('--from-y', box.bottom - box.width * .15 - (reader.top + reader.height / 2) + 'px');
+      dialog.style.setProperty('--on-sill', box.width * .96 / reader.height);
+      dialog.style.setProperty('--flight', direction === 'up' ? '.82s normal' : '.56s reverse');
+    }
+    dialog.dataset.carry = direction;
+    const lift = dialog.getAnimations().find(a => a.animationName === 'howdy-lift');
+    if (!lift) { delete dialog.dataset.carry; return; }
+    // A change to reduced motion cancels the CSS animation mid-flight.
+    return lift.finished.catch(() => {}).then(() => {
+      if (dialog.dataset.carry === direction) delete dialog.dataset.carry;
+    });
+  }
+
   async function sync(force) {
     if (closeDeepLink) {
       closeDeepLink = false;
@@ -478,6 +507,7 @@
     }
     const key = location.hash + '|' + (history.state?.bookLeaf || 0);
     if (force !== true && previousHash === key) return;
+    const initial = previousHash == null;
     previousHash = key;
     const route = readLocation();
     const current = ++revision;
@@ -485,6 +515,8 @@
       stopTurning();
       view = null;
       if (dialog?.open) {
+        await carry('down');
+        if (current !== revision) return;
         dialog.close();
         delete dialog.dataset.page;
         (opener?.isConnected ? opener : get('sill-book'))?.focus({preventScroll: true});
@@ -495,7 +527,10 @@
       shell ||= loadShell().catch(error => { shell = null; throw error; });
       await shell;
       if (current !== revision) return;
-      if (!dialog.open) dialog.showModal();
+      if (!dialog.open) {
+        dialog.showModal();
+        if (!initial) carry('up');
+      } else if (dialog.dataset.carry === 'down') carry('up');
       if (!chapters) {
         get('book-title').textContent = 'Opening the book…';
         edition ||= loadEdition().catch(error => { edition = null; throw error; });

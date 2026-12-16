@@ -196,7 +196,7 @@
 }
 
 /* The sky projector and rain lenses register to this exact photo rectangle. */
-.ridge-photo, .scenery-ridge::before, .scenery-ridge::after {
+.ridge-photo, .scenery-ridge::before {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -232,12 +232,11 @@
   transition: opacity var(--photo-fade, 0s) ease, mix-blend-mode 0s var(--photo-fade, 0s) allow-discrete;
 }
 
-[data-ridge-snow="patchy"] .scenery { --ridge-snow-opacity: .48; }
-[data-ridge-snow="covered"] .scenery { --ridge-snow-opacity: .96; }
-:is([data-ridge-snow="patchy"], [data-ridge-snow="covered"], [data-ridge-snow="falling"]) .scenery-ridge::after {
-  content: "";
-  background: url("edinboro-snow.webp") center / 100% 100% no-repeat;
-  opacity: var(--ridge-snow-opacity, var(--snow-cover, 1));
+[data-ridge-snow="patchy"] .ridge-photo {
+  filter: saturate(.66) brightness(1.12);
+}
+:is([data-ridge-snow="covered"], [data-ridge-snow="falling"]) .ridge-photo {
+  content: url("edinboro-snow.webp");
 }
 
 .scenery::after {
@@ -277,7 +276,7 @@
 }
 [data-weather="snow"] .scenery { --mist: .26; --cloud-brightness: 1.03; }
 :is([data-weather-code="71"], [data-weather-code="77"], [data-weather-code="85"]) .scenery {
-  --snow-cover: .82; --mist: .18;
+  --mist: .18;
 }
 :is([data-weather-code="75"], [data-weather-code="86"]) .scenery { --mist: .40; }
 [data-weather="fog"] .scenery { --mist: .81; --cloud-brightness: .99; }

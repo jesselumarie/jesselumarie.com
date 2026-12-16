@@ -120,8 +120,9 @@ test('patchy snow brightens the slopes without doubling the rock edges', {skip: 
   await page.route('https://**/*', route => route.fulfill({json: {
     current: {time: +date / 1000, temperature_2m: 36, wind_speed_10m: 4, weather_code: 0},
   }}));
+  let reading = {observedAt: new Date(+date - 3600000).toISOString(), cover: 'patchy'};
   await page.route('**/conditions/flatirons.json', route => route.fulfill({json: {
-    source: 'boulder-flatiron-cam', observedAt: date.toISOString(), cover: 'patchy',
+    source: 'boulder-flatiron-cam', ...reading,
   }}));
   await page.goto(new URL('/glass/', process.env.GLASS_TEST_URL).href);
   await page.waitForSelector('[data-ridge-snow="patchy"] .landscape-ready .landscape');
@@ -135,11 +136,9 @@ test('patchy snow brightens the slopes without doubling the rock edges', {skip: 
     }, [...png]);
   };
   const snow = await slope();
-  await page.locator('#preview-weather').evaluate(input => {
-    input.value = '0';
-    input.dispatchEvent(new Event('change'));
-  });
-  await page.waitForSelector('[data-ridge-snow="unknown"] .landscape-ready .landscape');
+  reading = {observedAt: date.toISOString(), cover: 'bare'};
+  await page.reload();
+  await page.waitForSelector('[data-ridge-snow="bare"] .landscape-ready .landscape');
   const bare = await slope();
   // Corresponding edges have aligned gradients even as the light changes.
   let dot = 0, a = 0, b = 0;

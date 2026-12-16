@@ -150,15 +150,38 @@ test('overcast softens direct sunlight even when the forecast places the whole d
   assert.equal(sunTransmission(0, [0, 0, 0]), 1);
 });
 
-test('live ridge cover is independent of falling snow and respects preview and freshness', () => {
-  const { ridgeSnow, ridgeAppearance } = require('../landing_page/glass/weather.js');
+test('only fresh camera readings describe the snow on the ridge', () => {
+  const { ridgeSnow } = require('../landing_page/glass/weather.js');
   const now = Date.parse('2026-12-10T03:00:00Z');
   const reading = { source: 'boulder-flatiron-cam', cover: 'patchy', observedAt: '2026-12-09T22:00:00Z' };
-  assert.equal(ridgeAppearance('clear', reading, now, false), 'patchy');
-  assert.equal(ridgeAppearance('snow', { ...reading, cover: 'bare' }, now, false), 'bare');
-  assert.equal(ridgeAppearance('snow', reading, now, true), 'falling');
-  assert.equal(ridgeAppearance('clear', reading, now, true), 'unknown');
-  assert.equal(ridgeAppearance('snow', reading, now + 27 * 3600000, false), 'falling');
+  for (const cover of ['bare', 'patchy', 'covered']) assert.equal(ridgeSnow({ ...reading, cover }, now), cover);
+  assert.equal(ridgeSnow(undefined, now), null);
+  assert.equal(ridgeSnow(reading, now + 27 * 3600000), null);
   assert.equal(ridgeSnow({ ...reading, cover: 'unsupported' }, now), null);
   assert.equal(ridgeSnow({ ...reading, observedAt: '2026-12-11' }, now), null);
+});
+
+test('weather and time previews keep the observed snow on the ground', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({reducedMotion: 'reduce'});
+  await page.route('**/conditions/flatirons.json', route => route.fulfill({status: 404}), {times: 1});
+  await page.goto(new URL('/glass/?weather=71', process.env.GLASS_TEST_URL).href);
+  assert.ok(await page.isVisible('.falling-snow'));
+  assert.equal(await page.getAttribute('html', 'data-ridge-snow'), 'unknown');
+
+  await page.route('**/conditions/flatirons.json', route => route.fulfill({json: {
+    source: 'boulder-flatiron-cam', observedAt: new Date().toISOString(), cover: 'patchy',
+  }}));
+  await page.goto(new URL('/glass/?debug', process.env.GLASS_TEST_URL).href);
+  await page.waitForSelector('[data-ridge-snow="patchy"]');
+  for (const [code, effect] of [['61', 'rain'], ['71', 'snow'], ['0', 'clear']]) {
+    await page.selectOption('#preview-weather', code);
+    assert.equal(await page.getAttribute('html', 'data-weather'), effect);
+    assert.equal(await page.getAttribute('html', 'data-ridge-snow'), 'patchy', effect);
+  }
+  await page.selectOption('#preview-weather', 'live');
+  await page.fill('#preview-date', '2026-03-23');
+  assert.equal(await page.getAttribute('html', 'data-preview'), 'true');
+  assert.equal(await page.getAttribute('html', 'data-ridge-snow'), 'patchy');
 });

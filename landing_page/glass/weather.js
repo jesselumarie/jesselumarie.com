@@ -144,12 +144,8 @@
     return ['bare', 'patchy', 'covered'].includes(observation.cover) ? observation.cover : null;
   }
 
-  function ridgeAppearance(effect, observation, now, preview) {
-    return (!preview && ridgeSnow(observation, now)) || (effect === 'snow' ? 'falling' : 'unknown');
-  }
-
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { boulderLight, previewDay, visibleSunset, weatherReading, clock, cloudRate, sunTransmission, ridgeSnow, ridgeAppearance };
+    module.exports = { boulderLight, previewDay, visibleSunset, weatherReading, clock, cloudRate, sunTransmission, ridgeSnow };
     return;
   }
 
@@ -338,8 +334,8 @@
     root.style.setProperty('--cloud-sun', cloudSun.toFixed(4));
     root.dataset.lowCloud = clouds[0] >= .78 || reading?.code >= 45 ? 'deck' : 'cumulus';
     root.dataset.weather = reading?.effect || 'unknown';
-    root.dataset.ridgeSnow = ridgeAppearance(reading?.effect, snowObservation, now,
-      simulatingTime || Boolean(selected));
+    // A preview changes the sky. Age the observed ground cover against the real clock.
+    root.dataset.ridgeSnow = ridgeSnow(snowObservation, now) ?? 'unknown';
     root.dataset.ink = sun.night > (paleInkThreshold[reading?.effect] ?? .33) ? 'cream' : 'navy';
     if (reading) root.dataset.weatherCode = String(reading.code);
     else delete root.dataset.weatherCode;

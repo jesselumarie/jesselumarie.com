@@ -119,4 +119,5 @@ This is a visual estimate, not snow depth or trail conditions. Dark, obscured,
 stale, and ambiguous frames produce no update; the last accepted image reading
 expires after 26 hours. The site publishes only a small derived JSON record, never
 the image itself. The regular site deploy preserves that independently updated
-object. Without a fresh reading, Glass keeps its original live-weather behavior.
+object. Weather and time previews keep the latest valid terrain reading.
+Without one, Glass uses the base ridge. Snow can still fall in front of it.

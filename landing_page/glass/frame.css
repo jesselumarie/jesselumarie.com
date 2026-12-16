@@ -377,7 +377,9 @@ body:has(#glass-book[open]:not([data-carry="down"])) .sill-gameboy {
   content: "";
   grid-area: 1 / 1;
   width: 100%;
-  transform: var(--prop-pose);
+  /* Composite each cutout separately. Otherwise iOS Safari clips the
+     blended artwork when it applies the lighting filter through the mask. */
+  transform: translateZ(0) var(--prop-pose);
   background: var(--highlight), var(--shade), var(--object);
   background-blend-mode: var(--finish, screen), multiply, normal;
   background-size: 100% 100%;

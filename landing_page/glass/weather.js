@@ -178,6 +178,20 @@
   const windReading = document.getElementById('boulder-wind');
   const scene = document.querySelector('.scenery');
   const glass = document.querySelector('.glass-surface');
+  // The room is a virtual image behind the glass. Let the viewer lean
+  // slightly without shifting the near ink, droplet paths or peak labels.
+  const canLean = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  const pane = glass.parentElement;
+  pane.addEventListener('pointermove', event => {
+    if (!canLean.matches || event.pointerType !== 'mouse' || event.buttons || pane.dataset.tool) return;
+    const rect = pane.getBoundingClientRect();
+    glass.style.setProperty('--lean-x', (event.clientX - rect.left - .5 * rect.width) * .024 + 'px');
+    glass.style.setProperty('--lean-y', (event.clientY - rect.top - .5 * rect.height) * .016 + 'px');
+  });
+  pane.addEventListener('pointerleave', () => {
+    glass.style.removeProperty('--lean-x');
+    glass.style.removeProperty('--lean-y');
+  });
   const canvas = document.querySelector('.celestial-sky');
   const ridge = document.querySelector('.ridge-photo');
   const peakNotes = document.querySelectorAll('.peak-note');
@@ -230,6 +244,7 @@
     project = window.GlassCamera.ridgeProjector({
       left: photo.left - pane.left, top: photo.top - pane.top, width: photo.width, height: photo.height,
     });
+    window.GlassLandscape?.resize(pane, photo, project.lens);
 
     // Project the photo landmarks first, so the labels follow the real crop.
     const photoX = column => photo.left - pane.left + photo.width * column / 2000;
@@ -341,6 +356,8 @@
         scene.style.setProperty('--cloud-sun-y', source.y.toFixed(2) + 'px');
       }
       const glare = astronomy.draw(canvas, instant, project, sun.night, reading?.code, positions, cloudSun);
+      window.GlassLandscape?.light(sun, project.direction(positions.sun.azimuth, positions.sun.elevation),
+        beam, clouds, cloudSun, reading?.code, glare?.strength ?? 0);
       glass.style.setProperty('--glare', glare?.strength ?? 0);
       if (glare?.strength) {
         glass.style.setProperty('--glare-center', `${glare.x}px ${glare.y}px`);

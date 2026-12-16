@@ -34,7 +34,9 @@
   function ridgeProjector(rect) {
     const sx = rect.width / 900;
     const sy = rect.height / 165;
-    function project(azimuth, elevation) {
+    // Camera-space unit vector, with +y down the image. Unlike a projected
+    // point this is defined for all bearings, including the morning sky.
+    function direction(azimuth, elevation) {
       const bearing = azimuth * rad - heading;
       const altitude = elevation * rad;
       const level = Math.cos(altitude);
@@ -42,15 +44,22 @@
       const forward = level * Math.cos(bearing);
       const up = Math.sin(altitude);
       const depth = forward * cosPitch + up * sinPitch;
-      if (depth <= 0) return null;
       const vertical = up * cosPitch - forward * sinPitch;
+      return [right * cosRoll + vertical * sinRoll, right * sinRoll - vertical * cosRoll, depth];
+    }
+    const cx = rect.left + sx * 450, cy = rect.top + sy * (337.5 - 256);
+    function project(azimuth, elevation) {
+      const [x, y, depth] = direction(azimuth, elevation);
+      if (depth <= 0) return null;
       const magnification = focal / depth;
       return {
-        x: rect.left + sx * (450 + magnification * (right * cosRoll + vertical * sinRoll)),
-        y: rect.top + sy * (337.5 - 256 - magnification * (vertical * cosRoll - right * sinRoll)),
+        x: cx + sx * magnification * x,
+        y: cy + sy * magnification * y,
         scale: Math.sqrt(sx * sy) * magnification,
       };
     }
+    project.direction = direction;
+    project.lens = [cx, cy, Math.sqrt(sx * sy) * focal];
 
     // Offscreen peaks can block glare, so the lookup spans the full photograph.
     project.skylineY = function (x, extendEdge = false) {

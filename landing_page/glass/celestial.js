@@ -113,7 +113,13 @@
       const signal = Math.log1p(140 * flux) / Math.log(141);
       ctx.fillStyle = star.color;
       ctx.globalAlpha = Math.min(0.98, signal) * twilight * transmission;
-      circle(ctx, point.x, point.y, 0.65 + 0.93 * Math.sqrt(signal));
+      circle(ctx, point.x, point.y, 0.55 + 0.81 * Math.sqrt(signal));
+      if (signal > .32) {
+        ctx.globalAlpha *= .09;
+        circle(ctx, point.x, point.y, 1.8 + 1.7 * signal);
+        ctx.globalAlpha *= .25;
+        circle(ctx, point.x, point.y, 3.8 + 3.2 * signal);
+      }
     }
   }
 
@@ -133,8 +139,8 @@
     const low = smoothWeight((34 - sun.elevation) / 30);
     const twilight = smoothWeight((sun.geometricElevation + 7) / 7);
     const afterglow = smoothWeight(1 + clearance / (scale * .19));
-    const air = Math.pow(transmission, .8) * twilight * afterglow;
-    const spread = scale * (.23 + .51 * low);
+    const air = Math.sqrt(transmission) * twilight * afterglow;
+    const spread = scale * (.42 + .46 * low);
 
     ctx.save();
     ctx.translate(x, y);
@@ -142,26 +148,26 @@
     // At low elevations it spreads farther along the horizon than up the sky.
     ctx.save();
     ctx.scale(1, 1 - .42 * low);
-    ctx.globalAlpha = air * (.38 + .62 * low);
+    ctx.globalAlpha = air * (.52 + .48 * low);
     const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, spread);
-    haze.addColorStop(0, 'rgba(255,244,211,.90)');
-    haze.addColorStop(.16, `rgba(255,${Math.round(241 - 16 * low)},${Math.round(221 - 47 * low)},.69)`);
-    haze.addColorStop(.44, `rgba(255,${Math.round(233 - 24 * low)},${Math.round(217 - 55 * low)},.38)`);
-    haze.addColorStop(.72, 'rgba(255,201,167,.12)');
-    haze.addColorStop(1, 'rgba(255,195,162,0)');
+    haze.addColorStop(0, 'rgba(255,248,218,1)');
+    haze.addColorStop(.13, `rgba(255,${Math.round(247 - 35 * low)},${Math.round(235 - 114 * low)},.92)`);
+    haze.addColorStop(.41, `rgba(255,${Math.round(237 - 83 * low)},${Math.round(227 - 157 * low)},.58)`);
+    haze.addColorStop(.72, `rgba(255,${Math.round(236 - 107 * low)},${Math.round(233 - 138 * low)},.18)`);
+    haze.addColorStop(1, 'rgba(255,154,117,0)');
     ctx.fillStyle = haze;
     circle(ctx, 0, 0, spread);
     ctx.restore();
 
     ctx.globalAlpha = direct * exposed;
-    const bloom = ctx.createRadialGradient(0, 0, radius * .72, 0, 0, radius * 13);
-    bloom.addColorStop(0, 'rgba(255,253,232,.96)');
-    bloom.addColorStop(.075, 'rgba(255,247,210,.72)');
-    bloom.addColorStop(.24, 'rgba(255,237,184,.39)');
-    bloom.addColorStop(.55, 'rgba(255,224,167,.13)');
-    bloom.addColorStop(1, 'rgba(255,222,166,0)');
+    const bloom = ctx.createRadialGradient(0, 0, radius, 0, 0, radius * 22);
+    bloom.addColorStop(0, 'rgba(255,255,251,1)');
+    bloom.addColorStop(.055, 'rgba(255,254,220,.95)');
+    bloom.addColorStop(.25, 'rgba(255,228,142,.65)');
+    bloom.addColorStop(.55, 'rgba(255,186,91,.24)');
+    bloom.addColorStop(1, 'rgba(255,157,79,0)');
     ctx.fillStyle = bloom;
-    circle(ctx, 0, 0, radius * 13);
+    circle(ctx, 0, 0, radius * 22);
 
     ctx.globalAlpha = direct;
     const disc = ctx.createRadialGradient(0, 0, radius * .75, 0, 0, radius);
@@ -172,7 +178,7 @@
     circle(ctx, 0, 0, radius);
     ctx.restore();
 
-    return { x, y, spread: radius * 31, strength: exposed * direct };
+    return { x, y, spread: radius * 44, strength: exposed * direct };
   }
 
   // Direction of a distant light or pole in the Moon's local sky.
@@ -206,6 +212,18 @@
     ctx.save();
     ctx.translate(point.x, point.y);
     ctx.rotate(limb);
+    // A faint forward-scattered halo peaks on the illuminated side.
+    const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 12);
+    halo.addColorStop(0, 'rgba(224,239,255,.46)');
+    halo.addColorStop(.12, 'rgba(160,199,255,.22)');
+    halo.addColorStop(.36, 'rgba(111,166,244,.075)');
+    halo.addColorStop(1, 'rgba(109,164,247,0)');
+    ctx.globalAlpha = transmission * night * Math.sqrt(fraction);
+    ctx.fillStyle = halo;
+    ctx.save();
+    ctx.translate(radius * (1 - fraction), 0);
+    circle(ctx, 0, 0, radius * 12);
+    ctx.restore();
     ctx.globalAlpha = transmission * night * 0.05 * (1 - fraction);
     ctx.fillStyle = '#bbc9d6';
     circle(ctx, 0, 0, radius);
@@ -262,7 +280,7 @@
     let glare;
     if (sky.sun.geometricElevation > -7) {
       // Let light from just outside the pane reach the glass at its true bearing.
-      const point = project(sky.sun.azimuth, sky.sun.elevation, .74);
+      const point = project(sky.sun.azimuth, sky.sun.elevation, .88);
       if (point) glare = drawSun(ctx, point, sky.sun, transmission, projectRay.skylineY);
     }
     // Enlarge the visible disc around its measured center, including at the window edge.

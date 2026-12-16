@@ -65,3 +65,33 @@ test('the Game Boy rests on the cover and leaves the Howdy spine usable', {skip:
     await notepad.tap();
   }
 });
+
+test('ridge contact cuts direct sunlight on the sill before the sky goes dark', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
+  await page.goto(new URL('/glass/?weather=0', process.env.GLASS_TEST_URL).href);
+  await page.waitForSelector('.frame-ready.ridge-ready');
+  await page.locator('#preview-date').evaluate(input => {
+    input.value = '2026-03-23';
+    input.dispatchEvent(new Event('change'));
+  });
+  // A bare patch of the horizontal ledge between Howdy and the marker.
+  async function sample(minute) {
+    await page.locator('#preview-time').evaluate((input, m) => {
+      input.value = 18 * 60 + m;
+      input.dispatchEvent(new Event('input'));
+    }, minute);
+    const patch = await page.screenshot({clip: {x: 740, y: 853, width: 32, height: 8}});
+    return page.evaluate(async bytes => {
+      const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], {type: 'image/png'}));
+      const ctx = new OffscreenCanvas(1, 1).getContext('2d');
+      ctx.drawImage(bitmap, 0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+    }, [...patch]);
+  }
+  const lit = await sample(16), shaded = await sample(23);
+  assert.ok(lit[0] - shaded[0] > 22, 'direct sunlight should visibly lift the sill');
+  assert.ok(lit[0] - lit[2] > shaded[0] - shaded[2] + 20, 'the last direct light should be warmer than the skylight');
+  assert.equal(await page.locator('html').evaluate(el => el.style.getPropertyValue('--night')), '0.0000');
+});

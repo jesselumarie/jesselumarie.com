@@ -26,11 +26,13 @@ body {
   --cool-shade: calc(var(--recess-daylight) * (1 - var(--west-glow, 0)));
   --warm-reveal: calc(var(--recess-daylight) * var(--west-glow, 0) * (.5 + .5 * var(--low-sun, 0)));
   --room-spill: calc(var(--room-level, 1) * var(--twilight, 0));
-  --recess-light: calc(1 - .12 * var(--twilight, 0) - .44 * var(--night, 0) + .29 * var(--room-spill));
+  --recess-light: calc(.84 + .09 * var(--cool-shade) - .22 * var(--twilight, 0)
+    - .32 * var(--night, 0) + .38 * var(--room-spill) + .25 * var(--sill-flash, 0));
+  --rake: clamp(-1, calc(var(--sill-shadow-x, 0) / 1.7), 1);
   --outdoor-beam: calc(var(--sill-beam, 0) * max(0, (var(--direct-sun, .7) - .10) / .90) + .74 * var(--sill-flash, 0));
   --lamp-beam: calc(var(--room-level, 1) * (.10 + .90 * var(--twilight, 0)) * (1 - .77 * var(--outdoor-beam)));
-  --prop-light: calc(.96 - .15 * var(--twilight, 0) - .36 * var(--night, 0) + .25 * var(--room-spill)
-    + .12 * var(--outdoor-beam) + .30 * var(--sill-flash, 0));
+  --prop-light: calc(.85 + .08 * var(--cool-shade) - .13 * var(--twilight, 0) - .31 * var(--night, 0)
+    + .34 * var(--room-spill) + .19 * var(--outdoor-beam) + .30 * var(--sill-flash, 0));
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
@@ -43,9 +45,54 @@ body {
   padding: var(--jamb) var(--jamb) var(--sill);
   /* Sky bounce in morning shade; low western light reaches across the sill. */
   background:
-    linear-gradient(135deg, rgb(156 196 235 / calc(.18 * var(--cool-shade))), transparent),
-    linear-gradient(155deg, transparent 20%, rgb(255 186 99 / calc(.26 * var(--warm-reveal)))),
-    color-mix(in srgb, white, #f2d3a8 calc(85% * var(--room-spill)));
+    linear-gradient(90deg, #15151c1f, transparent var(--wall-width) 94%, #21213018),
+    linear-gradient(150deg, #12213412, transparent 56%),
+    linear-gradient(165deg, transparent 15%, rgb(255 168 79 / calc(.35 * var(--warm-reveal)))),
+    color-mix(in srgb, #edf4ff, #ffdaac calc(100% * var(--room-spill)));
+}
+
+/* Project the sash opening onto the top of the shelf. The back rail blocks
+   the first part of the beam at grazing angles. The lip stays in shade. */
+.sill-light {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  bottom: calc(.22 * var(--sill));
+  height: calc(.55 * var(--sill));
+  left: calc(var(--wall-width) + var(--jamb) * .46);
+  right: calc(.46 * var(--jamb));
+  filter: blur(1.2px);
+  opacity: calc(.92 * var(--outdoor-beam));
+  mix-blend-mode: screen;
+}
+.sill-light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --gap: calc(.54 * var(--jamb));
+  --run: calc(var(--sill) * clamp(0, .05 * var(--sill-shadow-y, 0), .45));
+  --shift: calc(var(--sill) * clamp(-3, var(--sill-shadow-x, 0) / max(.25, .72 * var(--sill-shadow-y, 0)), 3));
+  clip-path: polygon(var(--gap) var(--run), calc(100% - var(--gap)) var(--run),
+    calc(100% + var(--shift)) 100%, var(--shift) 100%);
+  background: color-mix(in srgb, #d9eaff, #ff8510 calc(100% * var(--low-sun, 0)));
+}
+
+/* The recess facing the afternoon sun catches the same warm raking light. */
+.window::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 0 var(--wall-width);
+  pointer-events: none;
+  --side: calc(.52 * var(--jamb));
+  --lit-wall: color-mix(in srgb, #f4f7ff, #ff922c calc(var(--low-sun, 0) * 100%));
+  background:
+    linear-gradient(to right, transparent, var(--lit-wall)) left bottom / var(--side) 100% no-repeat,
+    linear-gradient(to left, transparent, var(--lit-wall)) right bottom / var(--side) 100% no-repeat;
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / calc(.15 - var(--rake))) 10%,
+    rgb(0 0 0 / calc(.15 + var(--rake))) 90%);
+  opacity: calc(.70 * var(--outdoor-beam));
+  mix-blend-mode: screen;
 }
 
 [data-weather="storm"] .window {
@@ -110,7 +157,8 @@ body {
   position: absolute;
   z-index: 2;
   inset: var(--jamb) var(--jamb) var(--sill);
-  box-shadow: inset 2px 3px 7px #151a216b, inset -1px -1px 2px #161a2066;
+  box-shadow: inset 2px 3px 7px #151a216b, inset -1px -1px 2px #161a2066,
+    inset 0 0 24px #10192825, inset 0 -3px 5px #07121e55;
   pointer-events: none;
 }
 
@@ -137,7 +185,7 @@ body {
   --foot-width: 91%;
   --foot-depth: clamp(3px, calc(var(--sill) * .068), 7px);
   --foot-offset: -1px;
-  --contact-ink: .34;
+  --contact-ink: .58;
   --lamp-skew: -35deg;
   --prop-pose: translateY(calc(-1 * var(--prop-lift))) rotate(calc(var(--rest-angle, 0deg) + var(--lift-angle, 0deg)));
   appearance: none;
@@ -184,7 +232,7 @@ body {
   transform-origin: center top;
   transform: skewX(atan2(var(--sun-x), var(--sun-run)));
   background: radial-gradient(ellipse 55% 100% at 50% 0%, #25313c 25%, #25313c99 58%, transparent);
-  opacity: calc(.32 * var(--outdoor-beam));
+  opacity: calc(.65 * var(--outdoor-beam));
 }
 .sill-footprint::after {
   bottom: 43%;
@@ -193,7 +241,7 @@ body {
   /* The nearest reflected downlight is over the middle of the shelf. */
   transform: skewX(var(--lamp-skew));
   background: radial-gradient(ellipse 56% 100% at 50% 100%, #302923 22%, #30292380 57%, transparent);
-  opacity: calc(.32 * var(--lamp-beam));
+  opacity: calc(.45 * var(--lamp-beam));
 }
 
 /* In the frame photograph the front lip is 22% of the bottom slice up
@@ -278,7 +326,8 @@ body:has(#glass-book[open]) .sill-gameboy {
   width: 100%;
   transform: var(--prop-pose);
   background: center / 100% 100% no-repeat;
-  filter: brightness(var(--prop-light)) sepia(calc(.22 * var(--warm-reveal) + .12 * var(--room-spill)));
+  filter: brightness(var(--prop-light)) sepia(calc(.38 * var(--warm-reveal) + .18 * var(--room-spill)))
+    drop-shadow(0 1px 1px #23191164);
 }
 
 .sill-marker::before, .sill-marker::after {

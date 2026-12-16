@@ -54,7 +54,7 @@
   border-radius: 2.5px;
   background: linear-gradient(105deg, #deddd7, #e6e5df 49%, #ebeae4);
   box-shadow: inset -1px 1px 1px #fffdf4, inset 1px -1px 1px #bbb8af, -1px 1.5px 2px #302e2355;
-  filter: brightness(var(--recess-light)) sepia(calc(.48 * var(--room-spill)));
+  filter: brightness(min(.96, var(--recess-light))) sepia(calc(.30 * var(--room-spill)));
 }
 .room-light[hidden] { display: none; }
 .room-light::before {

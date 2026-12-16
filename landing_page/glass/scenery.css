@@ -31,34 +31,34 @@
   --west: calc(var(--west-glow, 0) * var(--direct-sun));
   --warm-rock: calc(var(--face) * (.15 + .85 * var(--low-sun, 0)));
   --warm-cloud: calc((.25 * var(--low-sun, 0) + .12 * var(--dusk)) * var(--direct-sun));
-  --diffuse-pct: calc((1 - var(--direct-sun)) * 79%);
-  --twilight-top: #8987a5;
-  --twilight-mid: #db9794;
-  --twilight-horizon: #ffb578;
+  --diffuse-pct: calc((1 - var(--direct-sun)) * (1 - var(--direct-sun)) * 95%);
+  --twilight-top: #535e91;
+  --twilight-mid: #c3808f;
+  --twilight-horizon: #ff9a53;
   /* The high sky changes with elevation; the western horizon catches the afternoon light. */
-  --day-top: color-mix(in srgb, #a0b7d4, #387bb7 var(--sun-pct));
-  --day-mid: color-mix(in srgb, #c7d2e4, #8fbfe3 var(--sun-pct));
-  --day-horizon: color-mix(in srgb, #e3cbd1, #daedf4 var(--sun-pct));
-  --west-mid: color-mix(in srgb, var(--day-mid), #f1bf9a calc(var(--west) * 78%));
-  --west-horizon: color-mix(in srgb, var(--day-horizon), #f7c088 calc(var(--west) * 98%));
+  --day-top: color-mix(in srgb, #4774a7, #1463ac var(--sun-pct));
+  --day-mid: color-mix(in srgb, #8ebbe2, #6db9f3 var(--sun-pct));
+  --day-horizon: color-mix(in srgb, #f5dbc8, #d2eafe var(--sun-pct));
+  --west-mid: color-mix(in srgb, var(--day-mid), #efa184 calc(var(--west-glow, 0) * 49%));
+  --west-horizon: color-mix(in srgb, var(--day-horizon), #ffad59 calc(var(--west-glow, 0) * 98%));
   --top: color-mix(in srgb, var(--day-top), var(--twilight-top) var(--dusk-pct));
   --mid: color-mix(in srgb, var(--west-mid), var(--twilight-mid) var(--dusk-pct));
   --horizon: color-mix(in srgb, var(--west-horizon), var(--twilight-horizon) var(--dusk-pct));
-  --air-top: color-mix(in srgb, color-mix(in srgb, var(--top), #98a6b5 var(--diffuse-pct)), #101d32 var(--dark-pct));
-  --air-mid: color-mix(in srgb, color-mix(in srgb, var(--mid), #b8c1cb var(--diffuse-pct)), #25374e var(--dark-pct));
-  --air-horizon: color-mix(in srgb, color-mix(in srgb, var(--horizon), #d0ced0 var(--diffuse-pct)), #404a5a var(--dark-pct));
+  --air-top: color-mix(in srgb, color-mix(in srgb, var(--top), #798998 var(--diffuse-pct)), #091737 var(--dark-pct));
+  --air-mid: color-mix(in srgb, color-mix(in srgb, var(--mid), #b8c1cb var(--diffuse-pct)), #173871 var(--dark-pct));
+  --air-horizon: color-mix(in srgb, color-mix(in srgb, var(--horizon), #d0ced0 var(--diffuse-pct)), #496490 var(--dark-pct));
   --sky-top: color-mix(in srgb, black, var(--air-top) var(--exterior-pct));
   --sky-mid: color-mix(in srgb, black, var(--air-mid) var(--exterior-pct));
   --sky-horizon: color-mix(in srgb, black, var(--air-horizon) var(--exterior-pct));
 
-  --bank: url("clouds-cumulus.webp");
+  --bank: url("clouds-cumulus.webp?v=volume");
   --cloud-brightness: 1;
   --cloud-exposure: calc(.89 + .25 * var(--sun) + .09 * var(--face) - .55 * var(--dark));
   --cloud-light: calc(var(--cloud-brightness) * var(--cloud-exposure) - .12 * var(--dusk));
   --ridge-brightness: 1;
   --mist: 0;
   background: #a9c7dc;
-  background: linear-gradient(var(--sky-top), var(--sky-mid) 53%, var(--sky-horizon) 83%);
+  background: linear-gradient(var(--sky-top), var(--sky-mid) 53%, var(--sky-horizon) 94%);
 }
 
 [data-half="am"] .scenery {
@@ -67,12 +67,18 @@
   --twilight-horizon: #f2c7be;
 }
 
-.celestial-sky {
+.celestial-sky, .landscape {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
+
+/* Keep the measured photograph in layout for the camera, labels and rain.
+   The storm deck stays behind the lightning even when the rock is re-lit. */
+.landscape { visibility: hidden; }
+.landscape-ready .landscape { visibility: visible; }
+.landscape-ready .scenery-ridge, .lit-clouds .scenery-clouds { visibility: hidden; }
 
 .scenery-clouds {
   position: absolute;
@@ -103,7 +109,7 @@
   background-position: 0 50%;
   background-size: var(--span) 100%;
   background-repeat: repeat-x;
-  filter: blur(1.1px) var(--cloud-grade, sepia(calc(var(--warm-cloud) * .65))
+  filter: blur(.45px) var(--cloud-grade, sepia(calc(var(--warm-cloud) * .65))
     saturate(calc(1 + var(--warm-cloud) * .5)) hue-rotate(calc(-12deg * var(--warm-cloud))) brightness(calc(var(--cloud-light) * var(--exterior-exposure))));
 }
 
@@ -116,7 +122,7 @@
 
 .cloud-middle {
   --span: max(92cqw, 121cqh);
-  background-image: url("clouds-middle.webp");
+  background-image: url("clouds-middle.webp?v=volume");
   /* A broken mid-level bank gives way to a veiled sky as the cover fills in. */
   background-color: rgb(198 204 209 / clamp(0, calc((var(--mid-cloud) - .5) * 1.2), .6));
   background-size: var(--span) calc(60% + 40% * var(--mid-cloud));
@@ -126,7 +132,7 @@
 .cloud-field::after {
   --span: max(103cqw, 150cqh);
   background-image: var(--bank);
-  opacity: calc(var(--low-cloud) * (1 - var(--dark) * .22));
+  opacity: calc(min(1, 1.65 * var(--low-cloud)) * (1 - var(--dark) * .22));
 }
 
 .cloud-sunlight::before, .cloud-sunlight .cloud-middle { background-color: transparent; }
@@ -150,7 +156,7 @@
   left: 52%;
   bottom: 0;
   /* Keep the central peaks legible on phones; taller panes extend the sky. */
-  width: max(calc(100% + 8px), min(147.2cqh, 1100px));
+  width: max(calc(100% + 8px), min(111%, 202cqh), min(153cqh, 1130px));
   aspect-ratio: 2000 / 367;
   /* Seat photo row 324 at the sill, just above the first rooftops.
      The left and right edges bleed under the gasket for the optical blur. */
@@ -169,7 +175,7 @@
   /* The photographed east faces take direct morning sun, then fall into western backlight. */
   --rock-exposure: calc(.88 + .20 * var(--sun) + .27 * var(--face) + .10 * var(--warm-rock)
     - .21 * var(--west) - .13 * var(--dusk) - .52 * var(--dark));
-  filter: blur(1.35px) sepia(calc(.04 + .74 * var(--warm-rock) + .12 * var(--dusk)))
+  filter: blur(.4px) sepia(calc(.04 + .74 * var(--warm-rock) + .12 * var(--dusk)))
     saturate(calc(var(--rock-saturation, .96) + .62 * var(--warm-rock) - .52 * var(--dark)))
     hue-rotate(calc(-14deg * var(--warm-rock)))
     contrast(calc(var(--rock-contrast, 1) + .12 * var(--face) + .05 * var(--west)))

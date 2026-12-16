@@ -23,7 +23,7 @@ var FF7_MANIFEST = {
       { name: 'LinkedIn', color: 'yellow', href: 'https://www.linkedin.com/in/jesselumarie', hint: 'Employment record and battle history.' },
       { name: 'Twitter', color: 'blue', href: 'https://twitter.com/jesselumarie', hint: 'Short-form dispatches.' },
       { name: 'Instagram', color: 'red', href: 'https://instagram.com/jesselumarie', hint: 'Field photography.' },
-      { name: 'PHS', color: 'yellow', href: 'mailto:jesse.lumarie@gmail.com', hint: 'PHS — send Jesse a message.' }
+      { name: 'PHS', color: 'yellow', href: 'mailto:jesse@lumarie.family', hint: 'PHS — send Jesse a message.' }
     ]
   }
 };

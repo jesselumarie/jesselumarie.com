@@ -11,7 +11,8 @@ test('the deployed first frame includes its styling, ink, night reflection and s
   assert.doesNotMatch(html, /data-inline|<link[^>]+rel="stylesheet"/);
   assert.match(html, /url\("data:font\/woff2;base64,/);
   for (const name of ['room-reflection.webp', 'room-reflection-portrait.webp', 'sill-marker.webp',
-    'sill-notepad.webp', 'sill-eraser.webp', 'sill-moogle.webp', 'sill-book.webp', 'instax-mini-12-off.webp', 'tip-cursor.png', 'wipe-cursor.png']) {
+    'sill-notepad.webp', 'sill-eraser.webp', 'sill-moogle.webp', 'sill-book.webp',
+    'instax-mini-12-off.webp', 'instax-sq1-off.webp', 'tip-cursor.png', 'wipe-cursor.png']) {
     const exposure = readFileSync(path.join(__dirname, '../landing_page/glass', name)).toString('base64');
     assert.equal(html.split(exposure).length, 2, name + ' should be embedded once on first paint');
   }

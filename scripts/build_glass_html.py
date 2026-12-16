@@ -19,6 +19,7 @@ EMBED = {
     "sill-book.webp": "image/webp",
     "sill-moogle.webp": "image/webp",
     "instax-mini-12-off.webp": "image/webp",
+    "instax-sq1-off.webp": "image/webp",
     "preview-ridge.webp": "image/webp",
     "room-reflection.webp": "image/webp",
     "room-reflection-portrait.webp": "image/webp",

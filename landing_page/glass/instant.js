@@ -5,7 +5,19 @@
   const send = byId('instant-send'), retake = byId('instant-retake');
   const status = byId('instant-status'), close = byId('instant-close');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // Keep Mini film on phones in either orientation and on portrait tablets.
+  const mobile = matchMedia('(max-width: 760px), (max-width: 1000px) and (max-height: 500px), ' +
+    '(max-width: 1024px) and (orientation: portrait)');
   let shot, picture, motor;
+
+  function chooseCamera() {
+    const model = mobile.matches ? 'Instax Mini 12' : 'Instax Square SQ1';
+    camera.toggleAttribute('data-square', !mobile.matches);
+    camera.setAttribute('aria-label', 'Take a photo of the window with the Fujifilm ' + model);
+    camera.title = model + ' · Photograph the window';
+  }
+  chooseCamera();
+  mobile.addEventListener('change', chooseCamera);
 
   // Two short shutter contacts, then the easing pitch of the film rollers.
   function sound(rollers) {
@@ -45,13 +57,16 @@
 
   async function take() {
     const rect = camera.getBoundingClientRect();
+    // Keep the same camera and film through a resize until the next exposure.
+    const square = camera.hasAttribute('data-square');
+    dialog.toggleAttribute('data-square', square);
     clear();
     const id = shot = {};
     send.disabled = retake.disabled = false;
     send.textContent = 'Send to Jesse';
     if (!still.matches) {
       const rear = new Image();
-      rear.src = '/glass/instax-mini-12-back.webp';
+      rear.src = square ? '/glass/instax-sq1-back.webp' : '/glass/instax-mini-12-back.webp';
     }
     dialog.dataset.step = 'focus';
     if (!dialog.open) dialog.showModal();
@@ -65,7 +80,7 @@
       if (shot !== id) return;
       dialog.dataset.step = 'shutter';
       sound(false);
-      const [photo] = await Promise.all([window.GlassExposure(), pause(230)]);
+      const [photo] = await Promise.all([window.GlassExposure(square), pause(230)]);
       if (shot !== id) return;
       picture = new File([photo], 'flatirons.jpg', {type: 'image/jpeg'});
       save.href = URL.createObjectURL(picture);
@@ -75,14 +90,16 @@
       dialog.dataset.step = 'eject';
       // Register the short edge of either orientation to the slot in the rear render.
       const review = print.parentElement;
-      const slotY = housing.offsetTop + .01062 * housing.offsetHeight;
+      const [center, lip, opening] = square ? [.43622, .02283, .5052] : [.3953, .01062, .55];
+      const slotX = housing.offsetLeft + (center - .5) * housing.offsetWidth;
+      const slotY = housing.offsetTop + lip * housing.offsetHeight;
       const w = print.offsetWidth, h = print.offsetHeight;
-      const scale = .55 * housing.offsetWidth / Math.min(w, h);
+      const scale = opening * housing.offsetWidth / Math.min(w, h);
       review.style.setProperty('--slot-stop', review.offsetTop + review.offsetHeight - slotY + 'px');
       print.toggleAttribute('data-wide', w > h);
       print.style.setProperty('--slot-scale', scale);
       print.style.setProperty('--half-sheet', Math.max(w, h) * scale / 2 + 'px');
-      print.style.setProperty('--slot-x', housing.offsetLeft - .1047 * housing.offsetWidth - print.offsetLeft - w / 2 + 'px');
+      print.style.setProperty('--slot-x', slotX - print.offsetLeft - w / 2 + 'px');
       print.style.setProperty('--slot-y', slotY - print.offsetTop - h / 2 + 'px');
       await pause(300);
       if (shot !== id) return;

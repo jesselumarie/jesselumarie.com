@@ -1,7 +1,17 @@
-/* The Mini 12 sits on the sill with the lens retracted. */
+/* Each camera rests on the sill with the lens retracted. */
 :root {
   --instax-off: url("instax-mini-12-off.webp");
+  --instax-front: url("instax-mini-12-front.webp");
+  --instax-back: url("instax-mini-12-back.webp");
   --instax-body: 760 / 893;
+  --instax-rear: 760 / 894;
+}
+#sill-camera[data-square], #instant[data-square] {
+  --instax-off: url("instax-sq1-off.webp");
+  --instax-front: url("instax-sq1-front.webp");
+  --instax-back: url("instax-sq1-back.webp");
+  --instax-body: 760 / 731;
+  --instax-rear: 760 / 666;
 }
 #sill-camera {
   --setback: calc(.31 * var(--sill));
@@ -22,6 +32,7 @@
   --shade: linear-gradient(171deg, transparent 57%, #25192a38);
 }
 #sill-camera .sill-footprint { border-radius: 20% 17% 35% 40%; transform: translateY(7%) rotate(3deg); }
+#sill-camera[data-square] { width: min(10.8vw, calc(1.38 * var(--sill))); }
 @media (max-width: 640px) {
   #sill-camera { width: 100%; margin: 0; }
 }
@@ -40,6 +51,8 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
   font: 500 15px/1.35 system-ui, sans-serif;
 }
 #instant[open] { display: grid; place-items: center; }
+#instant[data-square] { --camera-width: min(65vw, 48dvh, 460px); }
+#instant[data-square] #instant-print { max-height: min(75dvh, 900px, calc(100dvh - 178px)); }
 #instant::backdrop {
   background: radial-gradient(ellipse, #12182375, #090e19c4);
   backdrop-filter: blur(6px);
@@ -126,7 +139,7 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
   }
   #instant[data-step="focus"] .instant-camera::after {
     content: ""; position: absolute; inset: 0;
-    background: url("instax-mini-12-front.webp") center / contain no-repeat;
+    background: var(--instax-front) center / contain no-repeat;
     animation: extend-lens .1s .5s both;
   }
   #instant[data-step="focus"] .viewfinder {
@@ -150,8 +163,8 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
   }
   #instant[data-step="eject"] .instant-camera {
     display: block; top: 53%;
-    aspect-ratio: 760/894;
-    background: url("instax-mini-12-back.webp") center / contain no-repeat;
+    aspect-ratio: var(--instax-rear);
+    background: var(--instax-back) center / contain no-repeat;
     animation: feed-camera 1.88s both;
   }
   /* Keep the mask stationary at the slot. Safari can composite a moving

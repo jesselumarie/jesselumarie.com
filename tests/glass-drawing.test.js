@@ -89,3 +89,51 @@ test('a scrub sounds on the first move and lifts dye across a soft edge even whe
     await page.locator('#redo-glass').evaluate(button => button.click());
     assert.deepEqual(await column(520), scrubbed);
   });
+
+test('tools leave the sill and return on a bare tap, and the notepad stays planted',
+  {skip: !process.env.GLASS_TEST_URL}, async t => {
+    const browser = await require('playwright').chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
+    await page.goto(new URL('/glass/?weather=0', process.env.GLASS_TEST_URL).href);
+    const marker = page.locator('#glass-pen'), eraser = page.locator('#glass-eraser');
+    const pad = page.locator('.sill-notepad');
+    const pose = () => pad.evaluate(el => getComputedStyle(el, '::before').transform);
+    const resting = await pose();
+    await pad.hover();
+    assert.equal(await pose(), resting);
+    await pad.click();
+    assert.equal(await pose(), resting);
+    await pad.click();
+
+    const visible = el => el.evaluate(button => [
+      getComputedStyle(button, '::before').opacity,
+      getComputedStyle(button.querySelector('.sill-footprint')).opacity,
+    ]);
+    await marker.click();
+    assert.deepEqual(await visible(marker), ['0', '0']);
+    await eraser.click();
+    assert.deepEqual(await visible(marker), ['1', '1']);
+    assert.deepEqual(await visible(eraser), ['0', '0']);
+    await page.mouse.move(720, 425);
+    await page.mouse.down();
+    await page.mouse.move(720, 894, {steps: 4});
+    await page.mouse.up();
+    assert.equal(await eraser.getAttribute('aria-pressed'), 'true');
+    await page.mouse.click(720, 894);
+    assert.deepEqual(await visible(eraser), ['1', '1']);
+    assert.equal(await page.locator('.pane').getAttribute('data-tool'), null);
+    await marker.press('Space');
+    await page.keyboard.press('Escape');
+    assert.equal(await marker.getAttribute('aria-pressed'), 'false');
+
+    const phone = await browser.newPage({hasTouch: true, viewport: {width: 320, height: 568}});
+    await phone.goto(page.url());
+    await phone.locator('#glass-pen').tap();
+    // Tap the felt itself, below the center of its taller button.
+    const padBase = await phone.locator('#glass-eraser .sill-footprint').boundingBox();
+    await phone.touchscreen.tap(padBase.x + padBase.width / 2, padBase.y - 6);
+    assert.equal(await phone.locator('.pane').getAttribute('data-tool'), 'eraser');
+    await phone.touchscreen.tap(155, 562);
+    assert.equal(await phone.locator('.pane').getAttribute('data-tool'), null);
+  });

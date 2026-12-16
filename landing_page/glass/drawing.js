@@ -409,6 +409,11 @@
   window.addEventListener('blur', lift);
   pen.addEventListener('click', () => choose(tool === 'pen' ? null : 'pen'));
   eraser.addEventListener('click', () => choose(tool === 'eraser' ? null : 'eraser'));
+  // A stroke that ends over the sill is still captured by the pane.
+  // Only a fresh click on the frame or another object puts the tool back.
+  pane.closest('.window').addEventListener('click', event => {
+    if (tool && !event.target.closest('.pane, #glass-pen, #glass-eraser')) choose(null);
+  }, true);
   undo.addEventListener('click', () => stepHistory(-1));
   redo.addEventListener('click', () => stepHistory(1));
   document.addEventListener('keydown', event => {

@@ -159,17 +159,19 @@
 /* The tape emerges at the sewn edge of the visible page block. Its last
    few millimetres hang past the boards, as on the closed book on the sill. */
 .book-ribbon {
+  --overhang: 16px;
   --tail: clamp(13px, calc((var(--view-height, 100dvh) - var(--book-height)) * .5 - 1px), calc(var(--book-height) * .055));
   position: absolute;
-  top: 4px;
+  top: calc(4px - var(--overhang));
   left: var(--gutter);
   width: 184px;
-  height: calc(100% - 13px + var(--tail));
+  height: calc(100% - 13px + var(--tail) + var(--overhang));
   margin-left: -92px;
-  transform-origin: center top;
+  transform-origin: center var(--overhang);
   pointer-events: none;
   z-index: 4;
 }
+.book-ribbon[data-tucked] { z-index: 2; }
 #book-close {
   position: absolute;
   top: 0;

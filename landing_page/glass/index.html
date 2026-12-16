@@ -12,18 +12,18 @@
   <meta property="og:title" content="Jesse Lumarie · Glass">
   <meta property="og:description" content="Watch the weather roll over the Flatirons, then open the book on the sill to read Howdy. by Jesse Lumarie.">
   <meta property="og:url" content="https://jesselumarie.com/glass/">
-  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=sq1">
+  <meta property="og:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=hand">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="A gray Game Boy rests on the blue clothbound Howdy. beside a plush Moogle. Behind them, Jesse’s handwritten window overlooks the Flatirons at sunset.">
-  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=sq1">
-  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=sq1">
+  <meta property="og:video" content="https://jesselumarie.com/glass/window-film.mp4?v=hand">
+  <meta property="og:video:secure_url" content="https://jesselumarie.com/glass/window-film.mp4?v=hand">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1200">
   <meta property="og:video:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=sq1">
+  <meta name="twitter:image" content="https://jesselumarie.com/glass/window-poster.jpg?v=hand">
   <meta name="twitter:image:alt" content="A handwritten window overlooking the Flatirons at sunset.">
   <link rel="icon" href="/jl_icon.png">
   <link rel="stylesheet" href="/glass/frame.css" data-inline>
@@ -49,7 +49,7 @@
   <script src="/glass/handwriting.js" data-inline></script>
   <script src="/glass/sky/stars.js" defer></script>
   <script src="/glass/celestial.js?v=atmosphere" defer></script>
-  <script src="/glass/landscape.js?v=instant" defer></script>
+  <script src="/glass/landscape.js?v=alpha" defer></script>
   <script src="/glass/weather.js?v=ridge-cover" defer></script>
   <script src="/glass/rain.js?v=instant" defer></script>
   <script src="/glass/lightning.js?v=sill-light" defer></script>
@@ -372,16 +372,28 @@
   </main>
   <!-- glass-book -->
   <dialog id="instant" aria-label="Instax photograph of the window">
-    <button id="instant-close" type="button" aria-label="Put camera down" autofocus>
+    <button id="instant-close" type="button" aria-label="Put camera down">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
     </button>
     <div class="viewfinder" aria-hidden="true"><i></i></div>
+    <button type="button" id="instant-shutter" aria-label="Press shutter" title="Take photo" autofocus></button>
     <div class="instant-camera" aria-hidden="true"></div>
     <div class="instant-review">
-      <img id="instant-print" alt="A print of the Flatirons and the writing on the glass">
+      <div class="instant-film">
+        <button type="button" id="instant-front" aria-label="Flip print to write a message">
+          <img id="instant-print" alt="A print of the Flatirons and the writing on the glass" draggable="false">
+        </button>
+        <div id="instant-back" inert>
+          <label for="instant-message">To Jesse</label>
+          <textarea id="instant-message" aria-label="Message to Jesse" maxlength="280"
+            autocomplete="off" placeholder="Write a note…"></textarea>
+          <div class="film-seal" aria-hidden="true"><span>instax</span><span id="instant-count"></span></div>
+        </div>
+      </div>
       <div class="instant-actions">
         <button type="button" id="instant-retake">Retake</button>
-        <a id="instant-save" download="flatirons.jpg">Save</a>
+        <button type="button" id="instant-flip" aria-label="Write on back">Flip</button>
+        <a id="instant-save" download="flatirons.jpg" title="Save the photo" aria-label="Save photo">Save</a>
         <button type="button" id="instant-send">Send to Jesse</button>
       </div>
       <p role="status" id="instant-status"></p>

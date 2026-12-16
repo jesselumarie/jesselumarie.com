@@ -34,6 +34,7 @@ test('the camera prints this pane locally, including marker strokes, and can ret
   };
   const take = async () => {
     await camera.tap();
+    await page.getByRole('button', {name: 'Press shutter'}).tap({timeout: 2500});
     await page.waitForSelector('#instant[data-step="ready"]', {timeout: 6000});
     await checkFilm(page, 54, 86);
     const response = await page.locator('#instant-save').evaluate(async a => {
@@ -72,11 +73,21 @@ test('Send to Jesse shares the reviewed JPEG once, with a retry after a rate lim
   await page.goto(new URL('/glass/?weather=2', process.env.GLASS_TEST_URL).href);
   await page.waitForSelector('.ridge-ready .landscape-ready');
   await page.locator('#sill-camera').press('Enter', {timeout: 2500});
+  await page.waitForSelector('#instant[data-step="aim"]', {timeout: 2500});
+  assert.equal(await page.locator('#instant-print').getAttribute('src'), null);
+  await page.keyboard.press('Space');
   await page.waitForSelector('#instant[data-step="ready"]', {timeout: 6000});
   await checkFilm(page, 72, 86);
   assert.match(await page.locator('#sill-camera').getAttribute('aria-label'), /Instax Square SQ1/i);
   const jpeg = await page.locator('#instant-print').evaluate(async el =>
     (await (await fetch(el.src)).blob()).size);
+  await page.mouse.click(30, 120);
+  const message = page.getByRole('textbox', {name: 'Message to Jesse'});
+  const text = 'Hello from Boulder!\nBeautiful view ☀️';
+  await message.fill(text, {timeout: 2000});
+  await page.getByRole('button', {name: 'Show photo'}).click();
+  await page.locator('#instant-print').click();
+  assert.equal(await message.inputValue(), text);
   assert.equal(posts.length, 0);
   const send = page.locator('#instant-send');
   await send.click();
@@ -85,12 +96,25 @@ test('Send to Jesse shares the reviewed JPEG once, with a retry after a rate lim
   await page.waitForSelector('#instant-send:disabled', {timeout: 2500});
   await page.waitForFunction(() => document.querySelector('#instant-send').textContent === 'Sent', null, {timeout: 2500});
   assert.equal(posts.length, 2);
-  assert.equal(posts[0].length, jpeg);
+  const body = JSON.parse(posts[0]);
+  assert.equal(body.message, text);
+  assert.equal(Buffer.from(body.photo, 'base64').length, jpeg);
   assert.deepEqual(posts[0], posts[1]);
+  assert.equal(await message.evaluate(el => el.readOnly), true);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#sill-camera:focus', {timeout: 2000});
   await page.setViewportSize({width: 844, height: 390});
   await page.getByRole('button', {name: /Instax Mini 12/i}).click({timeout: 2500});
+  await page.locator('#instant-shutter').click({timeout: 2500});
   await page.waitForSelector('#instant[data-step="ready"]', {timeout: 6000});
   await checkFilm(page, 86, 54);
+  await page.locator('#instant-print').click();
+  assert.equal(await message.inputValue(), '');
+  await message.fill('Keep this draft');
+  await page.locator('#instant-retake').click();
+  await page.mouse.click(150, 130);
+  await page.waitForSelector('#instant[data-step="ready"]', {timeout: 6000});
+  await page.locator('#instant-print').click();
+  assert.equal(await message.inputValue(), 'Keep this draft');
+  assert.equal(posts.length, 2);
 });

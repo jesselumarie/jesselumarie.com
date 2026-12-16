@@ -152,6 +152,8 @@
         float glint = smoothstep(.996, 1., grain) * glare * exp(-72. * (1. - cosine));
         result = over(vec4(1.,.92,.74,1.) * glint * .48, result);
       }
+      // Keep bright rims premultiplied. WebKit can wrap overbright red into green.
+      result.rgb = min(result.rgb, vec3(result.a));
     }`;
 
   const program = gl.createProgram();

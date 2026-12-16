@@ -155,3 +155,24 @@ test('patchy snow brightens the slopes without doubling the rock edges', {skip: 
   const alignment = dot / Math.sqrt(a * b);
   assert.ok(alignment > .92, 'edge alignment was ' + alignment);
 });
+
+test('sunset clouds keep the premultiplied colors WebKit needs for translucent edges', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 393, height: 732}, reducedMotion: 'reduce'});
+  await page.clock.setFixedTime(new Date('2026-12-16T23:30:00Z'));
+  await page.goto(new URL('/glass/?weather=2', process.env.GLASS_TEST_URL).href);
+  const layer = page.locator('.lit-clouds .landscape');
+  await layer.waitFor({timeout: 5000});
+  const valid = await layer.evaluate(canvas => {
+    const gl = canvas.getContext('webgl2');
+    const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+    window.GlassLandscape.render();
+    gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) > pixels[i + 3]) return false;
+    }
+    return true;
+  });
+  assert.ok(valid, 'no channel should exceed its alpha before compositing');
+});

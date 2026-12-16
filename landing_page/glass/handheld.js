@@ -89,7 +89,7 @@
       button.append(...cap.childNodes);
       cap.replaceWith(button);
     }
-    shell.append(model);
+    shell.append(pickup.querySelector('.gb-sill-edge').cloneNode(), model);
     const pad = model.querySelector('.gb-pad');
     pad.setAttribute('role', 'group');
     pad.setAttribute('aria-label', 'Timeline years');
@@ -149,9 +149,51 @@
       size.focus({ preventScroll: true });
     }
 
+    // The cover pose is the same in both directions, measured again on
+    // return in case the phone turned while the console was in hand.
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let flight;
+    function carry(down) {
+      if (still.matches) {
+        if (down) dialog.close();
+        return;
+      }
+      dialog.dataset.carry = down ? 'down' : 'up';
+      if (flight) {
+        flight.reverse();
+        return;
+      }
+      const resting = pickup.querySelector('.gb-sill-case').getBoundingClientRect();
+      const held = shell.getBoundingClientRect();
+      const x = resting.left + resting.width / 2 - held.left - held.width / 2;
+      const y = resting.top + resting.height * .27 - held.top - held.height / 2;
+      const scale = resting.width * .58 / held.width;
+      flight = shell.animate([
+        {transform: `translate(${x}px,${y}px) scale(${scale})`, '--gb-tilt': 1},
+        {transform: 'translate(0,0) scale(1)', '--gb-tilt': 0},
+      ], {duration: 490, easing: 'cubic-bezier(.32,.05,.18,1)', direction: down ? 'reverse' : 'normal', fill: 'both'});
+      flight.onfinish = () => {
+        if (dialog.dataset.carry === 'down') dialog.close();
+        flight.cancel();
+        flight = null;
+        delete dialog.dataset.carry;
+      };
+    }
+
+    function lower() {
+      if (dialog.dataset.carry === 'down') return;
+      audio.pause();
+      dialog.removeAttribute('data-expanded');
+      carry(true);
+    }
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      lower();
+    });
     dialog.addEventListener('click', event => {
       const button = event.target.closest('button');
-      if (event.target === dialog || button?.hasAttribute('data-close')) dialog.close();
+      if (event.target === dialog || button?.hasAttribute('data-close')) lower();
+      else if (dialog.dataset.carry) return;
       else if (button?.dataset.year) changeYear(button.dataset.year);
       else if (button === touch || button === size || button?.hasAttribute('data-enlarge')) changeSize();
       else if (button === music) {
@@ -195,7 +237,7 @@
     dialog.addEventListener('focusout', clearPad);
     window.addEventListener('blur', clearPad);
 
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!still.matches) {
       model.addEventListener('pointermove', event => {
         if (event.pointerType !== 'mouse' || dialog.hasAttribute('data-expanded')) return;
         const bounds = model.getBoundingClientRect();
@@ -215,6 +257,7 @@
 
     document.body.append(dialog);
     dialog.showModal();
+    carry(false);
     playMusic();
     tune(year);
   });

@@ -15,7 +15,9 @@
   color-scheme: light;
 }
 .gb-dialog[open] { display: flex; flex-flow: column; align-items: center; justify-content: center; gap: 12px; }
-.gb-dialog::backdrop { background: rgb(13 16 24 / .71); backdrop-filter: blur(5px); }
+/* WebKit can drop the shelf objects from a filtered backdrop, leaving
+   only their shadows during pickup. Fade the room light instead. */
+.gb-dialog::backdrop { background: rgb(13 16 24 / .71); }
 .gb-dialog *, .gb-dialog *::before, .gb-dialog *::after { box-sizing: border-box; }
 .gb-dialog button { cursor: pointer; touch-action: manipulation; font: inherit; color: inherit; border: 0; }
 .gb-dialog :is(button, a):focus-visible { outline: 3px solid #4885d4; outline-offset: 2px; }
@@ -89,7 +91,47 @@
   .gb-actions :is(button, a) { min-height: 34px; }
   .gb-dialog:not([data-expanded]) iframe { width: 400%; height: 400%; transform: scale(.25); }
 }
+@property --gb-tilt {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.gb-shell > .gb-sill-edge { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .gb-dialog[open] { animation: gb-pickup .25s ease-out; }
-  @keyframes gb-pickup { from { opacity: 0; transform: translateY(14px); } }
+  /* Give each face the same projection. WebKit flattens perpendicular
+     walls inside an animated preserve-3d parent. */
+  .gb-dialog[data-carry] .gb-shell {
+    container-type: inline-size;
+    /* Leave room for the diagonal to clear a phone before bringing
+       the face closer. Match the projected width of the resting bezel. */
+    --reach: calc(1 - .9 * var(--gb-tilt) * (1 - var(--gb-tilt)));
+    --pose: scale(var(--reach)) scaleX(calc(1 + .054 * var(--gb-tilt)))
+      rotateX(calc(70deg * var(--gb-tilt))) rotateZ(calc(-90deg * var(--gb-tilt)));
+  }
+  .gb-dialog[data-carry] .gb-model { transform: var(--pose); }
+  /* The left edge faces the viewer on the book. It turns edge-on as the
+     face comes upright, keeping the bottom of the case on the cover. */
+  .gb-dialog[data-carry] .gb-shell > .gb-sill-edge {
+    display: block;
+    position: absolute;
+    width: 161.6%; height: 17%; top: 50%; left: 50%;
+    transform-origin: 0 0;
+    transform: var(--pose) translate(-49cqw, -80.6cqw) rotateZ(90deg) rotateX(-90deg);
+    border-radius: 0 0 0 4% / 0 0 0 28%;
+    background: repeating-linear-gradient(90deg, #554d442e 0 7%, #fff8e85c 9% 14%, transparent 15% 20%) 76% 100% / 28% 59% no-repeat,
+      linear-gradient(#eee9dc, #c4beb2 40%, #736e65 45%, #d1cbbf 49%, #a39c91 90%, #564f49);
+  }
+  .gb-dialog[data-carry] .gb-shell::after {
+    content: "";
+    position: absolute;
+    width: 78%; height: 17%; top: 50%; left: 50%;
+    transform-origin: 0 0;
+    transform: var(--pose) translate(-49cqw, 81cqw) rotateX(-90deg);
+    border-bottom-right-radius: 21% 34%;
+    background: linear-gradient(#c7c1b4, #a49f93 40%, #675f55 45%, #bcb6ac 49%, #867e73);
+  }
+  .gb-dialog[data-carry] .gb-actions { opacity: 0; pointer-events: none; }
+  .gb-dialog::backdrop { transition: background .35s; }
+  @starting-style { .gb-dialog[open]::backdrop { background: transparent; } }
+  .gb-dialog[data-carry="down"]::backdrop { background: transparent; }
 }

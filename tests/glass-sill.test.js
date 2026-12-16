@@ -83,13 +83,13 @@ test('ridge contact cuts direct sunlight on the sill before the sky goes dark', 
     input.value = '2026-03-23';
     input.dispatchEvent(new Event('change'));
   });
-  // A bare patch of the horizontal ledge between Howdy and the marker.
+  // A bare patch of the horizontal ledge between the Moogle and the camera.
   async function sample(minute) {
     await page.locator('#preview-time').evaluate((input, m) => {
       input.value = 18 * 60 + m;
       input.dispatchEvent(new Event('input'));
     }, minute);
-    const patch = await page.screenshot({clip: {x: 740, y: 853, width: 32, height: 8}});
+    const patch = await page.screenshot({clip: {x: 279, y: 853, width: 32, height: 8}});
     return page.evaluate(async bytes => {
       const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], {type: 'image/png'}));
       const ctx = new OffscreenCanvas(1, 1).getContext('2d');

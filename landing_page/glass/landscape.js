@@ -249,6 +249,9 @@
 
   let snowLoad;
   window.GlassLandscape = {
+    // Redraw immediately before a photograph. The compositor is free to
+    // discard the WebGL drawing buffer between animation frames.
+    render,
     resize(pane, photo, lens) {
       const scale = Math.min(devicePixelRatio, 2, Math.sqrt(2400000 / (pane.width * pane.height)));
       const w = Math.round(pane.width * scale), h = Math.round(pane.height * scale);

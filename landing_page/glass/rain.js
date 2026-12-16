@@ -339,27 +339,17 @@
     '--high-cloud', '--mid-cloud', '--low-cloud', '--deep-night', '--moonlight'];
   const sunlight = () => lightProperties.map(name => Number(root.style.getPropertyValue(name)));
 
-  // A small optical sample of the view, including the current positions of the cloud and ridge.
-  // A convex bead sees a wide, inverted portion of this field. No page content enters the sample.
-  function environment() {
-    const sample = document.createElement('canvas');
-    sample.width = 160;
-    sample.height = 96;
-    const brush = sample.getContext('2d', { willReadFrequently: true });
-    const supportsFilters = typeof brush.filter === 'string';
-    const sx = sample.width / width, sy = sample.height / height;
-    const pane = scene.getBoundingClientRect();
-    const css = getComputedStyle(scene);
-    const sky = brush.createLinearGradient(0, 0, 0, sample.height);
+  // Droplets and the instant camera see the same sky and moving cloud banks.
+  function paintSky(brush, css) {
+    const sky = brush.createLinearGradient(0, 0, 0, brush.canvas.height);
     for (const [stop, name] of [[0, '--sky-top'], [.53, '--sky-mid'], [.94, '--sky-horizon']]) {
       sky.addColorStop(stop, css.getPropertyValue(name).trim());
     }
     brush.fillStyle = sky;
-    brush.fillRect(0, 0, sample.width, sample.height);
-    const cloudBounds = clouds.getBoundingClientRect();
-    const layers = [getComputedStyle(clouds, '::before'), middleCloud && getComputedStyle(middleCloud),
-      getComputedStyle(clouds, '::after')];
-    for (const bank of layers) {
+    brush.fillRect(0, 0, brush.canvas.width, brush.canvas.height);
+  }
+  function* cloudLayers() {
+    for (const bank of [getComputedStyle(clouds, '::before'), middleCloud && getComputedStyle(middleCloud), getComputedStyle(clouds, '::after')]) {
       if (!bank || bank.display === 'none' || Number(bank.opacity) === 0) continue;
       const url = bank.backgroundImage.match(/^url\("(.+)"\)$/)?.[1];
       if (!url) continue;
@@ -369,7 +359,13 @@
         image.onload = () => { if (strength && !document.hidden) { makeLenses(); draw(); } };
         image.src = url;
       }
-      const photo = cloudPhotos.get(url);
+      yield [bank, cloudPhotos.get(url)];
+    }
+  }
+  function paintClouds(brush, sx, sy) {
+    const sample = brush.canvas;
+    const cloudBounds = clouds.getBoundingClientRect();
+    for (const [bank, photo] of cloudLayers()) {
       const [tileWidth, heightPercent] = bank.backgroundSize.split(' ');
       const span = parseFloat(tileWidth) * sx;
       if (!photo.naturalWidth || !(span > 0)) continue;
@@ -384,6 +380,21 @@
         brush.drawImage(photo, x, (layerHeight - tileHeight) / 2, span, tileHeight);
       }
     }
+  }
+  window.GlassBackdrop = {paintSky, paintClouds, cloudLayers};
+
+  // A convex bead sees a wide, inverted portion of this field.
+  function environment() {
+    const sample = document.createElement('canvas');
+    sample.width = 160;
+    sample.height = 96;
+    const brush = sample.getContext('2d', { willReadFrequently: true });
+    const supportsFilters = typeof brush.filter === 'string';
+    const sx = sample.width / width, sy = sample.height / height;
+    const pane = scene.getBoundingClientRect();
+    const css = getComputedStyle(scene);
+    paintSky(brush, css);
+    paintClouds(brush, sx, sy);
     brush.globalAlpha = 1;
     const photo = ridge.querySelector('img');
     if (photo?.naturalWidth) {

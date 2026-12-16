@@ -12,6 +12,8 @@ test('the handmade Game Boy opens face-on and its physical controls operate the 
   assert.equal(await pickup.getAttribute('href'), family);
   await page.locator('#sill-moogle').focus();
   await page.keyboard.press('Tab');
+  assert.equal(await page.locator('#sill-camera').evaluate(el => el.matches(':focus-visible')), true);
+  await page.keyboard.press('Tab');
   assert.equal(await pickup.evaluate(el => el.matches(':focus-visible')), true);
   const caseBox = await pickup.locator('.gb-sill-case').boundingBox();
   const pickupBox = await pickup.boundingBox();

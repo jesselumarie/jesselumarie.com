@@ -7,7 +7,8 @@
     const speed = last ? travel / Math.max(1, time - last.time) : 0;
     const load = type === 'pen' && pressure > 0 ? pressure : .5;
     const weight = (.5 + Math.sqrt(.5 * load)) / (1 + .13 * Math.min(3, speed));
-    return { x: x / width, y: y / height, time, weight: last ? .6 * last.weight + .4 * weight : weight };
+    return { x: x / width, y: y / height, time, load, distance: (last?.distance || 0) + travel,
+      weight: last ? .6 * last.weight + .4 * weight : weight };
   }
 
   const angle = -22 * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
@@ -21,22 +22,28 @@
     return d + 'L' + xy(points.at(-1).x, points.at(-1).y);
   }
 
-  // The signature has a round base stroke with two offset pigment rails.
-  // The eraser sweeps a wider, angled felt pad.
+  // Pigment gathers at the moving edges of the nib. Follow the stroke normal
+  // around a bend so those edges never fold into a stripe down the middle.
   function ribbon(points, width, height, scale, offset, eraser, nibWidth) {
     const left = [], right = [];
     let firstCap, lastCap;
     for (let i = 0; i < points.length; i++) {
-      const p = points[i], r = eraser ? 23 : nibWidth * p.weight / 2;
-      const x = p.x * width + cos * offset * r, y = p.y * height + sin * offset * r;
-      const a = r * scale, b = eraser ? a * .55 : a;
+      const p = points[i], r = eraser ? 23 * (.93 + .14 * p.load) : nibWidth * p.weight / 2;
+      const before = points[Math.max(0, i - 1)], after = points[Math.min(points.length - 1, i + 1)];
+      const nx = (before.y - after.y) * height, ny = (after.x - before.x) * width;
+      const length = Math.hypot(nx, ny);
+      // Small skips along the fibers stay in place through redraws and undo.
+      const flow = offset ? p.weight * (.87 + .28 * Math.sin(p.distance * .075 + 4 * offset)
+        + .14 * Math.sin(p.distance * .31 - offset)) : 1;
+      const a = r * scale * flow, b = eraser ? a * .55 : a;
+      const shift = offset * (r - a);
+      const x = p.x * width + shift * (length ? nx / length : cos);
+      const y = p.y * height + shift * (length ? ny / length : sin);
       const arc = 'A' + xy(a, b) + ' -22 0 1 ';
       if (points.length === 1) {
         const start = xy(x - cos * a, y - sin * a);
         return 'M' + start + arc + xy(x + cos * a, y + sin * a) + arc + start + 'Z';
       }
-      const before = points[Math.max(0, i - 1)], after = points[Math.min(points.length - 1, i + 1)];
-      const nx = (before.y - after.y) * height, ny = (after.x - before.x) * width;
       const major = a * (nx * cos + ny * sin), minor = b * (-nx * sin + ny * cos);
       const norm = Math.hypot(major, minor) || 1;
       const dx = (a * major * cos - b * minor * sin) / norm;
@@ -99,7 +106,7 @@
   const edits = [], dirty = new Set();
   let width = pane.clientWidth, height = pane.clientHeight, tool, active, pointer, frame, serial = 0;
   let nibWidth = markerWidth();
-  let nativeMask, cursor = 0;
+  let nativeMask, beforeWipe, cursor = 0;
 
   // WebKit paints the HTML lettering through an alpha image. Its named canvas
   // updates that image directly as the felt passes, including on Retina screens.
@@ -113,8 +120,19 @@
     nativeMask.globalCompositeOperation = 'source-over';
     nativeMask.clearRect(0, 0, width, height);
     if (!authored.classList.contains('cleared')) nativeMask.fillRect(0, 0, width, height);
-    nativeMask.globalCompositeOperation = 'destination-out';
     authored.style.setProperty('--wipe-mask', '-webkit-canvas(authored-wipes)');
+  }
+
+  function paintNativeWipe(stroke) {
+    nativeMask.globalCompositeOperation = 'destination-out';
+    // Accumulate each felt band just once, even where the hand doubles back.
+    stroke.layers.forEach(({ opacity }, i) => {
+      nativeMask.globalAlpha = opacity;
+      const band = new Path2D();
+      for (const chunk of stroke.chunks) band.addPath(chunk.paths[i].outline);
+      nativeMask.fill(band);
+    });
+    nativeMask.globalAlpha = 1;
   }
 
   function historyButtons() {
@@ -129,14 +147,6 @@
     historyButtons();
   }
 
-  function rebuildNativeWipes(erasures) {
-    resetNativeMask();
-    if (!nativeMask) return;
-    for (const stroke of erasures) {
-      for (const chunk of stroke.chunks) nativeMask.fill(new Path2D(chunk.paths[0].path.getAttribute('d')));
-    }
-  }
-
   function renderHistory() {
     const state = visibleInk(edits, cursor);
     guest.replaceChildren();
@@ -146,8 +156,9 @@
     authored.classList.toggle('cleared', state.cleared);
     authored.classList.toggle('has-wipes', masked);
     base.setAttribute('fill', state.cleared ? 'black' : 'white');
-    if (masked) rebuildNativeWipes(state.wipes);
-    if (!nativeMask) {
+    if (masked) resetNativeMask();
+    if (nativeMask) state.wipes.forEach(paintNativeWipe);
+    else {
       for (const stroke of state.wipes) svg('use', { href: '#' + stroke.group.id }, wipes);
     }
   }
@@ -169,17 +180,41 @@
     if (wiping) {
       group.id = 'glass-wipe-' + ++serial;
       if (!authored.classList.contains('has-wipes')) resetNativeMask();
-      if (!nativeMask) svg('use', { href: '#' + group.id }, wipes);
+      if (nativeMask) {
+        // Snapshot once at contact. Repainting over the last frame would
+        // keep bleaching the feathered edge just from holding the felt still.
+        beforeWipe = document.createElement('canvas');
+        beforeWipe.width = nativeMask.canvas.width;
+        beforeWipe.height = nativeMask.canvas.height;
+        beforeWipe.getContext('2d').drawImage(nativeMask.canvas, 0, 0);
+      } else svg('use', { href: '#' + group.id }, wipes);
       authored.classList.add('has-wipes');
     }
     // Paint each rail as one deposit, so adjacent chunks never double its opacity.
-    const rails = wiping ? [[1, 0, 1]] : [[1, 0, 1], [.28, -.66, .45], [.18, .75, .36]];
+    // The nap brushes away a little dye before the full pad makes contact.
+    const rails = wiping
+      ? [[1.06, 0, .18], [.99, 0, .39], [.92, 0, .63], [.84, 0, 1]]
+      : [[1, 0, 1], [.24, -.98, .46], [.16, .95, .33], [.12, -.34, .18], [.055, .46, .16]];
     const layers = rails.map(([scale, offset, opacity], i) => ({
-      scale, offset, el: svg('g', i === 0 && !wiping ? { class: 'guest-body' } : { opacity }, group),
+      scale, offset, opacity, el: svg('g', i === 0 && !wiping ? { class: 'guest-body' } : { opacity }, group),
     }));
     const stroke = { type: tool, group, layers, wiping, chunks: [], last: null };
+    if (!wiping && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      stroke.wet = { path: svg('path', {}, group), points: [] };
+    }
     record(stroke);
     return stroke;
+  }
+
+  // A short, denser wake follows the nib and evaporates even during a pause.
+  // It never becomes part of a saved stroke.
+  function wetTip(wet) {
+    const end = wet.points.at(-1).time;
+    wet.points = wet.points.filter(p => p.time > end - 320);
+    const tail = wet.points.map(p => ({ ...p, weight: p.weight * (1 - (end - p.time) / 350) }));
+    wet.path.setAttribute('d', ribbon(tail, width, height, .84, 0, false, nibWidth));
+    wet.fade ??= wet.path.animate([{ opacity: .29 }, { opacity: 0 }], { duration: 440, fill: 'forwards' });
+    wet.fade.currentTime = 0;
   }
 
   function flush() {
@@ -189,8 +224,14 @@
       for (const layer of chunk.paths) {
         const d = ribbon(chunk.points, width, height, layer.scale, layer.offset, chunk.wiping, nibWidth);
         layer.path.setAttribute('d', d);
-        if (nativeMask && active?.wiping) nativeMask.fill(new Path2D(d));
+        if (nativeMask && chunk.wiping) layer.outline = new Path2D(d);
       }
+    }
+    if (dirty.size && active?.wet) wetTip(active.wet);
+    if (dirty.size && beforeWipe) {
+      nativeMask.globalCompositeOperation = 'copy';
+      nativeMask.drawImage(beforeWipe, 0, 0, width, height);
+      paintNativeWipe(active);
     }
     dirty.clear();
   }
@@ -199,16 +240,21 @@
     const p = sample(x, y, event.timeStamp, event.pressure, event.pointerType, active.last, width, height);
     if (!p) return;
     let chunk = active.chunks.at(-1);
-    if (!chunk || chunk.points.length >= 72) {
+    // End the ribbon with a round cap when a scrub doubles back. Otherwise
+    // the outgoing and returning outlines cross and pinch off the turn.
+    const previous = chunk?.points.at(-2);
+    const turn = previous && (p.x - active.last.x) * (active.last.x - previous.x) * width ** 2
+      + (p.y - active.last.y) * (active.last.y - previous.y) * height ** 2 < 0;
+    if (!chunk || turn || chunk.points.length >= 72) {
       chunk = { points: active.last ? [active.last] : [], wiping: active.wiping,
         paths: active.layers.map(layer => ({ ...layer, path: svg('path', {}, layer.el) })) };
       active.chunks.push(chunk);
     }
     chunk.points.push(p);
+    active.wet?.points.push(p);
     dirty.add(chunk);
-    if (active.wiping) {
-      if (active.last) window.GlassSound?.wipe(x, y, event.pressure || .5);
-    } else window.GlassSound?.stroke(x, y, .8 * p.weight);
+    if (active.wiping) window.GlassSound?.wipe(x, y, p.load, p.time, width);
+    else window.GlassSound?.stroke(x, y, p.load, p.time, width);
     active.last = p;
   }
   function move(event) {
@@ -223,8 +269,12 @@
     flush();
     window.GlassSound?.lift();
     const id = pointer;
-    // Settle the live canvas preview onto the same finished curves used by redo.
-    if (nativeMask && active.wiping) rebuildNativeWipes(visibleInk(edits, cursor).wipes);
+    beforeWipe = null;
+    if (active.wet) {
+      const { wet } = active;
+      wet.fade.finished.then(() => wet.path.remove());
+      active.wet = null;
+    }
     active = null; pointer = null;
     if (surface.hasPointerCapture(id)) surface.releasePointerCapture(id);
   }

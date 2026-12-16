@@ -10,8 +10,8 @@
 }
 .guest-writing { filter: var(--ink-reflection); }
 .guest-writing rect { fill: var(--ink); }
-.guest-body { opacity: .61; }
-html[data-ink="cream"] .guest-body { opacity: .69; }
+.guest-body { opacity: .52; }
+html[data-ink="cream"] .guest-body { opacity: .61; }
 .pane-ink.has-wipes {
   mask-image: var(--wipe-mask, url(#original-ink-mask));
   mask-size: 100% 100%;

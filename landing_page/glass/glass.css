@@ -83,7 +83,7 @@ svg {
 
 .pane {
   --margin-x: clamp(22px, 4.2vw, 80px);
-  --front-return: drop-shadow(.009em .022em .012em color-mix(in srgb, currentColor 15%, transparent));
+  --front-return: drop-shadow(.8px 1.45px .65px color-mix(in srgb, currentColor 14%, transparent));
   --ink-reflection: var(--front-return);
   background: #c6d5dd;
   color: var(--ink);

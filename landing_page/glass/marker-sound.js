@@ -7,7 +7,7 @@
     if (decoded.has(context)) return;
     if (!loading.has(context)) {
       const request = (async () => {
-        const response = await fetch('/glass/tool-foley.wav');
+        const response = await fetch('/glass/tool-foley.wav?v=contact');
         if (!response.ok) throw Error('Could not load glass tool sounds');
         const buffer = await context.decodeAudioData(await response.arrayBuffer());
         decoded.set(context, buffer);
@@ -19,17 +19,26 @@
 
   function createTool(context, wiping, clock = () => context.currentTime) {
     const buffer = decoded.get(context);
-    const start = wiping ? 2.023 : .300, end = wiping ? buffer.duration : 2.023;
-    const output = context.createGain(), drag = context.createGain();
+    // The two friction beds have crossfaded loop points. Keep the field
+    // recording at native pitch and vary the resonance of the loaded tip.
+    const start = wiping ? 1.500 : .300, end = wiping ? buffer.duration : 1.500;
+    const output = context.createStereoPanner(), drag = context.createGain();
+    const fibers = context.createBiquadFilter(), contactTone = context.createBiquadFilter();
+    fibers.type = 'lowpass';
+    fibers.Q.value = -2;
+    contactTone.type = 'peaking';
+    contactTone.Q.value = wiping ? 1.2 : 14;
+    contactTone.gain.value = 0;
     drag.gain.value = 0;
-    drag.connect(output).connect(context.destination);
+    drag.connect(contactTone).connect(fibers).connect(output).connect(context.destination);
     let contact, x, y, lastTime = -Infinity, lastTap = -Infinity, speed, scale = 1;
+    let lastSample, ux = 0, uy = 0, grip = 1, lastDrag = -Infinity;
     let rub, rubEnds = 0, tapIndex = Math.floor(Math.random() * 3);
 
     function land(t, pressure) {
       const hit = context.createBufferSource(), level = context.createGain();
       hit.buffer = buffer;
-      level.gain.value = .11 + .065 * pressure;
+      level.gain.value = .075 + .075 * pressure;
       hit.connect(level).connect(output);
       hit.onended = () => { hit.disconnect(); level.disconnect(); };
       tapIndex = (tapIndex + 1 + Math.floor(Math.random() * 2)) % 3;
@@ -37,19 +46,32 @@
       lastTap = t;
     }
 
-    function move(id, nx, ny, pressure) {
+    function move(id, nx, ny, pressure, sampleTime, pan) {
       const t = clock();
+      // Coalesced pen points share an audio clock tick, but each carries
+      // its own input timestamp. Only the latter measures hand velocity.
+      const at = sampleTime ?? t;
+      if (pan != null) output.pan.setTargetAtTime(pan, t, .028);
       if (id !== contact) {
         // A brief lift inside a handwritten letter barely leaves the pane.
         if (!wiping && (id === 'freehand' || (t - lastTime > .14 && t - lastTap > .27))) land(t, pressure);
-        contact = id; x = nx; y = ny; lastTime = t; speed = 0;
+        contact = id; x = nx; y = ny; lastTime = t; lastSample = at;
+        speed = ux = uy = 0;
+        grip = 1;
         return;
       }
-      const distance = Math.hypot(nx - x, ny - y);
+      const dx = nx - x, dy = ny - y, distance = Math.hypot(dx, dy);
       if (distance < .12) return;
-      const dt = Math.max(.006, t - lastTime);
-      speed += (distance / dt - speed) * (1 - Math.exp(-dt / .045));
-      x = nx; y = ny; lastTime = t;
+      if (at - lastSample > .12) speed = ux = uy = 0;
+      const dt = Math.max(.001, Math.min(.060, at - lastSample));
+      const bend = speed ? (1 - (dx * ux + dy * uy) / distance) * .5 : 0;
+      ux = dx / distance; uy = dy / distance;
+      // When the hand reverses, the compressed fibers spring back before
+      // bending the other way. A broad felt pad takes longer to settle.
+      grip += (1 - grip) * (1 - Math.exp(-dt / (wiping ? .046 : .024)));
+      grip *= 1 - .92 * bend;
+      speed += (distance / dt - speed) * (1 - Math.exp(-dt / .027));
+      x = nx; y = ny; lastTime = lastDrag = t; lastSample = at;
       if (!rub || t >= rubEnds) {
         rub = context.createBufferSource();
         rub.buffer = buffer;
@@ -61,29 +83,39 @@
         source.onended = () => source.disconnect();
         rub.start(t, start + Math.random() * (end - start));
       }
-      // Play the original fibers at the speed they were recorded. Movement
-      // controls contact volume. A held tool falls quiet even without pointerup.
-      const motion = speed / (speed + 180);
-      const level = (wiping ? .010 + .033 * motion : .035 + .15 * motion) * (.76 + .45 * pressure);
+      const motion = grip * speed / (speed + (wiping ? 540 : 235));
+      const load = .46 + .85 * pressure;
+      const across = Math.abs(.37 * ux + .93 * uy);
+      const level = (wiping ? .008 + .17 * motion : .021 + .207 * motion) * load;
+      // The broad felt has a soft lower swish. A chisel tip catches across
+      // its edge and briefly brings out a narrow squeak in the recording.
+      fibers.frequency.setTargetAtTime(wiping ? 670 + 3230 * motion : 1790 + 3210 * motion, t, .014);
+      contactTone.frequency.setTargetAtTime(wiping ? 360 + 1110 * motion : 1390 + 625 * motion + 257 * across, t, .012);
+      contactTone.gain.setTargetAtTime(wiping ? 4 * motion : (2 + 8 * across + 5 * bend) * load, t, .012);
       drag.gain.cancelScheduledValues(t);
-      drag.gain.setTargetAtTime(level, t, wiping ? .020 : .011);
-      drag.gain.setTargetAtTime(0, t + .042, .013);
+      drag.gain.setTargetAtTime(level, t, wiping ? .010 : .007);
+      drag.gain.setTargetAtTime(0, t + .038, wiping ? .019 : .012);
       rubEnds = t + .17;
       rub.stop(rubEnds);
     }
     return {
-      stroke(nx, ny, pressure = .5) { move('freehand', nx, ny, pressure); },
+      stroke(nx, ny, pressure = .5, time, width) {
+        move('freehand', nx, ny, pressure, time == null ? null : time / 1000,
+          width ? .56 * (Math.min(1, Math.max(0, nx / width)) - .5) : 0);
+      },
       trace(path, distance, pathScale) {
         if (contact !== path) {
           const matrix = pathScale == null && path.getScreenCTM();
           scale = pathScale ?? (matrix ? Math.hypot(matrix.a, matrix.b) : 1);
         }
-        move(path, distance * scale, 0, .48);
+        const point = path.getPointAtLength(distance);
+        move(path, point.x * scale, point.y * scale, .48, null, 0);
       },
       lift() {
-        const t = clock();
+        // A one-event flick still gets a short attack before release.
+        const t = Math.max(clock(), lastDrag + .014);
         drag.gain.cancelScheduledValues(t);
-        drag.gain.setTargetAtTime(0, t, .011);
+        drag.gain.setTargetAtTime(0, t, wiping ? .017 : .009);
         contact = null;
       },
       stop() { rub?.stop(); output.disconnect(); drag.disconnect(); },
@@ -164,8 +196,8 @@
   }
   window.GlassSound = {
     light,
-    stroke(x, y, pressure) { contact()?.stroke(x, y, pressure); },
-    wipe(x, y, pressure) { contact(true)?.stroke(x, y, pressure); },
+    stroke(...args) { contact()?.stroke(...args); },
+    wipe(...args) { contact(true)?.stroke(...args); },
     trace(path, distance, scale) { contact()?.trace(path, distance, scale); },
     lift() { pen?.lift(); felt?.lift(); },
   };

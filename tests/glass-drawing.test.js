@@ -43,3 +43,49 @@ test('undo and redo reconstruct both ink layers across swipes, clearing, and rep
   assert.deepEqual(visibleInk(edits, 1), { guest: [pen], wipes: [], cleared: false });
   assert.deepEqual(visibleInk(edits, 0), { guest: [], wipes: [], cleared: false });
 });
+
+test('a scrub sounds on the first move and lifts dye across a soft edge even when it doubles back',
+  {skip: !process.env.GLASS_TEST_URL}, async t => {
+    const browser = await require('playwright').chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce'});
+    await page.goto(new URL('/glass/?weather=0', process.env.GLASS_TEST_URL).href);
+    await page.addStyleTag({content: '.glass-surface { background: white } .glass-surface::before, .glass-surface::after { display: none }'});
+    await page.evaluate(() => {
+      window.contacts = [];
+      window.GlassSound.wipe = (x, y) => window.contacts.push([x, y]);
+    });
+    await page.locator('#glass-pen').click();
+    for (const x of [520, 760]) {
+      await page.mouse.move(x, 410);
+      await page.mouse.down();
+      await page.mouse.move(x, 510, {steps: 15});
+      await page.mouse.up();
+    }
+
+    const column = async x => {
+      const png = await page.screenshot({clip: {x, y: 430, width: 1, height: 60}});
+      return page.evaluate(async bytes => {
+        const image = await createImageBitmap(new Blob([new Uint8Array(bytes)], {type: 'image/png'}));
+        const ctx = new OffscreenCanvas(1, 60).getContext('2d');
+        ctx.drawImage(image, 0, 0);
+        return Array.from(ctx.getImageData(0, 0, 1, 60).data).filter((_, i) => i % 4 === 0);
+      }, [...png]);
+    };
+    const ink = await column(520);
+    await page.locator('#glass-eraser').click();
+    await page.mouse.move(450, 460);
+    await page.mouse.down();
+    await page.mouse.move(760, 460);
+    assert.equal(await page.evaluate(() => window.contacts.length), 2, 'seed the felt position on contact');
+    await page.mouse.move(450, 460);
+    await page.mouse.up();
+    const scrubbed = await column(520);
+    assert.ok((await column(760))[30] > 250, 'the turn of a scrub clears the ink');
+    assert.ok(scrubbed[30] > 250 && ink[30] < 150);
+    assert.ok(scrubbed.filter((r, i) => r > ink[i] + 8 && r < 246).length >= 4, 'partly lifted pigment at the margins');
+    await page.locator('#undo-glass').evaluate(button => button.click());
+    assert.deepEqual(await column(520), ink);
+    await page.locator('#redo-glass').evaluate(button => button.click());
+    assert.deepEqual(await column(520), scrubbed);
+  });

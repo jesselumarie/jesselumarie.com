@@ -50,7 +50,7 @@
   <script src="/glass/sky/stars.js" defer></script>
   <script src="/glass/celestial.js?v=atmosphere" defer></script>
   <script src="/glass/landscape.js?v=alpha" defer></script>
-  <script src="/glass/weather.js?v=sightings" defer></script>
+  <script src="/glass/weather.js?v=holiday-notepad" defer></script>
   <script src="/glass/rain.js?v=instant" defer></script>
   <script src="/glass/lightning.js?v=sill-light" defer></script>
   <script src="/glass/snow.js?v=wind" defer></script>
@@ -353,6 +353,21 @@
         <div class="preview-actions">
           <button id="play-day" type="button" aria-pressed="false" title="Play one Boulder day in one minute">Play day</button>
           <button id="watch-sunset" type="button" aria-pressed="false" title="Preview a partly cloudy ridge sunset. Uses a nearby date if it sets outside this window.">Watch sunset</button>
+          <div class="holiday-actions" role="group" aria-label="Holiday previews">
+            <span>Halloween</span><span>Christmas</span>
+            <button type="button" data-holiday="witch" aria-label="Preview Halloween witch">
+              <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M8 15Q14 9 14 4l9-2-5 4 5 10M10 12q4 2 11 0M9 15C-11 18 11 22 26 19Q35 16 22 15q-6 3-13 0Z"/></svg>
+              Witch
+            </button>
+            <button type="button" data-holiday="reflection" aria-label="Preview Halloween visitor with lights out">
+              <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M20 3C8-1 3 14 12 19q8 4 12-5C14 17 12 6 20 3ZM24 4v6m-3-3h6M6 4v3M4.5 5.5h3"/></svg>
+              Visitor
+            </button>
+            <button type="button" data-holiday="santa" aria-label="Preview Santa’s Christmas sleigh">
+              <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M5 14C7 6 12 1 18 2q7 1 9 9-4-4-9-4m1 0 3 7M5 14q8-2 16 0c3 0 4 6 0 5Q11 18 4 20q-4-1 1-6Z"/><circle cx="27" cy="13" r="2.5"/></svg>
+              Santa
+            </button>
+          </div>
           <button id="reset-live" type="button">Back to live</button>
         </div>
         <div class="notepad-light">

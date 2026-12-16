@@ -443,6 +443,24 @@
     setPlaying(startDay);
     paint();
   });
+  function closeNotepad() {
+    if (!menu.open) return;
+    menu.open = false;
+    menu.querySelector('summary').focus({ preventScroll: true });
+  }
+  for (const button of menu.querySelectorAll('[data-holiday]')) {
+    button.addEventListener('click', () => {
+      const { time, weather } = daylight.holidays.get(button.dataset.holiday);
+      sunsetPreview = null;
+      setPlaying(false);
+      day = previewDay(time);
+      previewMinute = minuteOnDay(day, time);
+      weatherSelect.value = weather;
+      closeNotepad();
+      paint();
+      window.GlassHolidays.replay();
+    });
+  }
   function watchSunset(autoplay = true) {
     if (sunsetPreview && playing) { setPlaying(false); return; }
     if (!project) return;
@@ -454,10 +472,7 @@
     day = match.day;
     if (!resume) previewMinute = match.start;
     if (!resume) weatherSelect.value = '2';
-    if (menu.open) {
-      menu.open = false;
-      menu.querySelector('summary').focus({ preventScroll: true });
-    }
+    closeNotepad();
     paint();
     setPlaying(autoplay);
   }
@@ -533,7 +548,8 @@
   menu.inert = false;
   const query = new URLSearchParams(location.search);
   if (query.has('debug')) menu.open = true;
-  if (daylight.previewTime && query.has('holiday')) weatherSelect.value = query.get('holiday') === 'reflection' ? '0' : '2';
+  const holiday = daylight.holidays.get(query.get('holiday'));
+  if (holiday) weatherSelect.value = holiday.weather;
   if (previews.has(query.get('weather'))) weatherSelect.value = query.get('weather');
   update();
   if (query.has('sunset')) watchSunset(!matchMedia('(prefers-reduced-motion: reduce)').matches);

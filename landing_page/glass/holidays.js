@@ -20,6 +20,7 @@
   const glass = document.querySelector('.glass-surface');
   const still = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
   let season, active, preview, sun, direct, image, canvas, timer, frame;
+  let restoreLight;
 
   function clear() {
     clearTimeout(timer);
@@ -27,6 +28,8 @@
     canvas?.remove();
     canvas = null;
     glass.classList.remove('visitor');
+    restoreLight?.();
+    restoreLight = null;
   }
 
   function schedule(first) {
@@ -35,13 +38,27 @@
     timer = setTimeout(show, wait);
   }
 
-  function refresh() {
-    const next = document.hidden || still.matches ? null : season;
-    if (active === next) return;
+  function refresh(replay = false) {
+    const next = document.hidden || (still.matches && !replay) ? null : season;
     clear();
     active = next;
     image = null;
-    if (active && active !== 'visitor') schedule(true);
+    if (!active) return;
+    if (active === 'visitor') {
+      if (replay) {
+        restoreLight = window.GlassRoom.lightsOut();
+        visit();
+      }
+    } else if (replay) show();
+    else schedule(true);
+  }
+
+  function visit() {
+    // Wait for the room lamps to fade before the moonlit room becomes visible.
+    timer = setTimeout(() => {
+      glass.classList.add('visitor');
+      timer = setTimeout(clear, 8000);
+    }, 500);
   }
 
   function fly(ctx, elapsed, t, direction, altitude) {
@@ -131,28 +148,31 @@
       frame = requestAnimationFrame(animate);
     }
     sky.querySelector('.scenery-weather').before(canvas);
-    animate(start);
+    if (still.matches) {
+      fly(ctx, duration * .44, .44, direction, altitude);
+      timer = setTimeout(clear, 10000);
+    } else animate(start);
   }
 
-  still.addEventListener('change', refresh);
-  document.addEventListener('visibilitychange', refresh);
+  still.addEventListener('change', () => refresh());
+  document.addEventListener('visibilitychange', () => refresh());
   window.GlassHolidays = {
+    replay() { refresh(true); },
     update(month, day, lighting, transmission, simulating) {
       sun = lighting;
       direct = transmission;
+      const next = sighting(month, day, sun.light);
+      const backToLive = preview && !simulating;
       preview = simulating;
-      season = sighting(month, day, sun.light);
-      refresh();
+      if (next !== season || backToLive) {
+        season = next;
+        refresh();
+      }
     },
     power(on) {
       if (active !== 'visitor') return;
       clear();
-      // Wait until the room lamps have faded. A saved off state never
-      // calls this hook, even when the sky is already dark on arrival.
-      if (!on) timer = setTimeout(() => {
-        glass.classList.add('visitor');
-        timer = setTimeout(clear, 8000);
-      }, 500);
+      if (!on && !still.matches) visit();
     },
   };
 })();

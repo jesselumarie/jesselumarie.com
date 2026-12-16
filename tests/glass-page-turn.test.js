@@ -17,11 +17,11 @@ test('the ribbon stays sewn to the spine while the loose end lifts, reverses and
     const target = await button.boundingBox();
     const ribbon = page.locator('.book-ribbon');
     assert.ok(await ribbon.evaluate(el => !el.closest('button')), 'fabric belongs to the binding');
-    const ends = () => ribbon.evaluate(el => {
+    const ends = () => ribbon.evaluate((el, top) => {
       const box = el.getBoundingClientRect();
       const {width, height} = el;
       const pixels = el.getContext('2d').getImageData(0, 0, width, height).data;
-      let start, bottom;
+      let start, bottom, root;
       for (let y = 0; y < height; y++) {
         let count = 0, xSum = 0;
         for (let x = 0; x < width; x++) {
@@ -31,21 +31,26 @@ test('the ribbon stays sewn to the spine while the loose end lifts, reverses and
         if (!count) continue;
         if (start && bottom !== y - 1) throw Error('gap in the ribbon');
         start ??= {x: box.x + box.width * xSum / count / width, y: box.y + box.height * y / height};
+        if (Math.abs(box.y + box.height * y / height - top) <= 1) root = box.x + box.width * xSum / count / width;
         bottom = y;
       }
-      return {start, tip: box.y + box.height * bottom / height};
-    });
+      return {start, root, tip: box.y + box.height * bottom / height};
+    }, paper.y);
     const rest = await ends();
     assert.ok(Math.abs(rest.start.x - paper.x) < 4 && Math.abs(rest.start.y - paper.y) < 5);
     assert.ok(rest.tip > paper.y + paper.height + 9 && rest.tip < height);
     const x = paper.x + paper.width - 6, y = paper.y + paper.height * .75;
     await page.mouse.move(x, y);
     await page.mouse.down();
-    for (const fraction of [.18, .48, .75, .48]) {
+    for (const fraction of [.10, .36, .48, .67, .48, .10]) {
       await page.mouse.move(x - paper.width * fraction, y);
       const moving = await ends();
-      assert.deepEqual(moving.start, rest.start);
-      if (fraction === .48) assert.ok(moving.tip < rest.tip - 25);
+      assert.ok(Math.abs(moving.root - paper.x) < 4, 'sewing stays on the spine');
+      if (fraction === .10) assert.ok(moving.tip < rest.tip - 25 && moving.tip > paper.y + 30);
+      else {
+        assert.ok(moving.tip <= paper.y + 2, 'the page must clear the tape as it crosses the spine');
+        assert.ok(moving.start.y < paper.y - 5, 'the fold should be visible over the headband');
+      }
     }
     assert.deepEqual(await button.boundingBox(), target);
     assert.equal(await page.locator('.book-strip-face .book-card').first().evaluate(el => el.offsetTop), top);

@@ -85,3 +85,30 @@ test('the handmade Game Boy opens face-on and its physical controls operate the 
   await page.getByRole('button', {name: 'B: Put down'}).click();
   await page.waitForFunction(() => document.activeElement.id === 'sill-gameboy');
 });
+
+test('the Game Boy rises from Howdy and replaces its contact shadow only on landing', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 1280, height: 800}, reducedMotion: 'no-preference'});
+  await page.route('https://lumarie.family/**', route => route.fulfill({body: 'Family timeline'}));
+  await page.goto(new URL('/glass/?weather=0', process.env.GLASS_TEST_URL).href);
+  const where = await page.evaluate(() => {
+    const game = document.getElementById('sill-gameboy');
+    const face = game.querySelector('.gb-model').getBoundingClientRect();
+    game.click();
+    const shell = document.querySelector('.gb-shell');
+    for (const animation of shell.getAnimations()) {
+      animation.pause();
+      animation.currentTime = 0;
+    }
+    const held = shell.querySelector('.gb-model').getBoundingClientRect();
+    return [held.x - face.x, held.y - face.y, held.width - face.width];
+  });
+  assert.ok(where.every(delta => Math.abs(delta) < 2), 'the held face starts at the resting pose');
+  await page.evaluate(() => document.querySelector('.gb-shell').getAnimations().forEach(a => a.finish()));
+  await page.locator('.gb-actions [data-close]').click();
+  assert.equal(await page.locator('#sill-gameboy .sill-footprint').isVisible(), false);
+  await page.locator('.gb-dialog').waitFor({state: 'detached'});
+  assert.equal(await page.locator('#sill-gameboy .sill-footprint').isVisible(), true);
+  assert.equal(await page.locator('.gb-sill-case').evaluate(el => getComputedStyle(el).opacity), '1');
+});

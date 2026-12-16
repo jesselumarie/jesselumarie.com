@@ -124,8 +124,10 @@ Without one, Glass uses the base ridge. Snow can still fall in front of it.
 
 ### Glass instant photos
 
-The camera develops a JPEG locally. Only **Send to Jesse** posts that same file
-to the photo relay. The site deploy is separate from the `glass-instant`
+Taking a photo and writing on the back stay local until **Send to Jesse**.
+The relay accepts the original JPEG or a JSON body with the base64 photo and
+a plain-text message of up to 280 characters. The note goes in the email body.
+The site deploy is separate from the `glass-instant`
 CloudFormation stack in `us-east-1`. To update the relay, set `ZONE` to the
 public Route 53 zone ID for jesselumarie.com and `INBOX` to the verified SES
 recipient. Use credentials for the site's AWS account.
@@ -140,4 +142,4 @@ After initial creation, check that SES verified `prints.jesselumarie.com` and
 that `PhotoUrl` matches the URL in `landing_page/glass/instant.js`. The endpoint
 is public. Its role restricts mail to one sender and recipient. DynamoDB holds
 expiring counters for a daily hash of the source IP (1 per minute, 4 per hour)
-and a total of 30 per UTC day. The relay keeps no copy of the photos.
+and a total of 30 per UTC day. The relay keeps no copy of the photos or notes.

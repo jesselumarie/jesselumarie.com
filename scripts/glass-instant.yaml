@@ -71,6 +71,7 @@ Resources:
         ZipFile: |
           import base64
           import hashlib
+          import json
           import os
           import time
           from email.message import EmailMessage
@@ -115,9 +116,28 @@ Resources:
                   return {'statusCode': 404}
               if headers.get('origin') != 'https://jesselumarie.com':
                   return {'statusCode': 403}
-              if headers.get('content-type') != 'image/jpeg' or not event.get('isBase64Encoded'):
-                  return {'statusCode': 415}
-              image = base64.b64decode(event.get('body') or '')
+              kind = headers.get('content-type', '').split(';')[0]
+              body = event.get('body') or ''
+              message = ''
+              try:
+                  if kind == 'application/json':
+                      if event.get('isBase64Encoded'):
+                          body = base64.b64decode(body, validate=True)
+                      if len(body) > 1204000:
+                          return {'statusCode': 400}
+                      data = json.loads(body)
+                      if not isinstance(data, dict) or not isinstance(data.get('message'), str):
+                          return {'statusCode': 400}
+                      message = data['message'].strip()
+                      if len(message) > 280 or '\0' in message:
+                          return {'statusCode': 400}
+                      message.encode('utf-8')
+                      body = data.get('photo')
+                  elif kind != 'image/jpeg' or not event.get('isBase64Encoded'):
+                      return {'statusCode': 415}
+                  image = base64.b64decode(body, validate=True)
+              except (ValueError, TypeError, RecursionError):
+                  return {'statusCode': 400}
               if not photo(image):
                   return {'statusCode': 400}
 
@@ -138,7 +158,10 @@ Resources:
               note['From'] = 'Glass Camera <camera@prints.jesselumarie.com>'
               note['To'] = os.environ['INBOX']
               note['Subject'] = 'A print from the Flatirons window'
-              note.set_content('Someone took this picture of your window at jesselumarie.com/glass/.')
+              text = 'Someone took this picture of your window at jesselumarie.com/glass/.'
+              if message:
+                  text += '\n\nOn the back of the print\n\n' + message
+              note.set_content(text)
               note.add_attachment(image, maintype='image', subtype='jpeg', filename='flatirons.jpg')
               try:
                   mail.send_raw_email(RawMessage={'Data': note.as_bytes()})

@@ -16,8 +16,8 @@
 #sill-camera {
   --setback: calc(.31 * var(--sill));
   --prop-thickness: calc(.32 * var(--sill));
-  --foot-width: 85%;
-  --foot-depth: calc(.11 * var(--sill));
+  --foot-width: 92%;
+  --foot-depth: clamp(3px, .058 * var(--sill), 6px);
   --lamp-skew: 34deg;
   width: min(9.1vw, calc(1.08 * var(--sill)));
   min-width: 50px;
@@ -31,7 +31,16 @@
   --highlight: radial-gradient(ellipse 54% 12% at var(--key-x) 11%, rgb(255 245 222 / calc(.73 * var(--specular))), transparent);
   --shade: linear-gradient(171deg, transparent 57%, #25192a38);
 }
-#sill-camera .sill-footprint { border-radius: 20% 17% 35% 40%; transform: translateY(7%) rotate(3deg); }
+/* The right feet recede up the shelf. Rotate about the near left foot. */
+#sill-camera .sill-footprint {
+  border-radius: 48%;
+  --sun-run: clamp(1px, calc(1px + .13 * var(--height) * var(--sill-shadow-y, 0)), .048 * var(--sill));
+  transform-origin: left center;
+  transform: translateY(37%) rotate(-1.6deg);
+  background: radial-gradient(ellipse closest-side, #151322da 46%, #211822b8 82%, transparent);
+  box-shadow: 0 1px 3px #19121f78;
+}
+#sill-camera[data-square] .sill-footprint { transform: translateY(48%) rotate(-3.4deg); }
 #sill-camera[data-square] { width: min(10.8vw, calc(1.38 * var(--sill))); }
 @media (max-width: 640px) {
   #sill-camera { width: 100%; margin: 0; }
@@ -80,19 +89,107 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
 }
 #instant-close svg { width: 24px; height: 24px; stroke-width: 1.7; }
 .instant-camera, .viewfinder { display: none; pointer-events: none; }
+#instant[data-step="aim"] { cursor: crosshair; }
+#instant[data-step="aim"]::backdrop { background: none; backdrop-filter: none; }
+#instant[data-step="aim"]::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, #0b0d15ad, transparent 18%);
+}
+#instant #instant-shutter {
+  position: absolute;
+  left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: clamp(58px, 8vmin, 74px); aspect-ratio: 1;
+  display: none;
+  border: 3px solid #fffef9;
+  border-radius: 50%;
+  background: #191817aa;
+  box-shadow: 0 2px 8px #10131d7a, 0 0 0 1px #25263666;
+}
+#instant[data-step="aim"] #instant-shutter { display: block; }
+#instant-shutter::after {
+  content: ""; position: absolute; inset: 4px; border-radius: inherit;
+  background: linear-gradient(155deg,#fff,#f8f6ef 64%,#dfddd8);
+  box-shadow: inset 0 -2px 2px #89888a55;
+}
+#instant-shutter:active::after { transform: scale(.89); }
+#instant[data-step="aim"] .viewfinder {
+  display: grid; place-items: center;
+  position: absolute; inset: 9% 8% max(17%, 90px);
+  border: 2px solid #fffffff2;
+  clip-path: polygon(0 0, 6% 0, 6% 1%, 94% 1%, 94% 0, 100% 0, 100% 8%, 99% 8%, 99% 92%, 100% 92%, 100% 100%, 94% 100%, 94% 99%, 6% 99%, 6% 100%, 0 100%, 0 92%, 1% 92%, 1% 8%, 0 8%);
+}
+.viewfinder i {
+  width: clamp(48px, 10vmin, 104px); aspect-ratio: 1;
+  border: 2px solid #61ff97; border-radius: 4px;
+  box-shadow: 0 0 3px #1014186b, inset 0 0 3px #10141842;
+}
 .instant-review {
   display: grid;
   justify-items: center;
   gap: clamp(14px, 3vh, 30px);
   padding: 8px;
 }
-#instant-print {
-  display: block; max-width: min(86vw, 920px); max-height: min(70dvh, 850px);
-  transform: rotate(-1.8deg);
+.instant-film {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(1300px) rotate(-1.8deg) rotateY(0deg);
   border-radius: 2px;
   box-shadow: inset 0 0 0 1px #ffffff5e, 0 1px 0 #c4bdae, 0 2px 0 #b2ad9f, 0 10px 20px #0b0d1238, 0 26px 50px #080a125e;
+}
+.instant-film[data-back] { transform: perspective(1300px) rotate(1.3deg) rotateY(180deg); }
+/* The development filter flattens the two faces in WebKit. Mount the
+   reverse face only once the print has cleared the rollers. */
+#instant:not([data-step="ready"]) #instant-back { display: none; }
+#instant #instant-front, #instant-back {
+  border-radius: inherit;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+#instant #instant-front { display: block; padding: 0; min-height: 0; background: none; }
+#instant-print {
+  display: block; max-width: min(86vw, 920px); max-height: min(70dvh, 850px);
+  border-radius: inherit;
   user-select: none;
 }
+#instant-back {
+  position: absolute; inset: 0;
+  display: grid; grid-template-rows: auto 1fr auto;
+  container-type: inline-size;
+  transform: rotateY(180deg);
+  padding: 11% 8% 5%;
+  color: #fff9e4;
+  background: var(--surface-grain), linear-gradient(128deg, #38383a, #1a1a1b 48%, #262627);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 0 0 1px #ddd9c9, inset 0 0 0 5px #10101388;
+}
+#instant-back::before {
+  content: ""; position: absolute; inset: 2% 2% auto; height: 4%;
+  background: repeating-linear-gradient(#0003 0 1px, transparent 1px 3px), linear-gradient(#121114,#363638);
+  box-shadow: 0 1px 0 #ffffff32, 0 2px 2px #0006;
+}
+#instant-back label {
+  font: 550 clamp(11px, 3.2cqw, 14px) ui-monospace, monospace;
+  color: #e3d9be; text-transform: uppercase; letter-spacing: .14em;
+  margin-bottom: 3%;
+}
+#instant-message {
+  font: clamp(17px, 6cqw, 27px)/1.6 "Window Hand", "Marker Felt", cursive;
+  width: 100%; height: 100%; min-height: 0; min-width: 0;
+  margin: 0; padding: 0; resize: none;
+  border: 0; border-radius: 0;
+  color: inherit; caret-color: #ffdb86;
+  background: repeating-linear-gradient(transparent 0 calc(1.6em - 1px), #fffaea26 calc(1.6em - 1px) 1.6em);
+  scrollbar-width: thin;
+}
+#instant-message::placeholder { color: #fffae79c; }
+#instant #instant-message:focus-visible { outline: none; }
+.film-seal {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 5%; color: #dad2b9;
+  font: 11px ui-monospace, monospace;
+}
+.film-seal span:first-child { font: 650 clamp(16px, 6cqw, 26px) system-ui; letter-spacing: -.06em; }
 .instant-actions {
   display: flex;
   align-items: center;
@@ -107,11 +204,11 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
 #instant #instant-send:hover { background: #ffdfbd; }
 #instant button:disabled { opacity: .58; cursor: default; }
 #instant-status { margin: 0; min-height: 1.35em; text-align: center; max-width: min(90vw, 38em); font-size: 14px; text-shadow: 0 1px 3px #10131b; }
-#instant:is([data-step="focus"],[data-step="shutter"]) .instant-review,
+#instant:is([data-step="aim"],[data-step="shutter"]) .instant-review,
 #instant[data-step="eject"] :is(.instant-actions, #instant-status) { visibility: hidden; }
-#instant[data-step="failed"] :is(#instant-print, #instant-save, #instant-send) { display: none; }
+#instant[data-step="failed"] :is(.instant-film, #instant-flip, #instant-save, #instant-send) { display: none; }
 @media (max-width: 420px) {
-  #instant button, #instant a { padding-inline: 12px; }
+  #instant button, #instant a { padding-inline: clamp(7px, 2.6vw, 11px); }
   #instant { font-size: 14px; }
   #instant-print { max-height: min(67dvh, calc(100dvh - 212px)); }
   .instant-review { padding-top: 24px; }
@@ -119,41 +216,57 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
 @media (max-height: 560px) {
   #instant-print { max-height: calc(100dvh - 144px); max-width: 75vw; }
   .instant-review { gap: 10px; }
+  #instant #instant-shutter { left: auto; right: max(15px, env(safe-area-inset-right)); bottom: 50%; transform: translateY(50%); }
+  #instant[data-step="aim"] .viewfinder { inset: 10% 12%; }
+  #instant-back { padding: 7% 7% 2%; }
+  #instant-back label { margin-bottom: 1%; }
+  #instant-message { font-size: 16px; }
+  .film-seal { padding-top: 1%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #instant[data-step="focus"]::backdrop {
-    background: transparent;
+  #instant[data-step="aim"]:not([data-retake])::backdrop {
     animation: focus-glass 1.76s ease-out both;
+  }
+  #instant[data-step="aim"]:not([data-retake]) #instant-shutter { animation: shutter-in .25s 1.14s both; }
+  #instant[data-step="ready"] .instant-film { transition: transform .55s cubic-bezier(.32,0,.22,1); }
+  #instant[data-step="ready"] .instant-film[data-back] { animation: flick-print .55s ease-out both; }
+  #sill-camera[data-return]::before { animation: put-camera .36s cubic-bezier(.21,.7,.3,1) both; }
+  #sill-camera[data-return] .sill-footprint { animation: shutter-in .13s .21s both; }
+  @keyframes put-camera {
+    from { transform: translate(9%,-75%) rotate(6deg) scale(1.38); opacity: 0; }
+    46% { opacity: 1; }
+    87% { transform: translate(0,1.2%) rotate(-1deg); }
+    to { transform: translateZ(0); }
+  }
+  @keyframes shutter-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes flick-print {
+    0%, 100% { rotate: 0deg; translate: 0 0; }
+    19% { rotate: -3deg; translate: -1% -2%; }
+    58% { rotate: 2deg; translate: 0 -4%; }
+    86% { rotate: -1deg; }
   }
   .instant-camera {
     position: absolute; z-index: 2;
     left: 50%; width: var(--camera-width);
     filter: drop-shadow(0 24px 21px #0a0c164d);
   }
-  #instant[data-step="focus"] .instant-camera {
+  #instant[data-step="aim"]:not([data-retake]) .instant-camera {
     display: block; top: 50%;
     aspect-ratio: var(--instax-body);
     background: var(--instax-off) center / contain no-repeat;
     animation: pick-camera 1.23s cubic-bezier(.32,0,.38,1) both;
   }
-  #instant[data-step="focus"] .instant-camera::after {
+  #instant[data-step="aim"] .instant-camera::after {
     content: ""; position: absolute; inset: 0;
     background: var(--instax-front) center / contain no-repeat;
     animation: extend-lens .1s .5s both;
   }
-  #instant[data-step="focus"] .viewfinder {
-    display: grid; place-items: center;
-    position: absolute; inset: 11% 9% 17%;
+  #instant[data-step="aim"]:not([data-retake]) .viewfinder {
     animation: find-frame 1.78s both;
-    border: 2px solid #fffffff2;
-    border-image: linear-gradient(#fff,#fff) 1;
-    clip-path: polygon(0 0, 6% 0, 6% 1%, 94% 1%, 94% 0, 100% 0, 100% 8%, 99% 8%, 99% 92%, 100% 92%, 100% 100%, 94% 100%, 94% 99%, 6% 99%, 6% 100%, 0 100%, 0 92%, 1% 92%, 1% 8%, 0 8%);
   }
-  .viewfinder i {
-    width: clamp(48px, 10vmin, 104px); aspect-ratio: 1;
-    border: 2px solid currentColor; border-radius: 4px;
-    box-shadow: 0 0 3px #1014186b, inset 0 0 3px #10141842;
+  #instant:not([data-retake]) .viewfinder i {
+    border-color: currentColor;
     animation: lock-focus 1.78s both;
   }
   #instant[data-step="shutter"]::after {
@@ -173,11 +286,12 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
     z-index: 3;
     animation: film-guide 1.88s step-end both;
   }
-  #instant[data-step="eject"] #instant-print {
+  #instant[data-step="eject"] .instant-film {
     --angle: 0deg;
+    pointer-events: none;
     animation: feed-paper 1.88s both;
   }
-  #instant[data-step="eject"] #instant-print[data-wide] { --angle: 90deg; }
+  #instant[data-step="eject"] .instant-film[data-wide] { --angle: 90deg; }
   @keyframes film-guide {
     from { clip-path: inset(-100vmax -100vmax var(--slot-stop)); }
     61%, to { clip-path: none; }
@@ -211,6 +325,8 @@ body:has(#instant[open]) #sill-camera { visibility: hidden; }
     93%, to { transform: translate(-50%, 54vh); }
   }
   @keyframes feed-paper {
+    0%, 15% { opacity: 0; }
+    16% { opacity: 1; }
     0%, 16% {
       transform: translate(var(--slot-x), calc(var(--slot-y) + var(--half-sheet))) rotate(var(--angle)) scale(var(--slot-scale));
       filter: contrast(.07) saturate(.1) brightness(1.81);

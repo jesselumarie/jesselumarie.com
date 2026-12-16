@@ -265,6 +265,7 @@ body {
   margin-bottom: calc(var(--setback) - var(--tool-padding));
 }
 .sill-marker {
+  --held-angle: -36deg;
   --lamp-skew: -23deg;
   --setback: calc(.38 * var(--sill));
   --foot-width: 88%;
@@ -352,8 +353,8 @@ body {
 }
 .sill-gameboy .sill-footprint {
   border-radius: 12% / 50%;
-  box-shadow: 0 .35cqw .65cqw #060910b8, 0 -.45cqw 1.5cqw #060917a8;
-  background: #08090cd9;
+  box-shadow: 0 -.35cqw .95cqw #06091794;
+  background: #08090cc4;
 }
 body:has(#glass-book[open]) .sill-book { visibility: hidden; }
 body:has(#glass-book[open]:not([data-carry="down"])) .sill-gameboy {
@@ -459,8 +460,9 @@ body:has(#glass-book[open]:not([data-carry="down"])) .sill-gameboy {
   container-type: inline-size;
   pointer-events: none;
   transform: var(--prop-pose);
-  --case-light: brightness(var(--prop-light)) sepia(calc(.24 * var(--warm-reveal) + .15 * var(--room-spill)))
-    drop-shadow(.55cqw .8cqw .95cqw #0608198f);
+  /* Only the footprint receives light on the cloth. A second drop shadow
+     on the case would spill beyond the cover and down the spine. */
+  --case-light: brightness(var(--prop-light)) sepia(calc(.24 * var(--warm-reveal) + .15 * var(--room-spill)));
   filter: var(--case-light);
 }
 .gb-sill-case::before {
@@ -499,18 +501,20 @@ body:has(#glass-book[open]:not([data-carry="down"])) .sill-gameboy {
   width: 58%; left: 50%; top: 27%;
   transform: translate(-50%, -50%) perspective(530cqw) rotateX(var(--gb-pitch)) rotateZ(-90deg);
 }
-.sill-tools .sill-gameboy:focus-visible { outline: none; }
-.sill-gameboy:focus-visible .gb-sill-case {
+.sill-stack .sill-prop.sill-gameboy:focus-visible { outline: none; }
+@media (hover: hover) {
+  .sill-gameboy:hover .gb-sill-case { filter: var(--case-light) brightness(1.08); }
+}
+.sill-tools .sill-gameboy:focus-visible .gb-sill-case {
   /* Trace the visible silhouette; the extra touch area above it stays clear. */
   filter: var(--case-light) drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white)
     drop-shadow(0 1px 0 white) drop-shadow(0 -1px 0 white)
     drop-shadow(1px 1px 0 #153e8a) drop-shadow(-1px -1px 0 #153e8a);
 }
 @media (forced-colors: active) {
-  .sill-tools .sill-gameboy:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .sill-stack .sill-prop.sill-gameboy:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
-body:has(.gb-dialog[open]) .sill-gameboy .sill-footprint,
-body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
+body:has(.gb-dialog[open]) .sill-gameboy { visibility: hidden; }
 
 @media (max-width: 640px) {
   .sill-tools {
@@ -546,13 +550,16 @@ body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
   .sill-eraser { grid-column: 4; --setback: calc(.66 * var(--sill)); }
   .sky-debug { grid-column: 5; --setback: calc(.63 * var(--sill)); }
   .sill-tools > .sill-marker {
+    /* The front tool passes above both rear objects during pickup. */
+    z-index: 1;
     grid-column: 4 / 6;
     justify-self: center;
     width: 84%;
     --setback: calc(.29 * var(--sill));
-    /* Keep the grip where it is and extend its hit area to the front lip. */
+    /* Reach the front lip without stealing taps from the rear tools. */
     --tool-padding: var(--setback);
-    height: calc(var(--tool-height) + var(--setback) - 8px);
+    height: max(44px, calc(.56 * var(--sill)));
+    grid-template-rows: minmax(0, 1fr);
   }
 }
 
@@ -582,10 +589,8 @@ body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
   .sill-book:is(:hover, :focus-visible)::before {
     --highlight: linear-gradient(107deg,transparent 4%,#ffdaa97a 36%,transparent 71%);
   }
-  .sill-tools .sill-prop:not(.sill-moogle, .sill-book):hover {
-    --contact-ink: .23;
-    --prop-lift: 2px;
-    --lift-angle: -2deg;
+  .sill-tools :is(.sill-marker, .sill-eraser)[aria-pressed="false"]:hover {
+    --specular: .72;
   }
 }
 .sill-tools .sill-prop:focus-visible {
@@ -594,10 +599,23 @@ body:has(.gb-dialog[open]) .gb-sill-case { opacity: 0; }
   border-radius: 5px;
 }
 
-.sill-tools .sill-prop[aria-pressed="true"], .sill-tools details[open] > .sill-prop {
-  --contact-ink: .15;
-  --prop-lift: 4px;
-  --lift-angle: -5deg;
+/* Keep the empty place tappable. The shadow stays on the shelf as the
+   tool tilts up, then comes back into contact just before it settles. */
+.sill-tools :is(.sill-marker, .sill-eraser)::before { pointer-events: none; }
+.sill-tools .sill-prop[aria-pressed="true"]::before {
+  transform: translate3d(4%, calc(-.54 * var(--sill)), 0) rotate(var(--held-angle, -16deg)) scale(1.17);
+  opacity: 0;
+}
+.sill-tools .sill-prop[aria-pressed="true"] .sill-footprint { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .sill-tools :is(.sill-marker, .sill-eraser)::before {
+    transition: transform 310ms cubic-bezier(.25,.56,.49,1.22), opacity 130ms ease-out, filter 160ms ease-out;
+  }
+  .sill-tools .sill-prop[aria-pressed="true"]::before {
+    transition: transform 235ms cubic-bezier(.37,0,.22,1), opacity 130ms 85ms ease-in;
+  }
+  :is(.sill-marker, .sill-eraser) .sill-footprint { transition: opacity 110ms 85ms ease-in; }
+  .sill-tools .sill-prop[aria-pressed="true"] .sill-footprint { transition: opacity 115ms ease-out; }
 }
 
 @media (forced-colors: active) {

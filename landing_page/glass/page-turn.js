@@ -34,40 +34,43 @@
   // A single length of grosgrain. Integrate from the sewing at the head
   // of the spine. Bending the free end toward the reader shortens only its
   // projection. The first stitches never move.
-  function drawRibbon(canvas, turn = 0, rise = 0, sweep = 0) {
+  function drawRibbon(canvas, fold = 0, sweep = 0) {
+    if (fold === 1 && canvas.hasAttribute('data-tucked')) return;
     const ctx = canvas.getContext('2d');
     const scale = Math.min(devicePixelRatio, 2);
-    const h = canvas.height / scale, w = canvas.width / scale;
+    const overhang = parseFloat(getComputedStyle(canvas).getPropertyValue('--overhang'));
+    const h = canvas.height / scale - overhang, w = canvas.width / scale;
     const tape = Math.min(14, Math.max(7, h * .016));
-    const fold = Math.sin(Math.PI * turn) * (.64 + .36 * rise);
+    const lift = Math.sin(Math.PI * fold);
+    canvas.toggleAttribute('data-tucked', fold === 1);
     const count = 88, step = h / count;
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+    ctx.setTransform(scale, 0, 0, scale, 0, overhang * scale);
+    ctx.clearRect(0, -overhang, w, h + overhang);
     const points = [];
     let y = 0, z = 0, x = w / 2;
     for (let i = 0; i <= count; i++) {
       const s = i / count;
-      // The wave reaches the tip after it passes the shoulder, on both
-      // forward and reverse drags. The stitched end never slides sideways.
+      // Start with the free end. The last bend carries the tab up over the
+      // headband, where the rest of the tape drops behind the boards.
       const loose = Math.max(0, s - .032);
-      const wave = fold * Math.min(1, loose * 6) * Math.sin(Math.PI * (turn - .19 * s));
       const drape = tape * (1 - Math.exp(-9 * s)) * (.79 + .32 * s + .24 * Math.sin(7 * s) + .15 * s ** 16);
-      const flutter = Math.sin(4.7 * turn - 2 * s + .5) + .33 * Math.sin(18 * turn - 5 * s) * s ** 7;
-      const next = w / 2 + drape + fold * sweep * loose * flutter;
-      const angle = wave * (.28 + 1.46 * Math.sin(s ** 3 * Math.PI * .91));
+      const next = w / 2 + drape + lift * sweep * loose * Math.sin(3 * s + fold);
+      const angle = 2.18 * fold + lift * (.92 * s - .36);
       if (i) {
         const length = Math.sqrt(Math.max(0, step * step - (next - x) ** 2));
         y += length * Math.cos(angle);
         z += length * Math.sin(angle);
       }
       x = next;
-      const twist = .42 * Math.exp(-16 * s) + .23 * Math.sin(8 * s) + wave * Math.sin(s * 5 - turn * 8);
+      const twist = .42 * Math.exp(-16 * s) + .23 * Math.sin(8 * s) + lift * Math.sin(s * 5 - fold * 8);
       const radius = tape * .5 * Math.cos(twist) * (1 + z / (h * 4));
       points.push({x, y, z, radius, twist, angle});
+      if (y < -overhang) break;
     }
 
     // Contact shadow fades as the cloth peels off the paper.
     ctx.save();
+    ctx.globalAlpha = 1 - fold;
     ctx.lineWidth = tape * .98;
     ctx.filter = 'blur(' + scale * (1 + 6 * fold) + 'px)';
     ctx.beginPath();
@@ -80,7 +83,10 @@
     ctx.strokeStyle = shadow;
     ctx.stroke();
     ctx.restore();
-    for (let i = 1; i <= count; i++) {
+    // A fixed seam joins the moving strip to the headband, even edge on.
+    ctx.fillStyle = '#58201a';
+    ctx.fillRect(w / 2 - tape * .46, -1, tape * .92, 2);
+    for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], b = points[i];
       const light = .16 * Math.sin(b.twist * 2) - .24 * Math.sin(b.angle * 2) + .055 * Math.cos(i * .31);
       const satin = ctx.createLinearGradient(b.x - b.radius, 0, b.x + b.radius, 0);
@@ -91,20 +97,27 @@
       ctx.beginPath();
       ctx.moveTo(a.x - a.radius, a.y);
       ctx.lineTo(a.x + a.radius, a.y);
-      ctx.lineTo(b.x + b.radius, b.y + .6);
+      const edge = b.y + (b.y < a.y ? -.6 : .6);
+      ctx.lineTo(b.x + b.radius, edge);
       if (i === count) ctx.lineTo(b.x, b.y - tape * .36);
-      ctx.lineTo(b.x - b.radius, b.y + .6);
+      ctx.lineTo(b.x - b.radius, edge);
       ctx.fill();
     }
     // Crosswise ribs catch the light. The first threads disappear into the crease.
     ctx.globalCompositeOperation = 'source-atop';
     ctx.fillStyle = '#ffe4b912';
-    for (let row = 1; row < y; row += 1.6) ctx.fillRect(0, row, w, .55);
+    for (let row = 1 - overhang; row < h; row += 1.6) ctx.fillRect(0, row, w, .55);
     const seam = ctx.createLinearGradient(0, 0, 0, tape * 1.8);
     seam.addColorStop(0, '#210e09e0');
     seam.addColorStop(1, '#38191400');
     ctx.fillStyle = seam;
     ctx.fillRect(0, 0, w, tape * 2);
+    const loop = ctx.createLinearGradient(0, -overhang, 0, 0);
+    loop.addColorStop(0, '#200b08cc');
+    loop.addColorStop(.25, '#ffe3b661');
+    loop.addColorStop(1, '#200b08ca');
+    ctx.fillStyle = loop;
+    ctx.fillRect(0, -overhang, w, overhang);
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -186,12 +199,13 @@
     let at = 0, frame = 0;
     function draw(progress) {
       at = Math.min(1, Math.max(0, progress));
-      const phase = (forward ? at : 1 - at) * (next.left ? 1 : .68);
+      const phase = forward ? at : 1 - at;
       const curve = paperProfile(width, count, phase);
       const lift = Math.sin(Math.PI * phase);
-      // The first strip is the paper in contact with the tape. On phones
-      // the sheet exits on the left, so the loose fabric spills right.
-      drawRibbon(ribbon, forward ? at : 1 - at, curve[1].z / step, (next.left ? -1 : 1) * (38 + grip * 8));
+      // Park the ribbon behind the headband before the paper sweeps through
+      // the gutter. Reversing a drag unwinds the same path.
+      const travel = Math.min(1, Math.min(at, 1 - at) / .25);
+      drawRibbon(ribbon, travel * travel * (3 - 2 * travel), (next.left ? -1 : 1) * (38 + grip * 8));
       // A low grip lifts the free corner; a high grip pulls it down.
       curve.forEach((point, i) => { point.y = -grip * width * .062 * lift * (i / count) ** 1.6; });
       // Shade the shared edges, so the light runs through each join.

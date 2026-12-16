@@ -26,9 +26,10 @@ html[data-ink="cream"] .guest-body { opacity: .61; }
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.pane[data-tool="pen"] .drawing-glass {
-  cursor: url("tip-cursor.png") 7 44, crosshair;
+.window:has(> .pane[data-tool="pen"]) {
+  --held-cursor: url("tip-cursor.png") 7 44, crosshair;
 }
-.pane[data-tool="eraser"] .drawing-glass {
-  cursor: url("wipe-cursor.png") 21 15, crosshair;
+.window:has(> .pane[data-tool="eraser"]) {
+  --held-cursor: url("wipe-cursor.png") 21 15, crosshair;
 }
+.window:has(> .pane[data-tool]), .sill-prop[aria-pressed="true"] { cursor: var(--held-cursor); }

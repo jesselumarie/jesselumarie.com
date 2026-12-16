@@ -394,7 +394,9 @@
         : (from + Math.floor(elapsed * day.length / minute)) % day.length;
       if (next !== previewMinute) {
         previewMinute = next;
+        const previousLight = root.dataset.light;
         paint();
+        if (!sunsetPreview && previousLight !== root.dataset.light) window.GlassHolidays?.previewDate();
       }
       if (sunsetPreview && next >= sunsetPreview.end) setPlaying(false);
       else frame = requestAnimationFrame(tick);
@@ -411,11 +413,23 @@
     animateDay();
   }
 
+  let calendarEdited = false;
+  function previewCalendar() {
+    calendarEdited = menu.open;
+    paint();
+    window.GlassHolidays?.previewDate();
+  }
+  menu.addEventListener('toggle', () => {
+    if (menu.open || !calendarEdited) return;
+    calendarEdited = false;
+    // On narrow panes most of the crossing was behind the open notepad.
+    window.GlassHolidays?.previewDate(scene.clientWidth < 600);
+  });
   slider.addEventListener('input', () => {
     sunsetPreview = null;
     setPlaying(false);
     previewMinute = slider.valueAsNumber;
-    paint();
+    previewCalendar();
   });
   dateInput.addEventListener('change', () => {
     sunsetPreview = null;
@@ -428,7 +442,7 @@
       previewMinute = minuteOnDay(day, previous);
     }
     setPlaying(false);
-    paint();
+    previewCalendar();
   });
   weatherSelect.addEventListener('change', paint);
   windSlider.addEventListener('input', () => {
@@ -444,6 +458,7 @@
     paint();
   });
   function closeNotepad() {
+    calendarEdited = false;
     if (!menu.open) return;
     menu.open = false;
     menu.querySelector('summary').focus({ preventScroll: true });

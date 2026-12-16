@@ -34,15 +34,15 @@
 /* The seated figure shares the bench's projection and reflected motion.
    The Moon only lights the room above the horizon, through cloud gaps. */
 .glass-surface.visitor::before {
-  --room-exposure: url("visitor.webp");
+  --room-exposure: url("visitor.webp?v=hood");
   animation: dark-adaptation 8s ease-in-out both;
 }
 @container window (max-aspect-ratio: 1 / 1) {
-  .glass-surface.visitor::before { --room-exposure: url("visitor-portrait.webp"); }
+  .glass-surface.visitor::before { --room-exposure: url("visitor-portrait.webp?v=hood"); }
 }
 @keyframes dark-adaptation {
   from, to { opacity: 0; }
-  29%, 61% { opacity: calc(.094 + .35 * var(--moonlight) * var(--direct-sun)); }
+  29%, 61% { opacity: calc(.12 + .35 * var(--moonlight) * var(--direct-sun)); }
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .glass-surface.visitor::before { animation-play-state: paused; animation-delay: -3s; }

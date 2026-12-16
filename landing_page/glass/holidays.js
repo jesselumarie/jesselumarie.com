@@ -2,10 +2,10 @@
 (() => {
   'use strict';
 
-  function sighting(month, day, light) {
+  function sighting(month, day, light, preview = false) {
     if (month === 10 && day === 31) {
-      if (light === 'day') return 'witch';
       if (light === 'night') return 'visitor';
+      if (light === 'day' || preview) return 'witch';
     }
     if (month === 12 && (day === 24 || day === 25)) return 'sleigh';
     return null;
@@ -20,13 +20,14 @@
   const glass = document.querySelector('.glass-surface');
   const still = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
   let season, active, preview, sun, direct, image, canvas, timer, frame;
-  let restoreLight;
+  let restoreLight, redrawStill;
 
   function clear() {
     clearTimeout(timer);
     cancelAnimationFrame(frame);
     canvas?.remove();
     canvas = null;
+    redrawStill = null;
     glass.classList.remove('visitor');
     restoreLight?.();
     restoreLight = null;
@@ -64,27 +65,35 @@
   function fly(ctx, elapsed, t, direction, altitude) {
     const w = sky.clientWidth, h = sky.clientHeight;
     const witch = active === 'witch';
-    const span = Math.min(.28 * w, .21 * h, Math.max(.13 * w, .16 * h)) * (witch ? 1 : 2.1);
-    // A shallow receding pass. Project both position and apparent size at
-    // the same distance, and bank into the climb over the ridge.
-    const z = 1 + .28 * t;
-    const u = 1.28 * t / z;
-    const x = (w + 1.4 * span) * u - .7 * span;
+    const span = Math.min(.105 * w, .078 * h, Math.max(.048 * w, .061 * h)) * (witch ? 1 : 2.1);
+    // A distant pass over the foothills has little change in apparent
+    // size. Project position, scale and the tangent of the same arc.
+    const z = 1 + .08 * t;
+    const u = 1.08 * t / z;
+    const x = w / 2 + direction * (w + 1.4 * span) * (u - .5);
     const arc = Math.PI * (u + .08);
     const bob = elapsed * (witch ? 3.1 : 1.7);
-    const y = h * (altitude + .105 * Math.sin(arc) + .006 * Math.sin(bob));
-    const pitch = .33 * Math.cos(arc) * h / (w + 1.4 * span);
+    const y = h * (altitude + .05 * Math.sin(arc) + .0016 * Math.sin(bob));
+    const pitch = .05 * Math.PI * Math.cos(arc) * h / (w + 1.4 * span);
     const tw = image.naturalWidth / 6, th = image.naturalHeight / 4;
-    const scale = 1.13 * span / tw / z;
-    const {width, height} = canvas;
-    const left = (direction > 0 ? x : w - x) - width / 2;
-    canvas.style.transform = `translate3d(${left}px, ${y - height / 2}px, 0) scale(${scale})`;
+    const scale = 1.04 * span / tw / z;
+    // Filter the reins and broom down to screen pixels here. Leaving the
+    // entire reduction to a CSS transform makes thin lines flicker.
+    const density = 2;
+    const width = Math.ceil(span * 1.2 * density);
+    const height = Math.ceil(span * (th / tw + .2) * density);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      ctx.imageSmoothingQuality = 'high';
+    }
+    canvas.style.transform = `translate3d(${x - width / 2}px, ${y - height / 2}px, 0) scale(${1 / density})`;
     const index = Math.floor(elapsed * (witch ? 20 : 24)) % 24;
     ctx.clearRect(0, 0, width, height);
     ctx.save();
     ctx.translate(width / 2, height / 2);
-    ctx.scale(direction, 1);
-    ctx.rotate(Math.atan(pitch) * .64 + .018 * Math.cos(bob));
+    ctx.scale(direction * scale * density, scale * density);
+    ctx.rotate(Math.atan(pitch) * .64 + .007 * Math.cos(bob));
     ctx.translate(-tw / 2, -th / 2);
     ctx.drawImage(image, index % 6 * tw, Math.floor(index / 6) * th, tw, th, 0, 0, tw, th);
 
@@ -111,7 +120,8 @@
       ctx.fillRect(127, 86, 56, 56);
     }
     ctx.restore();
-    canvas.style.opacity = 1 - (.14 - .09 * sun.night) * z - .055 * (1 - direct);
+    window.GlassLandscape?.veil?.(ctx, x, y, w, h, density);
+    canvas.style.opacity = 1 - (.29 - .16 * sun.night) * z - .1 * (1 - direct);
   }
 
   async function show() {
@@ -123,19 +133,15 @@
     const tile = document.createElement('canvas');
     canvas = tile;
     try { await atlas.decode(); } catch {
-      if (tile === canvas) image = null;
+      if (tile === canvas) image = canvas = null;
       return;
     }
     if (tile !== canvas) return; // The date or switch changed during decode.
-    const w = atlas.naturalWidth / 6, h = atlas.naturalHeight / 4;
-    const pad = Math.ceil(w * .16);
     canvas.className = active;
-    canvas.width = w + 2 * pad;
-    canvas.height = h + 2 * pad;
     const ctx = canvas.getContext('2d');
     const direction = Math.random() < .5 ? 1 : -1;
-    const altitude = .445 + Math.random() * .045;
-    const duration = (active === 'witch' ? 8 : 10) + Math.random() * 1.8;
+    const altitude = .515 + Math.random() * .05;
+    const duration = (active === 'witch' ? 13 : 15) + Math.random() * 1.8;
     const start = performance.now();
     function animate(now) {
       const elapsed = Math.max(0, now - start) / 1000;
@@ -149,7 +155,8 @@
     }
     sky.querySelector('.scenery-weather').before(canvas);
     if (still.matches) {
-      fly(ctx, duration * .44, .44, direction, altitude);
+      redrawStill = () => fly(ctx, duration * .44, .44, direction, altitude);
+      redrawStill();
       timer = setTimeout(clear, 10000);
     } else animate(start);
   }
@@ -158,16 +165,22 @@
   document.addEventListener('visibilitychange', () => refresh());
   window.GlassHolidays = {
     replay() { refresh(true); },
+    previewDate(restart = false) {
+      // Scrubbing the clock should change the lighting without restarting
+      // a crossing or the eye's adaptation to the dark on every input.
+      if (!preview || !season) return;
+      if (restart || (!canvas && !restoreLight && !glass.classList.contains('visitor'))) refresh(true);
+    },
     update(month, day, lighting, transmission, simulating) {
       sun = lighting;
       direct = transmission;
-      const next = sighting(month, day, sun.light);
+      const next = sighting(month, day, sun.light, simulating);
       const backToLive = preview && !simulating;
       preview = simulating;
       if (next !== season || backToLive) {
         season = next;
         refresh();
-      }
+      } else redrawStill?.();
     },
     power(on) {
       if (active !== 'visitor') return;

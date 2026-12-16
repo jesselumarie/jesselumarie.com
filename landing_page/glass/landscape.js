@@ -179,14 +179,16 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
   let ready = false, moving = false, frame, last = 0, snowReady = false, snowpack = 0;
-  let cloudAnimations = [];
+  let cloudAnimations = [], lowDrift = 0, lowCover = 0;
   function render() {
     if (!ready || document.hidden || !canvas.width || gl.isContextLost()) return;
     if (snowpack && !snowReady) {
       scene.classList.remove('landscape-ready', 'lit-clouds');
       return;
     }
-    gl.uniform3f(uniforms.drift, ...cloudAnimations.map(a => a?.effect.getComputedTiming().progress || 0));
+    const drift = cloudAnimations.map(a => a?.effect.getComputedTiming().progress || 0);
+    lowDrift = drift[0];
+    gl.uniform3f(uniforms.drift, ...drift);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -239,11 +241,13 @@
     gl.uniform1i(uniforms[name], unit);
   }
 
+  const cumulus = new Image();
+  cumulus.src = '/glass/clouds-cumulus.webp?v=volume';
   Promise.all([
     upload(0, 'ridge', scene.querySelector('.ridge-photo')),
     upload(1, 'cirrus', 'clouds-cirrus.webp'),
     upload(2, 'middle', 'clouds-middle.webp?v=volume'),
-    upload(3, 'cumulus', 'clouds-cumulus.webp?v=volume'),
+    upload(3, 'cumulus', cumulus),
   ]).then(() => {
     ready = true;
     refresh();
@@ -254,6 +258,24 @@
     // Redraw immediately before a photograph. The compositor is free to
     // discard the WebGL drawing buffer between animation frames.
     render,
+    // Project the near wisps of the moving cumulus bank across a distant
+    // subject. Match cloudUV above without reading the WebGL buffer back.
+    veil(ctx, x, y, w, h, density) {
+      if (!lowCover || !scene.classList.contains('lit-clouds')) return;
+      const span = Math.max(w, h * 1.5) / .87;
+      const u = (x - w * .5) / span + .5 * .87 + lowDrift + .06;
+      const v = y / h * 1.85 - .45;
+      ctx.save();
+      ctx.translate(ctx.canvas.width / 2, ctx.canvas.height / 2);
+      ctx.scale(density, density);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.globalAlpha = Math.min(.48, .85 * lowCover);
+      const left = Math.floor(u + .5) - u;
+      for (const tile of [left - 1, left]) {
+        ctx.drawImage(cumulus, tile * span, -v * h / 1.85, span, h / 1.85);
+      }
+      ctx.restore();
+    },
     resize(pane, photo, lens) {
       const scale = Math.min(devicePixelRatio, 2, Math.sqrt(2400000 / (pane.width * pane.height)));
       const w = Math.round(pane.width * scale), h = Math.round(pane.height * scale);
@@ -270,6 +292,7 @@
     light(sun, direction, beam, clouds, cloudSun, code, glare) {
       const deck = root.dataset.lowCloud === 'deck' || code >= 3;
       moving = !deck && clouds.some(c => c > 0);
+      lowCover = moving ? clouds[0] : 0;
       const direct = deck ? Math.min(.08, cloudSun) : cloudSun;
       gl.uniform3fv(uniforms.cover, moving ? clouds : [0, 0, 0]);
       gl.uniform3fv(uniforms.sun, direction);

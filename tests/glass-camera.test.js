@@ -81,3 +81,32 @@ test('Mesa Lab windows follow Boulder twilight and stay on the photographed faca
     assert.deepEqual(await windows.boundingBox(), await page.locator('.ridge-photo').boundingBox());
   }
 });
+
+test('losing the landscape shader restores the photographic view and keeps the same skyline', {skip: !process.env.GLASS_TEST_URL}, async t => {
+  const browser = await require('playwright').chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({reducedMotion: 'reduce'});
+  await page.goto(new URL('/glass/?weather=2', process.env.GLASS_TEST_URL).href);
+  const ridge = page.locator('.ridge-photo');
+  await page.waitForSelector('.ridge-ready');
+  const bounds = await ridge.boundingBox();
+  const layer = page.locator('.landscape');
+  await layer.waitFor({state: 'visible', timeout: 4000});
+  assert.equal(await ridge.isVisible(), false);
+  await layer.evaluate(canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await ridge.waitFor({state: 'visible', timeout: 2000});
+  assert.deepEqual(await ridge.boundingBox(), bounds);
+  assert.ok(await page.locator('.scenery-clouds').isVisible());
+});
+
+test('the sky uses the same lens for atmospheric scattering, even with the sun behind the viewer', () => {
+  const project = ridgeProjector({left: -380, top: 560, width: 1100, height: 202});
+  const [cx, cy, focal] = project.lens;
+  const [x, y, z] = project.direction(270, 15);
+  const point = project(270, 15);
+  assert.ok(Math.abs(cx + focal * x / z - point.x) < .2);
+  assert.ok(Math.abs(cy + focal * y / z - point.y) < .2);
+  const morning = project.direction(100, 22);
+  assert.ok(morning[2] < 0);
+  assert.ok(Math.abs(Math.hypot(...morning) - 1) < 1e-8);
+});

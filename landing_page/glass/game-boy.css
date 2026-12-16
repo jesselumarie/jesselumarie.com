@@ -31,14 +31,16 @@
 }
 .gb-body::before {
   background:
-    radial-gradient(ellipse at var(--gb-glint-x, 27%) 13%, #fffaf057, transparent 65%),
-    linear-gradient(116deg, #d8d5c9, #cbc8bf 56%, #bcbab3 91%, #b1afa8);
+    radial-gradient(ellipse at var(--gb-glint-x, 27%) 13%, #fffaf06b, transparent 66%),
+    radial-gradient(ellipse 46% 30% at 74% 72%, #8e83802e, transparent),
+    linear-gradient(118deg, #e4e0d4, #c9c6bc 56%, #b5b2ac 91%, #959593);
   box-shadow: inset .42cqw .46cqw .7cqw #f8f6ebb5, inset -.6cqw -.72cqw .8cqw #96948ead,
     inset .6cqw .4cqw 1.8cqw #eeece2b3, inset -.55cqw -1.4cqw 2cqw #9c999046;
 }
 .gb-body::after {
-  opacity: .12;
-  background: radial-gradient(circle, #77746e55 .24px, transparent .62px) .4px .2px / 2px 2px;
+  opacity: .38;
+  background: var(--surface-grain) 0 0 / 21cqw;
+  mix-blend-mode: overlay;
 }
 .gb-shoulder {
   position: absolute;
@@ -48,8 +50,10 @@
   border-bottom: .38cqw solid #8e8b82;
   box-shadow: 0 .36cqw .22cqw #ece9df, inset 0 .65cqw .95cqw #fff7, inset 0 -.55cqw .45cqw #bbb8ae;
   background:
+    var(--surface-grain) 0 0 / 21cqw,
     linear-gradient(90deg, transparent 7.5%, #99968d 8.1%, #cbc8bc 8.45%, #f1eee3 8.95%, transparent 9.55% 90%, #918f86 90.7%, #e5e1d6 91.45%, transparent 92%),
     linear-gradient(#d5d2c8, #d3d0c5 63%, #c9c6ba);
+  background-blend-mode: soft-light, normal, normal;
 }
 .gb-shoulder::before {
   content: "";
@@ -80,15 +84,36 @@
 }
 .gb-shoulder > span { left: 11.2%; top: 28%; font-size: 2.28cqw; }
 
-.gb-lens {
+.gb-lens, .gb-model::after {
   position: absolute;
   left: 5.7%; top: 9.3%; width: 88.6%; height: 38.5%;
   border-radius: 3.5cqw 3.5cqw 10.5cqw 3.5cqw;
+}
+.gb-lens {
   background:
     radial-gradient(ellipse at var(--gb-glint-x, 27%) -12%, #c4bcc538, transparent 65%),
-    linear-gradient(128deg, #595963, #464752 61%, #555460);
+    linear-gradient(128deg, #565560, #333440 61%, #52525e);
   box-shadow: 0 0 0 .28cqw #77746d, 0 .30cqw .16cqw .33cqw #ece8dc,
     inset .20cqw .22cqw .20cqw #b1afad, inset -.28cqw -.40cqw .23cqw #31333b;
+}
+/* A single pane of smoked acrylic covers the bezel and the LCD. It sees
+   the window on the shelf, and a much softer room light when picked up. */
+.gb-model::after {
+  content: "";
+  pointer-events: none;
+  transform: translateZ(.12cqw);
+  background:
+    linear-gradient(119deg, #dce4f628, #e9f0ff0c var(--gb-glint-x, 27%), transparent calc(var(--gb-glint-x, 27%) + 1%)),
+    radial-gradient(ellipse 52% 36% at var(--gb-glint-x, 27%) -4%, #fffbf646, transparent);
+  box-shadow: inset .17cqw .28cqw .21cqw #fff5, inset -.27cqw -.34cqw .23cqw #0006;
+}
+.gb-sill-case .gb-model::after {
+  --glint: calc(50% - 55% * var(--rake));
+  background:
+    linear-gradient(145deg, transparent calc(var(--glint) - 16%), #fff6d7c9 var(--glint),
+      #fff6d721 calc(var(--glint) + 3%), transparent calc(var(--glint) + 20%)),
+    linear-gradient(98deg, #c8deffbd, #dae7ff52 36%, transparent 37% 43%, #b6cfff42 44%, transparent 83%);
+  opacity: calc(.13 * var(--sky-fill) + .56 * var(--specular));
 }
 .gb-stripes {
   position: absolute;
@@ -123,9 +148,13 @@
 .gb-model .gb-screen {
   position: absolute; left: 22%; top: 14.4%; width: 53.5%; aspect-ratio: 160 / 144;
   overflow: hidden; isolation: isolate; border-radius: .53cqw;
-  background: linear-gradient(145deg, #858a49, #919654 60%, #858b49);
+  background: linear-gradient(145deg, #747943, #9da166 55%, #80854b);
   box-shadow: 0 0 0 .28cqw #33342a, .15cqw .24cqw .18cqw .30cqw #95948b,
     inset .55cqw .8cqw 1.6cqw #383c208c;
+}
+.gb-sill-case .gb-screen {
+  background: linear-gradient(110deg, #636643, #858952 44%, #585c3c);
+  box-shadow: inset 1.2cqw 1.7cqw 3cqw #242319bd, .3cqw .6cqw .3cqw #aaa097;
 }
 .gb-brand {
   position: absolute; left: 6.0%; top: 48.95%;
@@ -139,7 +168,8 @@
 .gb-pad {
   position: absolute; left: 5.45%; top: 59.2%; width: 28.6%; aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(ellipse at 52% 58%, #c5c2b900 54%, #b8b5ac52 81%, transparent 92%);
+  background: radial-gradient(ellipse at 52% 58%, #6e6b5f7a 18%, #817b6c24 57%, #b8b5ac4d 66%, transparent 71%);
+  box-shadow: inset .27cqw .52cqw .77cqw #524f4926, 0 .21cqw .3cqw #fffae861;
 }
 .gb-rocker {
   position: absolute; inset: 4.1%;
@@ -150,7 +180,7 @@
 .gb-rocker::before {
   content: ""; position: absolute; inset: 0;
   clip-path: polygon(34% 0,66% 0,68% 2%,68% 32%,98% 32%,100% 34%,100% 66%,98% 68%,68% 68%,68% 98%,66% 100%,34% 100%,32% 98%,32% 68%,2% 68%,0 66%,0 34%,2% 32%,32% 32%,32% 2%);
-  background: linear-gradient(142deg, #4c4d4e, #333436 38%, #303134 68%, #242529);
+  background: linear-gradient(142deg, #575759, #38393b 30%, #292a2c 63%, #15161a);
   box-shadow: inset .25cqw .38cqw .5cqw #6c6b6a, inset -.29cqw -.48cqw .45cqw #18191b;
 }
 .gb-rocker::after {
@@ -202,15 +232,16 @@
   content: ""; position: absolute; inset: 0; border-radius: inherit;
   transform: translateZ(.04cqw);
   background:
-    radial-gradient(ellipse 58% 28% at 41% 13%, #e2658663, transparent 78%),
-    radial-gradient(ellipse at 41% 35%, #b73664, #a32956 61%, #912347 87%, #8b2042);
+    radial-gradient(ellipse 37% 16% at 34% 9%, #ffbdc49c, transparent 79%),
+    radial-gradient(ellipse 58% 33% at 41% 13%, #f6779987, transparent 78%),
+    radial-gradient(ellipse at 41% 35%, #bc3463, #9a194c 61%, #831a42 87%, #690d31);
   box-shadow: inset .23cqw .49cqw .54cqw #d46281, inset -.28cqw -.61cqw .55cqw #831e42,
     inset 0 0 .2cqw #701b3a;
 }
 .gb-ab .gb-key::before {
   content: ""; position: absolute; width: 80%; aspect-ratio: 1; left: 10%; top: 50%; transform: translateY(-47%);
   border-radius: 50%; background: linear-gradient(145deg, #7e7972, #aaa69d 63%, #ddd9cc);
-  box-shadow: inset 0 .21cqw .24cqw #6f675d88, .42cqw .8cqw .85cqw #544b415c;
+  box-shadow: inset 0 .21cqw .24cqw #6f675d88, .62cqw 1.15cqw 1.3cqw #49332e7d;
 }
 .gb-letter {
   display: block; position: absolute; left: 50%; transform: translateX(-50%);

@@ -21,10 +21,9 @@
     reveal(image, name);
   }
   load('frame', 'window-recess.jpg');
-  load('marker', 'sill-marker.png?v=barrel-white');
   load('cirrus', 'clouds-cirrus.webp');
-  load('middle', 'clouds-middle.webp');
-  load('cumulus', 'clouds-cumulus.webp');
+  load('middle', 'clouds-middle.webp?v=volume');
+  load('cumulus', 'clouds-cumulus.webp?v=volume');
 
   // The low overcast bank is only needed once the forecast or preview calls for it.
   const deck = new MutationObserver(() => {

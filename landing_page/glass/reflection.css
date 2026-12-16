@@ -3,7 +3,7 @@
 .glass-surface {
   --room-exposure: url("room-reflection.webp");
   --room-field: 100% max(101%, 44cqw);
-  --room-light: calc(var(--room-level, 1) * (.8 * var(--night, 0) + .2 * var(--twilight, 0)));
+  --room-light: calc(var(--room-level, 1) * (.72 * var(--night, 0) + .16 * var(--twilight, 0) + .12));
 }
 
 /* Keep the ceiling lights and the far end of the bench in view as the pane
@@ -30,7 +30,7 @@
 
 .glass-surface::before {
   opacity: calc(var(--room-front-return, .78) * var(--room-light));
-  filter: blur(.8px);
+  filter: blur(.58px);
 }
 
 /* The back surface returns a weaker, slightly displaced image to the eye. */
@@ -48,5 +48,11 @@ html[data-light="night"] .pane {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .glass-surface::before, .glass-surface::after { transition: opacity 180ms ease-out; }
+  .glass-surface::before, .glass-surface::after { transition: opacity 180ms ease-out, translate 380ms ease-out; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .glass-surface::before, .glass-surface::after {
+    scale: 1.03;
+    translate: var(--lean-x, 0px) var(--lean-y, 0px);
+  }
 }

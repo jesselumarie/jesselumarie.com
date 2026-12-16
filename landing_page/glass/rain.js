@@ -351,7 +351,7 @@
     const pane = scene.getBoundingClientRect();
     const css = getComputedStyle(scene);
     const sky = brush.createLinearGradient(0, 0, 0, sample.height);
-    for (const [stop, name] of [[0, '--sky-top'], [.53, '--sky-mid'], [.83, '--sky-horizon']]) {
+    for (const [stop, name] of [[0, '--sky-top'], [.53, '--sky-mid'], [.94, '--sky-horizon']]) {
       sky.addColorStop(stop, css.getPropertyValue(name).trim());
     }
     brush.fillStyle = sky;
@@ -510,11 +510,14 @@
     const x = Math.round(clamp((col + .5) / columns - u * bend * .56) * (view.width - 1));
     const y = Math.round(clamp((row + .5) / rows - v * bend * .78) * (view.height - 1));
     const source = (y * view.width + x) * 4;
-    const rim = Math.exp(-((radius - .89) ** 2) / .007);
-    const highlight = Math.exp(-((u + .27) ** 2 / .020 + (v + .65) ** 2 / .013))
-      + .48 * Math.exp(-((u - .15) ** 2 / .14 + (v - .77) ** 2 / .009));
+    const rim = Math.exp(-((radius - .89) ** 2) / .006);
+    // The upper shoulder reflects the diffuse sky and the lower meniscus
+    // concentrates a much narrower crescent of transmitted light.
+    const crest = Math.exp(-((radius - .74) ** 2) / .011);
+    const highlight = Math.min(1, crest * (.54 * clamp(-v - .32 * u) + .90 * clamp(v - .17 * u) ** 4)
+      + Math.exp(-((u + .27) ** 2 / .02 + (v + .65) ** 2 / .013)));
     for (let k = 0; k < 3; k++) {
-      const sample = view.data[source + k] * (1 - rim * .32);
+      const sample = view.data[source + k] * (1 - rim * .49);
       data[target + k] = sample + (255 - sample) * highlight * shine;
     }
     data[target + 3] = 226 * coverage;

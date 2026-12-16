@@ -50,7 +50,10 @@
       }
       suppressClick = false;
     }, true);
-    new ResizeObserver(repaginate).observe(spread);
+    new ResizeObserver(() => {
+      if (dialog.open) window.GlassPaperTurn.bindRibbon(spread);
+      repaginate();
+    }).observe(spread);
     document.fonts?.addEventListener('loadingdone', event => {
       if (event.fontfaces.some(face => face.family.includes('Crimson'))) repaginate(true);
     });
@@ -531,6 +534,7 @@
       if (current !== revision) return;
       if (!dialog.open) {
         dialog.showModal();
+        window.GlassPaperTurn.bindRibbon(spread());
         if (!initial) carry('up');
       } else if (dialog.dataset.carry === 'down') carry('up');
       if (!chapters) {

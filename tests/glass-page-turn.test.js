@@ -2,32 +2,61 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { paperProfile, projectStrip } = require('../landing_page/glass/page-turn.js');
 
-test('a dragged page lifts the ribbon without moving the close target or reflowing the print', {skip: !process.env.GLASS_TEST_URL}, async t => {
+test('the ribbon stays sewn to the spine while the loose end lifts, reverses and settles', {skip: !process.env.GLASS_TEST_URL}, async t => {
   const browser = await require('playwright').chromium.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({viewport: {width: 393, height: 765}});
-  await page.goto(new URL('/glass/#book/about', process.env.GLASS_TEST_URL).href);
-  const card = page.locator('#book-leaf .book-card');
-  await card.waitFor();
-  await page.evaluate(() => document.fonts.ready);
-  const top = await card.evaluate(el => el.offsetTop);
-  const spread = await page.locator('.book-spread').boundingBox();
-  const button = page.locator('#book-close');
-  const target = await button.boundingBox();
-  const x = spread.x + spread.width - 6, y = spread.y + spread.height * .75;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - spread.width * .25, y);
-  assert.deepEqual(await button.boundingBox(), target);
-  const ribbon = button.locator('.book-ribbon');
-  assert.ok(await ribbon.count() && (await ribbon.boundingBox()).y < target.y - 5, 'the fabric folds above the binding');
-  assert.equal(await page.locator('.book-strip-face .book-card').first().evaluate(el => el.offsetTop), top);
-  await page.mouse.move(x - 9, y);
-  await page.mouse.up();
-  await page.waitForSelector('#glass-book[data-page="about"]:not([data-turning])');
-  assert.equal((await ribbon.boundingBox()).y, target.y);
-  await button.click();
-  await page.waitForSelector('#glass-book', {state: 'hidden'});
+  for (const [width, height] of [[393, 765], [1280, 820]]) {
+    const page = await browser.newPage({viewport: {width, height}});
+    await page.goto(new URL('/glass/#book/about', process.env.GLASS_TEST_URL).href);
+    const card = page.locator('#book-leaf .book-card');
+    await card.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const top = await card.evaluate(el => el.offsetTop);
+    const paper = await page.locator('.book-paper').boundingBox();
+    const button = page.locator('#book-close');
+    const target = await button.boundingBox();
+    const ribbon = page.locator('.book-ribbon');
+    assert.ok(await ribbon.evaluate(el => !el.closest('button')), 'fabric belongs to the binding');
+    const ends = () => ribbon.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const {width, height} = el;
+      const pixels = el.getContext('2d').getImageData(0, 0, width, height).data;
+      let start, bottom;
+      for (let y = 0; y < height; y++) {
+        let count = 0, xSum = 0;
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          if (pixels[i+3] > 200 && pixels[i] > pixels[i+1] * 1.5) { count++; xSum += x; }
+        }
+        if (!count) continue;
+        if (start && bottom !== y - 1) throw Error('gap in the ribbon');
+        start ??= {x: box.x + box.width * xSum / count / width, y: box.y + box.height * y / height};
+        bottom = y;
+      }
+      return {start, tip: box.y + box.height * bottom / height};
+    });
+    const rest = await ends();
+    assert.ok(Math.abs(rest.start.x - paper.x) < 4 && Math.abs(rest.start.y - paper.y) < 5);
+    assert.ok(rest.tip > paper.y + paper.height + 9 && rest.tip < height);
+    const x = paper.x + paper.width - 6, y = paper.y + paper.height * .75;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (const fraction of [.18, .48, .75, .48]) {
+      await page.mouse.move(x - paper.width * fraction, y);
+      const moving = await ends();
+      assert.deepEqual(moving.start, rest.start);
+      if (fraction === .48) assert.ok(moving.tip < rest.tip - 25);
+    }
+    assert.deepEqual(await button.boundingBox(), target);
+    assert.equal(await page.locator('.book-strip-face .book-card').first().evaluate(el => el.offsetTop), top);
+    await page.mouse.move(x - 9, y);
+    await page.mouse.up();
+    await page.waitForSelector('#glass-book[data-page="about"]:not([data-turning])');
+    assert.deepEqual(await ends(), rest);
+    await button.click();
+    await page.waitForSelector('#glass-book', {state: 'hidden'});
+    await page.close();
+  }
 });
 
 test('a printed sheet keeps its width at the spine and bends before it lands', () => {

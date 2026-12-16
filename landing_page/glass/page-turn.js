@@ -31,6 +31,91 @@
   if (typeof module !== 'undefined') module.exports = {paperProfile, projectStrip};
   if (typeof document === 'undefined') return;
 
+  // A single length of grosgrain. Integrate from the sewing at the head
+  // of the spine. Bending the free end toward the reader shortens only its
+  // projection. The first stitches never move.
+  function drawRibbon(canvas, turn = 0, rise = 0, sweep = 0) {
+    const ctx = canvas.getContext('2d');
+    const scale = Math.min(devicePixelRatio, 2);
+    const h = canvas.height / scale, w = canvas.width / scale;
+    const tape = Math.min(14, Math.max(7, h * .016));
+    const fold = Math.sin(Math.PI * turn) * (.64 + .36 * rise);
+    const count = 88, step = h / count;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const points = [];
+    let y = 0, z = 0, x = w / 2;
+    for (let i = 0; i <= count; i++) {
+      const s = i / count;
+      // The wave reaches the tip after it passes the shoulder, on both
+      // forward and reverse drags. The stitched end never slides sideways.
+      const loose = Math.max(0, s - .032);
+      const wave = fold * Math.min(1, loose * 6) * Math.sin(Math.PI * (turn - .19 * s));
+      const drape = tape * (1 - Math.exp(-9 * s)) * (.79 + .32 * s + .24 * Math.sin(7 * s) + .15 * s ** 16);
+      const flutter = Math.sin(4.7 * turn - 2 * s + .5) + .33 * Math.sin(18 * turn - 5 * s) * s ** 7;
+      const next = w / 2 + drape + fold * sweep * loose * flutter;
+      const angle = wave * (.28 + 1.46 * Math.sin(s ** 3 * Math.PI * .91));
+      if (i) {
+        const length = Math.sqrt(Math.max(0, step * step - (next - x) ** 2));
+        y += length * Math.cos(angle);
+        z += length * Math.sin(angle);
+      }
+      x = next;
+      const twist = .42 * Math.exp(-16 * s) + .23 * Math.sin(8 * s) + wave * Math.sin(s * 5 - turn * 8);
+      const radius = tape * .5 * Math.cos(twist) * (1 + z / (h * 4));
+      points.push({x, y, z, radius, twist, angle});
+    }
+
+    // Contact shadow fades as the cloth peels off the paper.
+    ctx.save();
+    ctx.lineWidth = tape * .98;
+    ctx.filter = 'blur(' + scale * (1 + 6 * fold) + 'px)';
+    ctx.beginPath();
+    for (const p of points) ctx.lineTo(p.x + 1.5 + .05 * p.z, p.y + 1.5);
+    const shadow = ctx.createLinearGradient(0, 0, 0, h);
+    shadow.addColorStop(0, '#3515083d');
+    shadow.addColorStop(.58, 'rgba(49, 23, 10,' + (.36 - .24 * fold) + ')');
+    shadow.addColorStop(.96, 'rgba(49, 23, 10,' + (.31 - .24 * fold) + ')');
+    shadow.addColorStop(1, '#35150800');
+    ctx.strokeStyle = shadow;
+    ctx.stroke();
+    ctx.restore();
+    for (let i = 1; i <= count; i++) {
+      const a = points[i - 1], b = points[i];
+      const light = .16 * Math.sin(b.twist * 2) - .24 * Math.sin(b.angle * 2) + .055 * Math.cos(i * .31);
+      const satin = ctx.createLinearGradient(b.x - b.radius, 0, b.x + b.radius, 0);
+      for (const [at, luminosity] of [[0,22],[.09,50],[.16,31],[.45,39],[.8,30],[.93,44],[1,22]]) {
+        satin.addColorStop(at, 'hsl(7 59% ' + (luminosity * (1 + light)) + '%)');
+      }
+      ctx.fillStyle = satin;
+      ctx.beginPath();
+      ctx.moveTo(a.x - a.radius, a.y);
+      ctx.lineTo(a.x + a.radius, a.y);
+      ctx.lineTo(b.x + b.radius, b.y + .6);
+      if (i === count) ctx.lineTo(b.x, b.y - tape * .36);
+      ctx.lineTo(b.x - b.radius, b.y + .6);
+      ctx.fill();
+    }
+    // Crosswise ribs catch the light. The first threads disappear into the crease.
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = '#ffe4b912';
+    for (let row = 1; row < y; row += 1.6) ctx.fillRect(0, row, w, .55);
+    const seam = ctx.createLinearGradient(0, 0, 0, tape * 1.8);
+    seam.addColorStop(0, '#210e09e0');
+    seam.addColorStop(1, '#38191400');
+    ctx.fillStyle = seam;
+    ctx.fillRect(0, 0, w, tape * 2);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function bindRibbon(spread) {
+    const canvas = spread.closest('dialog').querySelector('.book-ribbon');
+    const scale = Math.min(devicePixelRatio, 2);
+    canvas.width = canvas.offsetWidth * scale;
+    canvas.height = canvas.offsetHeight * scale;
+    drawRibbon(canvas);
+  }
+
   function printed(source) {
     const copy = source.cloneNode(true);
     const liveScroll = source.querySelectorAll('.book-leaf, .book-index-scroll');
@@ -82,7 +167,7 @@
       fixed.append(stationary);
     }
     const shadow = element('book-fold-shadow', stage);
-    const bookmark = spread.querySelector('#book-close');
+    const ribbon = spread.closest('dialog').querySelector('.book-ribbon');
     const count = 8, step = width / count, strips = [];
     for (let i = 0; i < count; i++) {
       const strip = element('book-strip', stage);
@@ -104,12 +189,9 @@
       const phase = (forward ? at : 1 - at) * (next.left ? 1 : .68);
       const curve = paperProfile(width, count, phase);
       const lift = Math.sin(Math.PI * phase);
-      // The right edge pushes the ribbon up as it passes. The loose end
-      // follows the sewn end a little later. Dragging back retraces the fold.
-      const flap = t => t > 0 && t < 1 ? 1 - Math.cos(Math.PI * t) ** 4 : 0;
-      const flutter = flap((phase - .54) / .14);
-      bookmark.style.setProperty('--ribbon-lift', flap(phase / .47) + .05 * flutter);
-      bookmark.style.setProperty('--ribbon-tail', flap((phase - .046) / .49) + .16 * flutter);
+      // The first strip is the paper in contact with the tape. On phones
+      // the sheet exits on the left, so the loose fabric spills right.
+      drawRibbon(ribbon, forward ? at : 1 - at, curve[1].z / step, (next.left ? -1 : 1) * (38 + grip * 8));
       // A low grip lifts the free corner; a high grip pulls it down.
       curve.forEach((point, i) => { point.y = -grip * width * .062 * lift * (i / count) ** 1.6; });
       // Shade the shared edges, so the light runs through each join.
@@ -134,8 +216,7 @@
     }
     function remove() {
       cancelAnimationFrame(frame);
-      bookmark.style.removeProperty('--ribbon-lift');
-      bookmark.style.removeProperty('--ribbon-tail');
+      drawRibbon(ribbon);
       stage.remove();
     }
     function settle(target, done) {
@@ -155,5 +236,5 @@
     draw(0);
     return {draw, settle, remove};
   }
-  window.GlassPaperTurn = {snapshot, mount};
+  window.GlassPaperTurn = {snapshot, mount, bindRibbon};
 })();

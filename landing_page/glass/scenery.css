@@ -52,6 +52,7 @@
   --sky-horizon: color-mix(in srgb, black, var(--air-horizon) var(--exterior-pct));
 
   --bank: url("clouds-cumulus.webp?v=volume");
+  --bank-aspect: calc(2048 / 800);
   --cloud-brightness: 1;
   --cloud-exposure: calc(.89 + .25 * var(--sun) + .09 * var(--face) - .55 * var(--dark));
   --cloud-light: calc(var(--cloud-brightness) * var(--cloud-exposure) - .12 * var(--dusk));
@@ -113,30 +114,31 @@
   position: absolute;
   inset: -2px calc(-1 * var(--span) - 2px) -2px -2px;
   background-position: 0 50%;
-  background-size: var(--span) 100%;
+  /* Scale each photograph isotropically. The repeating tile extends beyond
+     the pane and is cropped; its pixel aspect never follows the viewport. */
+  background-size: var(--span) auto;
   background-repeat: repeat-x;
   filter: blur(.45px) var(--cloud-grade, sepia(calc(var(--warm-cloud) * .65))
     saturate(calc(1 + var(--warm-cloud) * .5)) hue-rotate(calc(-12deg * var(--warm-cloud))) brightness(calc(var(--cloud-light) * var(--exterior-exposure))));
 }
 
 .cloud-field::before {
-  --span: max(106cqw, 148cqh);
+  --span: calc((84cqh + 4px) * 1260 / 591);
   background-image: url("clouds-cirrus.webp");
   background-color: rgb(222 231 241 / clamp(0, calc((var(--high-cloud) - .68) * 1.05), .32));
   opacity: calc(var(--high-cloud) * (1 - var(--dark) * .43));
 }
 
 .cloud-middle {
-  --span: max(92cqw, 121cqh);
+  --span: calc((84cqh + 4px) * (.6 + .4 * var(--mid-cloud)) * 1536 / 480);
   background-image: url("clouds-middle.webp?v=volume");
   /* A broken mid-level bank gives way to a veiled sky as the cover fills in. */
   background-color: rgb(198 204 209 / clamp(0, calc((var(--mid-cloud) - .5) * 1.2), .6));
-  background-size: var(--span) calc(60% + 40% * var(--mid-cloud));
   opacity: calc(var(--mid-cloud) * (1 - var(--dark) * .32));
 }
 
 .cloud-field::after {
-  --span: max(103cqw, 150cqh);
+  --span: calc((84cqh + 4px) * var(--bank-aspect));
   background-image: var(--bank);
   opacity: calc(min(1, 1.65 * var(--low-cloud)) * (1 - var(--dark) * .22));
 }
@@ -257,7 +259,10 @@
 }
 
 [data-weather-code="0"] .scenery-clouds { display: none; }
-[data-low-cloud="deck"] .scenery { --bank: url("clouds-stratus.webp"); }
+[data-low-cloud="deck"] .scenery {
+  --bank: url("clouds-stratus.webp");
+  --bank-aspect: calc(1510 / 690);
+}
 
 :is([data-weather="rain"], [data-weather="storm"], [data-weather="snow"], [data-weather="fog"]) .scenery {
   --ridge-brightness: .90;
@@ -311,9 +316,9 @@
 }
 
 [data-weather="fog"] .scenery-weather {
-  --span: max(116cqw, 145cqh);
+  --span: calc(72cqh * 1260 / 591);
   inset: 28% calc(-1 * var(--span)) 0 0;
-  background: url("clouds-cirrus.webp") left center / var(--span) 100% repeat-x;
+  background: url("clouds-cirrus.webp") left center / var(--span) auto repeat-x;
   mask-image: linear-gradient(transparent, #000c 64%, #0004);
   opacity: calc(.68 - .37 * var(--dark));
   filter: brightness(var(--exterior-exposure));

@@ -49,12 +49,20 @@
       return vec4(shade * exposure * alpha, alpha);
     }
 
+    // Each layer has its own altitude/scale, but uses equal pixel magnification
+    // on both axes. A narrow window crops the cloud bank instead of squeezing it.
+    vec2 cloudUVAt(vec2 p, sampler2D tex, float scale, vec2 offset) {
+      vec2 dimensions = vec2(textureSize(tex, 0));
+      float aspect = dimensions.x / dimensions.y;
+      return vec2((p.x - size.x * .5) / (size.y * aspect), uv.y) * scale + offset;
+    }
+
     vec4 clouds(vec2 p, float scatter) {
-      vec2 q = vec2((p.x - size.x * .5) / max(size.x, size.y * 1.5) + .5, uv.y);
-      vec4 ice = texture(cirrus, vec2(q.x * .92 + drift.z, q.y * 1.1));
+      vec2 iceUV = cloudUVAt(p, cirrus, 1.1, vec2(.46 + drift.z, 0.));
+      vec4 ice = texture(cirrus, iceUV);
       // Shear the edges gently as the air at different altitudes slides past.
-      vec2 eddy = vec2(ice.a, texture(cirrus, q * 2. + drift.yz).a);
-      vec2 cloudUV = vec2(q.x * .87 + drift.x + .06, q.y * 1.85 - .45) + .022 * eddy;
+      vec2 eddy = vec2(ice.a, texture(cirrus, iceUV * 2. + drift.yz).a);
+      vec2 cloudUV = cloudUVAt(p, cumulus, 1.85, vec2(.495 + drift.x, -.45)) + .022 * eddy;
       vec4 low = texture(cumulus, cloudUV);
       // Sample the thickness toward the source to find the sunward rim.
       vec2 toward = sun.xy * lens.z - (p - lens.xy) * sun.z;
@@ -62,7 +70,7 @@
       float rim = max(0., low.a - textureLod(cumulus, cloudUV + offset, 3.).a);
       low.rgb += .33 * beam * rim * low.a;
       // Foreshortening at the horizon compresses the distant bank vertically.
-      vec4 bank = texture(middle, vec2(q.x * 1.23 + drift.y + .36, q.y * 3.9 - 2.35));
+      vec4 bank = texture(middle, cloudUVAt(p, middle, 3.9, vec2(.975 + drift.y, -2.35)));
       vec4 sky = vapor(ice, cover.z * .92, scatter, 1.);
       sky = over(vapor(bank, cover.y * .62, scatter, .52), sky);
       return over(vapor(low, cover.x * 1.28, scatter, 0.), sky) * (1. - smoothstep(.75, .95, uv.y));
@@ -262,8 +270,8 @@
     // subject. Match cloudUV above without reading the WebGL buffer back.
     veil(ctx, x, y, w, h, density) {
       if (!lowCover || !scene.classList.contains('lit-clouds')) return;
-      const span = Math.max(w, h * 1.5) / .87;
-      const u = (x - w * .5) / span + .5 * .87 + lowDrift + .06;
+      const span = h * (cumulus.naturalWidth / cumulus.naturalHeight) / 1.85;
+      const u = (x - w * .5) / span + .495 + lowDrift;
       const v = y / h * 1.85 - .45;
       ctx.save();
       ctx.translate(ctx.canvas.width / 2, ctx.canvas.height / 2);

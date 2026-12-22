@@ -7,13 +7,21 @@
 :root {
   --view-height: 100vh;
   --howdy-spine: url("sill-book.webp");
-  overscroll-behavior-x: none;
+  /* The window is a single screen, including when Safari changes its chrome.
+     Only the book and notepad own independently scrollable regions. */
+  height: var(--view-height);
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 @supports (height: 100dvh) {
   :root { --view-height: 100dvh; }
 }
 
 body {
+  position: fixed;
+  inset: 0 0 auto;
+  overflow: hidden;
+  overscroll-behavior: none;
   box-sizing: border-box;
   height: var(--view-height);
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
